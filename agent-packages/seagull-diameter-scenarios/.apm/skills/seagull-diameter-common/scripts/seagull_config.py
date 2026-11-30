@@ -80,6 +80,9 @@ def runner_summary(folder: Path, home: Path, environ: dict[str, str]) -> str:
     runner, _ = resolve("SEAGULL_RUNNER", folder, home, environ)
     if not runner:
         return "Seagull for the check: not set; ask the user which Seagull to use"
+    if runner not in RUNNERS:
+        choices = " or ".join(RUNNERS)
+        return f"Seagull for the check: SEAGULL_RUNNER is {runner!r}, not {choices}; ask the user"
     if runner == "windows":
         path, _ = resolve("SEAGULL_WINDOWS_PATH", folder, home, environ)
         detail = path or "the path of seagull.exe is not set; ask"

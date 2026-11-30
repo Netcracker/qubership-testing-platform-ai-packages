@@ -86,6 +86,12 @@ class ConfigTest(unittest.TestCase):
         docker = config.runner_summary(self.session, self.home, environ)
         self.assertEqual(docker, "Seagull for the check: docker, image seagull:local")
 
+    def test_runner_summary_reports_an_unknown_runner(self) -> None:
+        """A runner that is neither docker nor windows is not described as docker."""
+        line = config.runner_summary(self.session, self.home, {"SEAGULL_RUNNER": "Windows"})
+        expected = "Seagull for the check: SEAGULL_RUNNER is 'Windows', not docker or windows; ask the user"
+        self.assertEqual(line, expected)
+
     def test_get_without_a_key_lists_every_setting(self) -> None:
         """An agent that forgets the key gets the list that show prints, not an error."""
         self.command("set", "SEAGULL_RUNNER", "docker")
@@ -191,6 +197,15 @@ class SeagullRunTest(unittest.TestCase):
         self.assertIn("docker (image seagull:local) or windows (seagull.exe at C:/Seagull/seagull.exe)", error)
         status, error = self.run_script("dry-run", str(self.session))
         self.assertIn("windows (and where its seagull.exe is)", error)
+
+    def test_an_unknown_runner_starts_nothing(self) -> None:
+        """A value other than docker or windows used to start Docker."""
+        env = {"SEAGULL_RUNNER": "Windows"}
+        with mock.patch.dict(os.environ, env), mock.patch.object(seagull_run.subprocess, "run") as run:
+            status, error = self.run_script("check-converted", str(self.session))
+        self.assertEqual(status, 2)
+        self.assertIn("SEAGULL_RUNNER must be one of docker, windows, not 'Windows'", error)
+        run.assert_not_called()
 
     def test_windows_without_a_path_exits_with_4(self) -> None:
         """The runner is windows and the path of seagull.exe is missing: exit 4, not a guess."""

@@ -70,6 +70,10 @@ python <skill folder>/scripts/seagull_config.py set SEAGULL_RUNNER windows
 python <skill folder>/scripts/seagull_config.py set SEAGULL_WINDOWS_PATH "C:\Program Files (x86)\Seagull\seagull.exe"
 ```
 
+Exit status 2 and a message `SEAGULL_RUNNER must be one of docker, windows` mean that the file or the environment
+variable holds another value, and nothing was started. Report the message and the source of the value, which `show` prints.
+Don't choose a runner yourself, and change the setting only when the user asks.
+
 `set` writes the file of the session; add `--home` when the user wants the answer for every folder. It refuses an
 unknown runner and a path that is not a file. Never put a password or a token in the file.
 
