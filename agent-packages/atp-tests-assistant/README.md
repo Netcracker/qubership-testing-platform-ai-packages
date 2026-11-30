@@ -172,7 +172,7 @@ The default of `BUSINESS_ID_LINK_TEMPLATES` is one template:
 ```json
 {
   "BUSINESS_IDS_AS_LINKS": true,
-  "BUSINESS_ID_LINK_TEMPLATES": ["get_property('crm','HTTP','url')/?ncobject=$ID"]
+  "BUSINESS_ID_LINK_TEMPLATES": ["get_property('crm','HTTP','url')/ncobject.jsp?id=$ID"]
 }
 ```
 

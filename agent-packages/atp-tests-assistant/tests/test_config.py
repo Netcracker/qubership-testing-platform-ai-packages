@@ -127,7 +127,7 @@ class ConfigCase(unittest.TestCase):
         """A new config holds the links off and the default template; the template is changed by hand."""
         self.output()
         self.assertIs(self.config()["BUSINESS_IDS_AS_LINKS"], False)
-        templates = ["get_property('crm','HTTP','url')/?ncobject=$ID"]
+        templates = ["get_property('crm','HTTP','url')/ncobject.jsp?id=$ID"]
         self.assertEqual(self.config()["BUSINESS_ID_LINK_TEMPLATES"], templates)
         self.output("--set", "BUSINESS_IDS_AS_LINKS=TRUE")
         self.assertIs(self.config()["BUSINESS_IDS_AS_LINKS"], True)
