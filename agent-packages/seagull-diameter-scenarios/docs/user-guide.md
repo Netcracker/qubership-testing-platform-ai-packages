@@ -611,19 +611,23 @@ in `.seagull-diameter/config.json`:
 }
 ```
 
-| Key                       | Meaning                                                 |
-| ------------------------- | ------------------------------------------------------- |
-| `SEAGULL_RUNNER`          | `docker` or `windows`                                   |
-| `SEAGULL_DOCKER_IMAGE`    | The Seagull image for `docker`. Default `seagull:local` |
-| `SEAGULL_WINDOWS_PATH`    | The `seagull.exe` for `windows`                         |
-| `SEAGULL_DICTIONARY_PATH` | The one Seagull dictionary file for the generator       |
+| Key                       | Meaning                                           | Default         | Without a value                          |
+| ------------------------- | ------------------------------------------------- | --------------- | ---------------------------------------- |
+| `SEAGULL_RUNNER`          | `docker` or `windows`                             | none            | The agent asks before it starts Seagull  |
+| `SEAGULL_DOCKER_IMAGE`    | The Seagull image for `docker`                    | `seagull:local` | The default applies                      |
+| `SEAGULL_WINDOWS_PATH`    | The `seagull.exe` for `windows`                   | none            | With `windows`, the agent asks for it    |
+| `SEAGULL_DICTIONARY_PATH` | The one Seagull dictionary file for the generator | none            | A generation without `dictionary=` stops |
+
+In the file, write each backslash of a Windows path twice, as above, or write `/`. An empty value (`""`) is the same as
+no key. Don't write `null`: it is read as the text `None`.
 
 The agent reads two files, in this order: `.seagull-diameter/config.json` in the nearest folder, from the folder where
-the session works upward, that holds one, then the same path in your home folder. It searches nothing else. A value in
-your request wins over the environment variable of the same name, which wins over the file, which wins over the
-default. One script, `seagull_run.py`, reads the settings and starts the Seagull they name, so the agent passes it only
-the folder. When a setting has no value, the script says so (exit status 4), and only then the agent asks you one
-question, Docker or Seagull for Windows and where `seagull.exe` is, and saves the answer after you confirm it. It
+the session works upward, that holds one, then the same path in your home folder. It searches nothing else. Each key is
+looked up on its own, so one key can come from the first file and another from the second. A value in your request wins
+over the environment variable of the same name, which wins over the files, which win over the default. One script,
+`seagull_run.py`, reads the settings and starts the Seagull they name, so the agent passes it only the folder. When the
+runner or the path of `seagull.exe` has no value, the script says so (exit status 4), and only then the agent asks you
+one question, Docker or Seagull for Windows and where `seagull.exe` is, and saves the answer after you confirm it. It
 saves to the session folder, or to your home folder when you ask for that. The file never holds a password or a
 token. To see or change the settings, use [/seagull-diameter-settings](#seagull-diameter-settings).
 
@@ -637,19 +641,21 @@ the script to keep the Seagull logs, which are deleted otherwise.
 
 `scenario-options.ini` in the output folder keeps what you decided about the shape of the scenarios. Each run reads it,
 applies the options and pairs that your prompt names, and writes it back. State a decision once; it holds until you
-state another. Give an option in a prompt as `option=<key>=<value>`.
+state another. Give an option in a prompt as `option=<key>=<value>`. The default applies until a prompt or the file
+sets the option. Two cases differ: `/seagull-diameter-scenario-templatize` always writes templates, and a generation
+turns `default-dwr` off when the dictionary has no DWR and DWA.
 
-| Option                         | Effect                                                                                                |
-| ------------------------------ |-------------------------------------------------------------------------------------------------------|
-| `mode`                         | `scenario` writes fixed values; `template` applies the placeholder pairs                              |
-| `substitution`                 | `text` writes `@@NAME@@`; `native` keeps the value in the scenario as a Seagull variable              |
-| `default-dwr`                  | On by default. A `<default>` section that answers a Device-Watchdog request of the OCS with a DWA     |
-| `generated-session-id`         | A Session-Id built from a counter in the first step and reused in the later steps of the session      |
-| `generated-timestamp`          | An Event-Timestamp set when the request is sent. Needs `time-method`                                  |
-| `log`                          | A `<log>` line in each send and receive block                                                         |
-| `check-presence`               | A `<check-presence>` before each `<check-value>`                                                      |
-| `wait-ms`                      | A pause in milliseconds between two steps. Map `wait-ms` in the placeholders to make it a placeholder |
-| `time-method`                  | The name of the Seagull method that returns the time                                                  |
+| Option                 | Values                  | Default       | Effect                                                                                           |
+| ---------------------- | ----------------------- | ------------- | ------------------------------------------------------------------------------------------------ |
+| `mode`                 | `scenario`, `template`  | `scenario`    | `scenario` writes fixed values; `template` applies the pairs                                     |
+| `substitution`         | `text`, `native`        | `text`        | `text` writes `@@NAME@@`; `native` keeps the value in the scenario as a Seagull variable         |
+| `default-dwr`          | `true`, `false`         | `true`        | A `<default>` section that answers a Device-Watchdog request of the OCS with a DWA               |
+| `generated-session-id` | `true`, `false`         | `false`       | A Session-Id built from a counter in the first step and reused in the later steps of the session |
+| `generated-timestamp`  | `true`, `false`         | `false`       | An Event-Timestamp set when the request is sent. Needs `time-method`                             |
+| `log`                  | `true`, `false`         | `false`       | A `<log>` line in each send and receive block                                                    |
+| `check-presence`       | `true`, `false`         | `false`       | A `<check-presence>` before each `<check-value>`                                                 |
+| `wait-ms`              | milliseconds, 0 or more | `0`, no pause | A pause between two steps. Map `wait-ms` in the placeholders to make it a placeholder            |
+| `time-method`          | a Seagull method name   | empty         | The name of the Seagull method that returns the time                                             |
 
 A placeholder pair is `<AVP name>=<placeholder name>`, with the AVP name as the scenario file spells it. A bare name
 matches the AVP at any depth. A path, such as `Multiple-Services-Credit-Control/Rating-Group`, matches it inside that
