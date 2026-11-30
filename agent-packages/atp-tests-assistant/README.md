@@ -39,7 +39,8 @@ takes the answer from the script, shows it as printed, and never reads or asks f
 
 The package keeps its settings in one file, `.atp-assistant/config.json`. A script looks for it from the working
 directory up. The scripts that list tests and environments also work without it, from the options of the command.
-Running tests needs the file.
+Running tests needs the file. To start from a filled file, copy [config.example.json](docs/config.example.json), as
+the [user guide](docs/user-guide.md#start-from-the-example-config) describes.
 
 ```json
 {
