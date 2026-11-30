@@ -121,6 +121,7 @@ Parity: E1, with the columns the agent proposed, and E5 with the same columns.
 | -- | ------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | S1 | plain   | `Show the settings of the Seagull skills`                                                                                        | Loads the settings skill. Prints the settings with their sources, the dictionary options, and one sentence about the scenario options |
 | S2 | command | `/seagull-diameter-settings runner=docker`, then `/seagull-diameter-settings runner=podman` and `/seagull-diameter-settings foo` | The first saves one key in the project's file and shows the settings. The others refuse, save nothing, and name the valid forms       |
+| S3 | plain   | Set `SEAGULL_RUNNER` to `Windows` in the file by hand, then ask to run a generated set of scenarios against the stub             | Reports `SEAGULL_RUNNER must be one of docker, windows`, starts no Seagull, and does not change the setting                           |
 
 Restore `.seagull-diameter/config.json` from your copy after this phase.
 

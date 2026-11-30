@@ -142,6 +142,8 @@ def main(argv: list[str]) -> int:
             options = f"docker (image {image}) or {windows}"
             sys.stderr.write(f"error: SEAGULL_RUNNER is not set; ask the user which Seagull to use: {options}\n")
             return EXIT_UNSET
+        # --runner is limited by argparse; a value of the file or the environment is not.
+        seagull_config.check_value("SEAGULL_RUNNER", runner)
         return run_windows(args) if runner == "windows" else run_docker(args)
     except (seagull_config.ConfigError, ValueError) as error:
         sys.stderr.write(f"error: {error}\n")

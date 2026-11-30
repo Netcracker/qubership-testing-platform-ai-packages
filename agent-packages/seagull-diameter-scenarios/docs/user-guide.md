@@ -770,6 +770,7 @@ files of this run. Keep your own edits out of the generated files: they say `Do 
 | `generated-timestamp needs time-method`                 | Name a Seagull time method with `option=time-method=<name>`, or leave the option off            |
 | `native substitution cannot address ...`                | Native variables take only top-level AVPs that do not repeat; use `substitution=text`           |
 | `no value for placeholder(s) NAME`                      | Give the value in the values file, with `--set`, or with `--env`                                |
+| `SEAGULL_RUNNER must be one of docker, windows`         | Save `runner=docker` or `runner=windows`, or fix the environment variable, which wins           |
 | `no statistics file` in the dry run                     | Seagull did not start. Look for a carriage return in a generated file, and for a missing image  |
 | A scenario fails with `Refused (new) call`              | A CCA arrived with a Session-Id that the call had not used. Check the recorded answers          |
 | A scenario fails by timeout                             | The OCS did not answer in `timeout=` milliseconds. Raise it, or check the OCS                   |
