@@ -1,7 +1,7 @@
 """Test manage_config.py. selftest.py runs these tests.
 
-The tests cover the created template, the output and its masking, the changes with their
-checks, the kept file after a wrong change, and the errors.
+The tests cover the created template and the example config, the output and its masking,
+the changes with their checks, the kept file after a wrong change, and the errors.
 """
 
 import json
@@ -15,7 +15,9 @@ from pathlib import Path
 from test_run import run_isolated
 
 sys.dont_write_bytecode = True  # keep __pycache__ out of the package
-SCRIPT = Path(__file__).resolve().parents[1] / ".apm" / "skills" / "atp-config-manage" / "scripts" / "manage_config.py"
+PACKAGE = Path(__file__).resolve().parents[1]
+SCRIPT = PACKAGE / ".apm" / "skills" / "atp-config-manage" / "scripts" / "manage_config.py"
+EXAMPLE = PACKAGE / "docs" / "config.example.json"
 TOKEN = "secret-config-token"
 
 
@@ -65,6 +67,13 @@ class ConfigCase(unittest.TestCase):
         self.assertEqual(self.config()["variables"]["EXECUTION_TYPE"], "test")
         self.assertIn("| `GITLAB_URL` | not set |", out)
         self.assertNotIn("Created", self.output())
+
+    def test_the_example_config_matches_a_new_one(self):
+        """docs/config.example.json holds what a new config holds, and an empty EXTRA_VARS."""
+        self.output()
+        expected = self.config()
+        expected["variables"]["EXTRA_VARS"] = ""
+        self.assertEqual(json.loads(EXAMPLE.read_text(encoding="utf-8")), expected)
 
     def test_the_config_is_shown_without_secrets(self):
         """Secret-looking values and a password of a URL are masked; the token is only reported as found."""
@@ -127,7 +136,7 @@ class ConfigCase(unittest.TestCase):
         """A new config holds the links off and the default template; the template is changed by hand."""
         self.output()
         self.assertIs(self.config()["BUSINESS_IDS_AS_LINKS"], False)
-        templates = ["get_property('crm','HTTP','url')/?ncobject=$ID"]
+        templates = ["get_property('crm','HTTP','url')/ncobject.jsp?id=$ID"]
         self.assertEqual(self.config()["BUSINESS_ID_LINK_TEMPLATES"], templates)
         self.output("--set", "BUSINESS_IDS_AS_LINKS=TRUE")
         self.assertIs(self.config()["BUSINESS_IDS_AS_LINKS"], True)

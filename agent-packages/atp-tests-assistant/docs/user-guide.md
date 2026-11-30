@@ -22,7 +22,8 @@ The skills need the settings of the pipeline repository, the URL and the branch 
 private repository, a GitLab token that can read them.
 
 1. Create `.atp-assistant/config.json` in the folder in which you start your agent: type `/atp-config`, which writes
-   the file, and [fill in your values](#show-and-change-the-config). The keys are under
+   the file, and [fill in your values](#show-and-change-the-config), or
+   [copy the example config](#start-from-the-example-config). The keys are under
    [Settings](../README.md#settings) in the `README`.
 2. Without the file, give the values in the request or the command, for example
    `/atp-list-tests repo=<url> branch=<branch>`. With `repo=` and no `branch=`, the script reads the default
@@ -33,6 +34,37 @@ private repository, a GitLab token that can read them.
    `.atp-assistant/gitlab-token` to `.gitignore`.
 
 Without a token the script asks GitLab anonymously, which works for a public repository only.
+
+### Start from the example config
+
+Copy [config.example.json](config.example.json) to `.atp-assistant/config.json` in the folder in which you start your
+agent. It holds the settings of the package and the variables of the pipeline, with a default or a sample where there
+is one. The other values are empty: fill the ones that you need.
+
+Do not write a note or a placeholder into a value that you don't fill: the scripts and the pipeline take any text as
+the value. Every entry of `variables` goes to the pipeline, also an empty one. A request can change a variable for one
+run only when the config holds it.
+
+| Empty in the example      | What to write                          | When it can stay empty                                          |
+| ------------------------- | -------------------------------------- | --------------------------------------------------------------- |
+| `GITLAB_URL`              | Base URL of GitLab.                    | Listing tests by a repository URL, or environments with `url=`. |
+| `GITLAB_PROJECT_ID`       | ID or path of the pipeline project.    | Listing tests, or environments with `project=`.                 |
+| `LOCAL_ROOT_FOLDER`       | Folder with a local copy of the tests. | No local tests. `/atp-set-local-folder` fills it.               |
+| `ORCHESTRATOR_URL`        | Base URL of the test orchestrator.     | No search for business identifiers.                             |
+| `ATP_TESTS_GIT_REPO_URL`  | URL of the test repository.            | Listing or updating tests with `repo=`.                         |
+| `PIPELINE_RUNTIME_CONFIG` | `environments/<filename>.yaml`.        | Until you set the environment.                                  |
+| `EXECUTION_NAME`          | Test case or scope to run.             | Every request names it. Keep the line.                          |
+| `EXTRA_VARS`              | `name=value` pairs, comma-separated.   | No links. See the note on this variable.                        |
+
+The last four are in `variables`. A run needs `GITLAB_URL`, `GITLAB_PROJECT_ID`, and `ATP_TESTS_GIT_REPO_URL`. Set
+`PIPELINE_RUNTIME_CONFIG` as [Set the environment of the pipeline](#set-the-environment-of-the-pipeline) describes.
+
+An empty `EXTRA_VARS` replaces the value that `.gitlab-ci.yml` of the pipeline gives. Remove the line if the pipeline
+sets its own value. The [links to the business identifiers](../README.md#links-to-the-business-identifiers) need it
+filled.
+
+Check these samples against your project: `GITLAB_REF`, `ATP_TESTS_GIT_REPO_BRANCH`, `EXECUTION_TYPE`,
+`DOWNSTREAM_STAGE`, `RUN_ID_PATTERN`, `BUSINESS_ID_PATTERNS`, and `BUSINESS_ID_LINK_TEMPLATES`.
 
 ### Move the settings from `.tdm-assistant`
 

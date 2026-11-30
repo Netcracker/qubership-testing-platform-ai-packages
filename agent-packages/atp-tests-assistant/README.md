@@ -39,7 +39,8 @@ takes the answer from the script, shows it as printed, and never reads or asks f
 
 The package keeps its settings in one file, `.atp-assistant/config.json`. A script looks for it from the working
 directory up. The scripts that list tests and environments also work without it, from the options of the command.
-Running tests needs the file.
+Running tests needs the file. To start from a filled file, copy [config.example.json](docs/config.example.json), as
+the [user guide](docs/user-guide.md#start-from-the-example-config) describes.
 
 ```json
 {
@@ -172,7 +173,7 @@ The default of `BUSINESS_ID_LINK_TEMPLATES` is one template:
 ```json
 {
   "BUSINESS_IDS_AS_LINKS": true,
-  "BUSINESS_ID_LINK_TEMPLATES": ["get_property('crm','HTTP','url')/?ncobject=$ID"]
+  "BUSINESS_ID_LINK_TEMPLATES": ["get_property('crm','HTTP','url')/ncobject.jsp?id=$ID"]
 }
 ```
 

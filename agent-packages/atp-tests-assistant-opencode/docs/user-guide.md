@@ -24,3 +24,8 @@ request.
 
 The settings, the token, the commands, and the errors are those of the main package. Follow its
 [user guide](../../atp-tests-assistant/docs/user-guide.md).
+
+To write the config from a file, copy the
+[example config](../../atp-tests-assistant/docs/config.example.json) of the main package, and fill it as
+[Start from the example config](../../atp-tests-assistant/docs/user-guide.md#start-from-the-example-config)
+describes.

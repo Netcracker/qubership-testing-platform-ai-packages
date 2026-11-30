@@ -421,7 +421,7 @@ class LinkCase(RunScriptCase):
         """The plan shows the filled templates, and the run reports an encoded link for each."""
         self.links(
             [
-                "get_property('crm','HTTP','url')/?ncobject=$ID",
+                "get_property('crm','HTTP','url')/ncobject.jsp?id=$ID",
                 "http://get_property('crm','ECA','host'):get_property('crm','ECA','port')/c/$ID",
             ]
         )
@@ -431,16 +431,16 @@ class LinkCase(RunScriptCase):
         self.assertEqual(shown["file"], "TestGeneration/environment-configuration/x.json")
         self.assertEqual(
             [outcome["link"] for outcome in shown["templates"]],
-            ["http://crm.test:1234/?ncobject=$ID", "http://eca.test:8/c/$ID"],
+            ["http://crm.test:1234/ncobject.jsp?id=$ID", "http://eca.test:8/c/$ID"],
         )
-        self.assertEqual(shown["templates"][0]["template"], "get_property('crm','HTTP','url')/?ncobject=$ID")
+        self.assertEqual(shown["templates"][0]["template"], "get_property('crm','HTTP','url')/ncobject.jsp?id=$ID")
         path = "TestGeneration%2Fenvironment-configuration%2Fx.json"
         self.assertEqual(
             self.gitlab.requests[0][1:3], (f"/api/v4/projects/g%2Ft/repository/files/{path}/raw?ref=main", TOKEN)
         )
         self.orchestrator.reset(log=[(200, "customerId: 7&a=b\n")])
         out, text = self.result("--yes", "--interval", "0.1")
-        expected = ["http://crm.test:1234/?ncobject=7%26a%3Db", "http://eca.test:8/c/7%26a%3Db"]
+        expected = ["http://crm.test:1234/ncobject.jsp?id=7%26a%3Db", "http://eca.test:8/c/7%26a%3Db"]
         self.assertEqual(out["links"], {"customerId": {"7&a=b": expected}})
         for link in expected:
             self.assertEqual(text.count(f"LINK customerId=7&a=b {link}\n"), 1, text)
@@ -463,7 +463,8 @@ class LinkCase(RunScriptCase):
         self.links()
         self.serve(environment_configuration("https://bob:hunter2@crm.test/a b"))
         plan, text = self.result()
-        self.assertEqual(plan["discovery"]["links"]["templates"][0]["link"], "https://crm.test/a%20b/?ncobject=$ID")
+        link = plan["discovery"]["links"]["templates"][0]["link"]
+        self.assertEqual(link, "https://crm.test/a%20b/ncobject.jsp?id=$ID")
         self.assertNotIn("hunter2", text)
 
     def test_a_link_that_cannot_be_built_starts_nothing(self):
