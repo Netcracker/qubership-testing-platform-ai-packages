@@ -1,6 +1,6 @@
 ---
 name: atp-tests-run
-description: Use when the user asks to run a test case or a scope of the project's tests, for example "run the test case Create customer" or "run the scope regression on CI-Ivory", or to generate test data, for example "generate domestic customers", which means running the test cases that create the data. Also the same in another language. Starts the project's GitLab pipeline with parameters, reports the business identifiers of created data as soon as the logs show them, and waits until the pipeline ends.
+description: Use when the user asks to run a test case or a scope of the project's tests, for example "run the test case Create customer" or "run the scope regression on CI-Ivory", or to generate test data, for example "generate domestic customers", which means running the test cases that create the data. Also the same in another language. Not for a run on the user's own computer (atp-local-tests-run). Starts the project's GitLab pipeline with parameters, reports the business identifiers of created data as soon as the logs show them, and waits until the pipeline ends.
 user-invocable: false
 ---
 

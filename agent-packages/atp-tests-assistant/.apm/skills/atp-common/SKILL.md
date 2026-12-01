@@ -27,8 +27,12 @@ the package, under "Settings". atp-tests-run adds the keys of its search for bus
 defaults. `LOCAL_ROOT_FOLDER` names the local copy of the test repository; `local_root` and `read_local_root`
 find and check it. `test_source` gives the URL and the branch of the test repository.
 
+Two modules serve the runs of tests: `business_ids.py` compiles the patterns of the business identifiers and finds
+them in a text, and `id_links.py` builds the links to them from an environment configuration.
+
 ## Output
 
 A script prints its result on stdout. An error is one JSON object on stderr,
-`{"ok": false, "error": "<code>", "message": "<text>"}`, with exit status 1. The script of atp-tests-run prints the
-error on stdout, where its JSON result goes, because its stderr carries progress lines. The token is never printed.
+`{"ok": false, "error": "<code>", "message": "<text>"}`, with exit status 1. The scripts of atp-tests-run and
+atp-local-tests-run print the error on stdout, where their JSON result goes, because their stderr carries progress
+lines. The token is never printed.

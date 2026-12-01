@@ -33,12 +33,19 @@ standard library only.
 
 from __future__ import annotations
 
+import importlib
 import re
+import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "atp-common" / "scripts"))
+business_ids = importlib.import_module("business_ids")
+SettingsError = business_ids.SettingsError
 
 REQUIRED_KEYS = (
     "ORCHESTRATOR_URL",
@@ -50,20 +57,9 @@ DEFAULT_TIMEOUT = 420
 DEFAULT_INTERVAL = 5
 DEFAULT_SLOW_INTERVAL = 15
 FAILURES_ALLOWED = 5
-MAX_VALUE_LENGTH = 200
 REQUEST_TIMEOUT = 30
 RUNS_PATH = "/atp3/api/v1/runs"
 TAIL_LINES = 5000
-FOUND_PREFIX = "FOUND"
-LINK_PREFIX = "LINK"
-
-
-class SettingsError(ValueError):
-    """A discovery setting that is incomplete or wrong, with the error code to report."""
-
-    def __init__(self, code, message):
-        super().__init__(message)
-        self.code = code
 
 
 class SourceError(Exception):
@@ -103,25 +99,6 @@ class State:
     message: str = ""
 
 
-def compile_pattern(key, pattern):
-    """Return the compiled pattern, or raise SettingsError when it cannot be used."""
-    if not isinstance(pattern, str):
-        raise SettingsError("invalid_pattern", f"{key} must be a string")
-    try:
-        compiled = re.compile(pattern, re.MULTILINE)
-    except re.error as exc:
-        raise SettingsError(
-            "invalid_pattern",
-            f"{key} is not a regular expression: {exc}",
-        ) from exc
-    if "value" not in compiled.groupindex and compiled.groups < 1:
-        raise SettingsError(
-            "invalid_pattern",
-            f"{key} needs a group that captures the identifier, such as (?P<value>...)",
-        )
-    return compiled
-
-
 def read_number(config, key, default):
     """Return the positive number at key, or the default when the key is absent."""
     raw = config.get(key, default)
@@ -156,19 +133,11 @@ def read_settings(config):
             "config_incomplete",
             "ORCHESTRATOR_URL must start with http:// or https://",
         )
-    patterns = config["BUSINESS_ID_PATTERNS"]
-    if not isinstance(patterns, dict):
-        raise SettingsError(
-            "invalid_pattern",
-            "BUSINESS_ID_PATTERNS must be an object: name -> regular expression",
-        )
-    business = {}
-    for name, pattern in patterns.items():
-        business[str(name)] = compile_pattern(f"BUSINESS_ID_PATTERNS.{name}", pattern)
+    business = business_ids.compile_patterns(config["BUSINESS_ID_PATTERNS"])
     return Settings(
         orchestrator_url=url,
         stage=str(config["DOWNSTREAM_STAGE"]),
-        run_id=compile_pattern("RUN_ID_PATTERN", config["RUN_ID_PATTERN"]),
+        run_id=business_ids.compile_pattern("RUN_ID_PATTERN", config["RUN_ID_PATTERN"]),
         business=business,
         timeout=read_number(config, "DISCOVERY_TIMEOUT", DEFAULT_TIMEOUT),
         interval=read_number(config, "DISCOVERY_INTERVAL", DEFAULT_INTERVAL),
@@ -178,23 +147,6 @@ def read_settings(config):
             DEFAULT_SLOW_INTERVAL,
         ),
     )
-
-
-def find_values(pattern, text):
-    """Return the distinct values the pattern captures in the text, in order.
-
-    A log is untrusted, so a value that is empty, longer than MAX_VALUE_LENGTH, or
-    holds a character that cannot be printed is left out.
-    """
-    group = "value" if "value" in pattern.groupindex else 1
-    lines = text.replace("\r\n", "\n").replace("\r", "\n")
-    values = []
-    for match in pattern.finditer(lines):
-        value = (match.group(group) or "").strip()
-        usable = 0 < len(value) <= MAX_VALUE_LENGTH and value.isprintable()
-        if usable and value not in values:
-            values.append(value)
-    return values
 
 
 def fetch_runner_log(base_url, run_id):
@@ -335,7 +287,7 @@ class Scout:
         path = f"/jobs/{state.job_id}/trace"
         project = state.downstream.get("project_id")
         text = optional(lambda: self.gitlab_get(path, project, True))
-        values = find_values(self.settings.run_id, text) if text else []
+        values = business_ids.find_values(self.settings.run_id, text) if text else []
         if not values:
             return False
         state.run_id, state.reached = values[0], "run_id"
@@ -352,14 +304,14 @@ class Scout:
         state.reached = "runner_log"
         for name, pattern in settings.business.items():
             known = state.found[name]
-            for value in find_values(pattern, text):
+            for value in business_ids.find_values(pattern, text):
                 if value not in known:
                     known.append(value)
                     self.announce(name, value)
 
     def announce(self, name, value):
         """Print the progress line of a new identifier."""
-        self.say(f"{FOUND_PREFIX} {name}={value}")
+        self.say(f"{business_ids.FOUND_PREFIX} {name}={value}")
 
 
 class LinkingScout(Scout):
@@ -374,7 +326,7 @@ class LinkingScout(Scout):
         """Print the identifier, and then one line for each link to it."""
         super().announce(name, value)
         for link in self.links.make(value):
-            self.say(f"{LINK_PREFIX} {name}={value} {link}")
+            self.say(f"{business_ids.LINK_PREFIX} {name}={value} {link}")
 
     def report(self):
         """Return the fields of Scout.report() and the links by name and value."""

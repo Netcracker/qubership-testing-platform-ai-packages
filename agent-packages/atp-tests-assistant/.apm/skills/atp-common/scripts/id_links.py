@@ -93,11 +93,11 @@ def check_templates(templates):
     return tuple(templates)
 
 
-def find_file_name(extra_vars):
-    """Return the filename that EXTRA_VARS gives.
+def given_file_name(extra_vars):
+    """Return the filename that EXTRA_VARS gives, or "" when it gives none.
 
     EXTRA_VARS holds name=value pairs separated by commas. A comma inside a value is
-    written as "\\,".
+    written as "\\,". A path that leaves the folder raises LinkError.
     """
     for pair in UNESCAPED_COMMA.split(str(extra_vars or "")):
         name, _, value = pair.replace("\\,", ",").partition("=")
@@ -106,6 +106,14 @@ def find_file_name(extra_vars):
             if ".." in filename.split("/") or filename.startswith("/"):
                 raise LinkError("env_config_unresolved", f"{FILE_NAME_KEY} must be a filename, not '{filename}'.")
             return filename
+    return ""
+
+
+def find_file_name(extra_vars):
+    """Return the filename that EXTRA_VARS gives, as given_file_name(), or raise LinkError without one."""
+    filename = given_file_name(extra_vars)
+    if filename:
+        return filename
     raise LinkError(
         "env_config_unresolved",
         f"No {FILE_NAME_KEY}=<name>.json in {EXTRA_VARS_KEY} of the pipeline variables.",
