@@ -44,6 +44,7 @@ LINKS_KEY = "BUSINESS_IDS_AS_LINKS"
 LINK_TEMPLATES_KEY = "BUSINESS_ID_LINK_TEMPLATES"
 DEFAULT_LINK_TEMPLATES = ("get_property('crm','HTTP','url')/ncobject.jsp?id=$ID",)
 LOCAL_ROOT_KEY = "LOCAL_ROOT_FOLDER"
+SECRET_NAME = re.compile(r"PASSWORD|PASSWD|SECRET|PRIVATE_KEY|API_?KEY|TOKEN(?!_ENV)", re.IGNORECASE)
 REPO_KEY = "ATP_TESTS_GIT_REPO_URL"
 BRANCH_KEY = "ATP_TESTS_GIT_REPO_BRANCH"
 TESTS_FOLDER_KEY = "TESTS_FOLDER"
@@ -334,6 +335,24 @@ def read_token(config):
         return ""
     lines = token_path.read_text(encoding="utf-8").strip().splitlines()
     return lines[0].strip() if lines else ""
+
+
+def read_confirm(config):
+    """Return whether the user is asked before a run, RUN_TESTS_CONFIRM of the config, or fail."""
+    value = config.get(CONFIRM_KEY)
+    text = str("true" if value in (None, "") else value).strip().lower()
+    if text not in ("true", "false"):
+        fail("invalid_value", f"{CONFIRM_KEY} in the config must be true or false, not '{value}'.")
+    return text == "true"
+
+
+def read_links_switch(config):
+    """Return whether identifiers are reported as links, BUSINESS_IDS_AS_LINKS of the config, or fail."""
+    value = config.get(LINKS_KEY)
+    text = str("false" if value in (None, "") else value).strip().lower()
+    if text not in ("true", "false"):
+        fail("invalid_value", f"{LINKS_KEY} in the config must be true or false, not '{value}'.")
+    return text == "true"
 
 
 def make_name_filter(text):

@@ -129,7 +129,26 @@ a fast-forward. Your work is never overwritten: with changes that are not commit
 new ones in the repository, or with another branch checked out, nothing is updated, and the answer says why. Name
 the branch to have it checked out.
 
-Running the local tests is not part of this version.
+### Run the local tests
+
+| You write                                             | Command                                                  |
+| ----------------------------------------------------- | -------------------------------------------------------- |
+| Run the test `create` locally, environment `CI-Ivory` | `/atp-run-local-tests test=create env=CI-Ivory`          |
+| Run the scope `smoke` locally 3 times                 | `/atp-run-local-tests scope=smoke env=CI-Ivory repeat=3` |
+| Debug the test `create` in UI mode                    | `/atp-run-local-tests test=create env=CI-Ivory ui=true`  |
+
+Before the first local run, install Node.js, and run `npm install` and `npx playwright install` in the folder of
+the local tests that holds `package.json`, usually `TestGeneration`.
+
+The environment is the name of a JSON file in `TestGeneration/environment-configuration`, or a part of it. Without
+`env=`, the run takes the file that `ENV_CONFIGURATION_TEMPLATE_FILENAME` in `EXTRA_VARS` of the config names, as the
+pipeline does, or else the only file of the folder. `env=` is for that run only. The tests get the content of the file
+in `ATP_ENVGENE_CONFIGURATION`. Give a variable that your tests need with `var=NAME=value`.
+
+The agent shows what it is about to run and asks you to confirm. When you repeat the last run with the same
+parameters, and the environment file did not change, it runs at once. The answer says whether the tests passed,
+why they failed, and where the full log is. How the run works is described under
+[Running the local tests](../README.md#running-the-local-tests) in the `README`.
 
 ## List the tests
 
@@ -305,6 +324,16 @@ installed with its generation skill, use `/atp-run-tests` to run tests with this
 | `runtime_config_missing`      | No current environment. Set `PIPELINE_RUNTIME_CONFIG` in `variables`, or give `name=`.                                                                  |
 | `local_root_missing`          | No folder of the local tests. Set it with `/atp-set-local-folder path=<folder>`.                                                                        |
 | `local_root_invalid`          | The folder of the local tests does not exist or lacks the files, as the message says.                                                                   |
+| `test_not_found`              | Local run: no test file has the name. The message lists similar ones.                                                                                   |
+| `test_ambiguous`              | Local run: several test files have the name. Give the path in the tests folder.                                                                         |
+| `environment_missing`         | Local run: several environment configurations, and none named. Give `env=<name>`.                                                                       |
+| `environment_not_found`       | Local run: no file fits the name, or the folder lacks the file that `EXTRA_VARS` names.                                                                 |
+| `environment_ambiguous`       | Local run: several environment configurations fit the name. Specify one.                                                                                |
+| `environment_unreadable`      | Local run: the environment configuration is not a JSON file in UTF-8.                                                                                   |
+| `playwright_config_missing`   | Local run: no `playwright.config.ts` in the tests folder or above it.                                                                                   |
+| `playwright_missing`          | Local run: run `npm install` and `npx playwright install` in the folder named.                                                                          |
+| `node_missing`                | Local run: Node.js is not installed or not in `PATH`.                                                                                                   |
+| `run_failed`                  | Local run: Playwright could not be started, or the log folder could not be written.                                                                     |
 | `local_changes`               | Updating: files have changes that are not committed. Commit or put them away, then update again.                                                        |
 | `local_diverged`              | Updating: the branch has local commits and new ones in the repository. Join them with Git.                                                              |
 | `branch_differs`              | Updating: another branch is checked out. Name the branch with `branch=`.                                                                                |
@@ -327,6 +356,7 @@ installed with its generation skill, use `/atp-run-tests` to run tests with this
 | `token_missing`               | Running tests: no token. Set `GITLAB_TOKEN` or fill `.atp-assistant/gitlab-token`.                                                                      |
 | `http_error`                  | GitLab refused the request. A 401 or 403 usually means that the token is wrong or may not run pipelines.                                                |
 | `timeout`, `poll_failed`      | The pipeline was started and may still be running. Open its link; the skill cannot stop it.                                                             |
+| `timeout`, local run          | The local run was stopped after 30 minutes. The log holds its output.                                                                                   |
 | `unknown_key`                 | Changing the config: the key is unknown, or it is changed in the file by hand, as the message says.                                                     |
 | `invalid_value`               | A value is not allowed for its key, such as `BUSINESS_IDS_AS_LINKS` other than `true` or `false`. Nothing was changed or started.                       |
 

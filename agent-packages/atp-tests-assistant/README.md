@@ -10,7 +10,8 @@ finds the file by name or by a part of it and writes `PIPELINE_RUNTIME_CONFIG`, 
 environment. A fifth runs a test case or a scope in the pipeline, which is also how you generate test data, and can
 report the business identifiers of the new data as links. A sixth shows and changes the settings of the package. A
 seventh sets and checks the folder on your computer that holds the tests for a local run. An eighth clones the
-test repository into that folder, or updates the clone.
+test repository into that folder, or updates the clone. A ninth runs tests from that folder with Playwright on your
+computer.
 
 To install the package and run the skills, follow the [user guide](docs/user-guide.md).
 
@@ -29,6 +30,7 @@ only when you type its name. The command is a frontend for the skill with formal
 | [atp-config-manage](.apm/skills/atp-config-manage/SKILL.md)           | `/atp-config`             | Shows and changes the config of the package, and creates it                     |
 | [atp-local-folder-set](.apm/skills/atp-local-folder-set/SKILL.md)     | `/atp-set-local-folder`   | Sets and checks the folder of the local tests                                   |
 | [atp-local-tests-update](.apm/skills/atp-local-tests-update/SKILL.md) | `/atp-update-local-tests` | Clones or updates the local tests                                               |
+| [atp-local-tests-run](.apm/skills/atp-local-tests-run/SKILL.md)       | `/atp-run-local-tests`    | Runs tests locally with Playwright                                              |
 | [atp-common](.apm/skills/atp-common/SKILL.md)                         |                           | Shared script code. Not a task; the agent never invokes it                      |
 
 The package instruction
@@ -86,13 +88,39 @@ changed by hand.
 `LOCAL_ROOT_FOLDER` names a folder on your computer with a copy of the test repository, in the same layout. The
 folder needs `*.ts` files in `TESTS_FOLDER` and `*.json` files in `ENV_CONFIGURATION_FOLDER`.
 atp-local-folder-set checks this before it writes the value, and sends no request to GitLab. `/atp-config` writes
-the value without the check. The package does not yet run the local tests.
+the value without the check; a local run checks the folder again.
 
 atp-local-tests-update clones the repository of `ATP_TESTS_GIT_REPO_URL` into a missing or empty folder, or
 updates the clone there on the branch `ATP_TESTS_GIT_REPO_BRANCH`. It needs Git 2.31 or later. The update is a
 fast-forward only: a changed file, local commits next to new ones, another checked out branch, or a clone of another
 repository stop it, and nothing is lost. The clone uses `http` or `https`. Git gets the token from its environment,
 so the token is not saved in the clone.
+
+### Running the local tests
+
+atp-local-tests-run runs test files, or the tests of a tag, with the Playwright that `npm install` put into the local
+folder. It needs Node.js, and installs nothing. It sends no request to GitLab. Of `variables` it reads only
+`EXTRA_VARS`, and it changes nothing in the config.
+
+- A test is a `*.ts` file of `TESTS_FOLDER`, named with or without `.spec.ts`, `.test.ts`, or `.ts`. A name that
+  fits several files runs nothing. A scope is a tag, passed as `-g "@tag"`, as the pipeline runner does it, so
+  `@smoke` also selects `@smoke2`.
+- Playwright starts in the nearest folder from `TESTS_FOLDER` up that holds `playwright.config.ts`, as
+  `node node_modules/@playwright/test/cli.js test`, without a shell.
+- The environment is a `*.json` file of `ENV_CONFIGURATION_FOLDER`: the one that the request names, or else the one
+  of `ENV_CONFIGURATION_TEMPLATE_FILENAME` in `EXTRA_VARS`, or else the only file of the folder. A file that
+  `EXTRA_VARS` names and the folder lacks runs nothing.
+- The content of that file goes unchanged into `ATP_ENVGENE_CONFIGURATION` of the Playwright process only. Nothing
+  is written to the settings of your system. The variable of the GitLab token is removed from that process.
+- The agent asks for a confirmation before a run, unless `RUN_TESTS_CONFIRM` is `false`, or the run repeats the last
+  one: the same folder, tests, environment file with the same content, variables, UI mode, and number of repeats.
+  `.atp-assistant/local-run.json` keeps a hash of them.
+- The output goes to `.atp-assistant/logs`, which keeps the last 20 runs and is ignored by Git. The tests can print
+  secrets into it. The last lines of a failed run go to the chat.
+- With `BUSINESS_ID_PATTERNS` filled, the identifiers in the output are reported, as in a pipeline run;
+  `ORCHESTRATOR_URL` is not needed. With `BUSINESS_IDS_AS_LINKS`, the links come from the environment file of the
+  run. UI mode keeps the output in its window, so nothing is searched.
+- A run is stopped after 30 minutes, except in UI mode.
 
 ## Running tests
 
@@ -228,5 +256,6 @@ python agent-packages/atp-tests-assistant/tests/selftest.py
 The self-test starts a fake GitLab on localhost and checks the output of the scripts, the filters, the pagination, the
 search for an environment, the change of the config file, the choice of the repository and the branch, the token,
 the errors, and the check of the local tests folder. With real Git and a repository served on localhost, it checks
-the clone and the update of the local tests. With a fake orchestrator, it also checks the run of a pipeline,
+the clone and the update of the local tests. With a stand-in for the Playwright command line, it checks the local
+run, and needs Node.js for that. With a fake orchestrator, it also checks the run of a pipeline,
 the search for business identifiers, and the links to them. It does not test how the agent reads a request.

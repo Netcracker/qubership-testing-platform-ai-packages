@@ -11,7 +11,8 @@ request in plain language is not tested.
 
 The tests of run_tests.py, manage_config.py, set_local_folder.py, and update_local_tests.py
 are in test_run.py, test_config.py, test_local.py, and test_local_update.py, which this
-module loads. The last of them needs git.
+module loads, as it loads test_local_run.py, the tests of run_local_tests.py.
+test_local_update.py needs git, and test_local_run.py needs Node.js.
 
 Requires Python 3.9 or later.
 """
@@ -690,7 +691,7 @@ class RepoUrlCase(unittest.TestCase):
 
 def load_tests(loader, tests, _pattern):
     """Add the tests of the other test modules to the tests of this module."""
-    for module in ("test_run", "test_config", "test_local", "test_local_update"):
+    for module in ("test_run", "test_config", "test_local", "test_local_update", "test_local_run"):
         tests.addTests(loader.loadTestsFromModule(importlib.import_module(module)))
     return tests
 

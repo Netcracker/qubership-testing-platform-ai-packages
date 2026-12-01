@@ -132,15 +132,6 @@ def read_config():
     return config
 
 
-def read_confirm(config):
-    """Return whether the user is asked before a run, RUN_TESTS_CONFIRM of the config, or fail."""
-    value = config.get(common.CONFIRM_KEY)
-    text = str("true" if value in (None, "") else value).strip().lower()
-    if text not in ("true", "false"):
-        common.fail("invalid_value", f"{common.CONFIRM_KEY} in the config must be true or false, not '{value}'.")
-    return text == "true"
-
-
 def as_text(value):
     """Return a JSON value as the string that GitLab receives."""
     if isinstance(value, bool):
@@ -337,11 +328,7 @@ def read_repo_file(config, token, repo, branch, path):
 
 def read_links(config, variables, token):
     """Return the links of the run, None when BUSINESS_IDS_AS_LINKS is false, or fail."""
-    value = config.get(common.LINKS_KEY)
-    text = str("false" if value in (None, "") else value).strip().lower()
-    if text not in ("true", "false"):
-        common.fail("invalid_value", f"{common.LINKS_KEY} in the config must be true or false, not '{value}'.")
-    if text == "false":
+    if not common.read_links_switch(config):
         return None
     templates = config.get(common.LINK_TEMPLATES_KEY, common.DEFAULT_LINK_TEMPLATES)
     folder = common.read_folder(config, common.CONFIGURATION_FOLDER_KEY)
@@ -394,7 +381,7 @@ def main():
     config = read_config()
     variables, changed = load_variables(config, overrides)
     settings = read_discovery(config)
-    confirm = read_confirm(config)
+    confirm = common.read_confirm(config)
     token = require_token(config) if args.yes else common.read_token(config)
     links = read_links(config, variables, token) if settings else None
 

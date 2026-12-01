@@ -84,7 +84,6 @@ TEMPLATE = {
     common.LINK_TEMPLATES_KEY: list(common.DEFAULT_LINK_TEMPLATES),
     "variables": VARIABLES,
 }
-SECRET_NAME = re.compile(r"PASSWORD|PASSWD|SECRET|PRIVATE_KEY|API_?KEY|TOKEN(?!_ENV)", re.IGNORECASE)
 URL_PASSWORD = re.compile(r"(\w+://[^/\s:@]+):[^/\s@]+@")
 
 
@@ -142,7 +141,7 @@ def check_value(key, value):
 
 def locate(data, key):
     """Return the object of the config that holds KEY, or fail when the key cannot be set."""
-    if key in BY_HAND or SECRET_NAME.search(key):
+    if key in BY_HAND or common.SECRET_NAME.search(key):
         common.fail("unknown_key", f"'{key}' is not changed by this script. Edit it in the file by hand.")
     if key in REQUIRED or key in OPTIONAL:
         return data
@@ -158,7 +157,7 @@ def shown(key, value):
     if value in ("", None):
         return "not set"
     text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
-    if SECRET_NAME.search(key):
+    if common.SECRET_NAME.search(key):
         return "hidden"
     text = URL_PASSWORD.sub(r"\1:***@", text).replace("\r", " ").replace("\n", " ")
     fence = "``" if "`" in text else "`"
