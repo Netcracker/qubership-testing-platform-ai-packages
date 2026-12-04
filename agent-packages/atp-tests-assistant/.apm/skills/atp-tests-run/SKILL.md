@@ -67,7 +67,8 @@ Run the script from the project folder, so that it finds `.atp-assistant/config.
 3. After a yes, or at once when no question is due, run the script with `--yes` and the same `--set` options. It runs
    for minutes: run it in the background if your tool allows it, and don't send other requests that change anything
    while you wait. The script prints the pipeline link to its progress output as soon as the pipeline starts, so tell
-   the user the link when you have it.
+   the user the link when you have it. When it prints `STATE_FILE .atp-assistant/last-run.md`, tell the user that the
+   live result table is also being maintained in that file. Do not create or edit the file yourself.
 4. While the script runs, read its progress output every 30 to 60 seconds. A line `RUNNER <url>` is the link to the
    runner log. Tell the user immediately as `[Runner log](<url>)`, without changing or opening the URL; do not wait
    for the pipeline to end. A line `FOUND <name>=<value>` is a business identifier that the logs just showed. Tell
@@ -100,8 +101,9 @@ repeats the current table with the new information added. Send the update immedi
 event or for the pipeline to end. If an event adds no new information, do not send a duplicate table.
 
 The progress table is a live view, not a substitute for the immediate identifier notification in step 4 or
-for the final result instructions below. Do not write `.atp-assistant/last-run.md` in this step; that is
-handled separately.
+for the final result instructions below. The script also rewrites `.atp-assistant/last-run.md` after every progress
+line. It prints `STATE_FILE .atp-assistant/last-run.md` when the file is successfully created; mention it once and
+do not write or edit it yourself.
 
 ## Variables
 

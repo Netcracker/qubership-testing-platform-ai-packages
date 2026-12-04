@@ -1,0 +1,6 @@
+# APM dependencies
+apm_modules/
+
+# Local assistant secrets and generated run state
+.atp-assistant/gitlab-token
+.atp-assistant/last-run.md

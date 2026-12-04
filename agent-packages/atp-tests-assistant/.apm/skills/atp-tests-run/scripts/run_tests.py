@@ -71,10 +71,11 @@ import argparse
 import functools
 import importlib
 import json
+import os
 import sys
 import time
 import urllib.parse
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -94,6 +95,7 @@ SEARCH_OFF = {
     "message": "No search for business identifiers: ORCHESTRATOR_URL is not set in .atp-assistant/config.json.",
 }
 POLL_FAILURES_ALLOWED = 3
+STATE_FILE = "last-run.md"
 
 
 def parse_arguments(argv=None):
@@ -261,7 +263,151 @@ class Run:
         return self.scout.report() if self.scout else {"discovery": SEARCH_OFF}
 
 
-def read_status(run, failures, started):
+@dataclass
+class Reporter:
+    """Print progress and atomically keep a Markdown snapshot of the run up to date."""
+
+    path: Path
+    variables: dict
+    ref: str
+    run: Any = None
+    started: float = 0.0
+    failed: list = field(default_factory=list)
+    available: bool = False
+
+    def attach(self, run, started):
+        """Bind the pipeline and the start time to this report."""
+        self.run, self.started = run, started
+
+    def __call__(self, line):
+        """Print a progress line and refresh the snapshot after it."""
+        progress(line)
+        was_available = self.available
+        self.refresh()
+        if not was_available and self.available:
+            progress("STATE_FILE .atp-assistant/last-run.md")
+            self.refresh()
+
+    def refresh(self):
+        """Replace the snapshot; a write failure must never stop the pipeline."""
+        if self.run is None:
+            return
+        temporary = self.path.with_name(f".{self.path.name}.{os.getpid()}.tmp")
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            temporary.write_text(self.table(), encoding="utf-8")
+            temporary.replace(self.path)
+            self.available = True
+        except OSError:
+            self.available = False
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+    def table(self):
+        """Return the live result table, including any details known so far."""
+        pipeline = self.run.pipeline
+        fields = self.run.found()
+        discovery = fields.get("discovery") or {}
+        found = fields.get("found")
+        waited = int(time.monotonic() - self.started) if self.started else 0
+        execution_type = self.variables.get("EXECUTION_TYPE", "")
+        execution_label = {"test": "Test case", "scope": "Scope"}.get(
+            str(execution_type).lower(), str(execution_type or "Execution name")
+        )
+
+        if "found" not in fields:
+            search_state = f"not configured: {discovery.get('message', 'search is off')}"
+            identifiers = "<not searched>"
+        elif discovery.get("reached") != "runner_log":
+            search_state = f"runner log not reached (reached: {discovery.get('reached') or 'start'})"
+            if discovery.get("stopped"):
+                search_state += f"; stopped: {discovery['stopped']}"
+            if discovery.get("message"):
+                search_state += f"; {discovery['message']}"
+            identifiers = "<not searched>"
+        else:
+            search_state = "searched"
+            if discovery.get("stopped"):
+                search_state += f"; stopped: {discovery['stopped']}; results may be incomplete"
+                if discovery.get("message"):
+                    search_state += f" ({discovery['message']})"
+            values = [f"{name}={value}" for name, items in found.items() for value in items]
+            identifiers = ", ".join(values) if values else "<none>"
+
+        runner_url = discovery.get("runner_log_url")
+        run_id = discovery.get("run_id")
+        runner = f"[Runner log](<{runner_url}>)" if runner_url else "—"
+        if run_id:
+            runner += f" (Run ID: {run_id})"
+
+        rows = [
+            ("Result", pipeline.get("status", "unknown")),
+            (
+                "Pipeline",
+                f"[{pipeline.get('id')}](<{self.cell(pipeline.get('web_url'))}>)"
+                if pipeline.get("web_url")
+                else pipeline.get("id"),
+            ),
+            ("Waited", f"{waited} s"),
+            ("Execution type", self.variables.get("EXECUTION_TYPE", "<not sent>")),
+            (execution_label, self.variables.get("EXECUTION_NAME", "<not sent>")),
+            ("Environment", self.variables.get("PIPELINE_RUNTIME_CONFIG", "<not sent>")),
+            ("Tests repository", self.variables.get("ATP_TESTS_GIT_REPO_URL", "<not sent>")),
+            ("Tests branch", self.variables.get("ATP_TESTS_GIT_REPO_BRANCH", "<not sent>")),
+            ("Pipeline branch", self.ref),
+            ("Jira integration", self.variables.get("ENABLE_JIRA_INTEGRATION", "<not sent>")),
+            ("Webex notification", self.variables.get("SEND_WEBEX_NOTIFICATION", "<not sent>")),
+            ("Identifier search", search_state),
+            ("Runner log", runner),
+            ("Identifiers", identifiers),
+        ]
+        represented = {
+            "EXECUTION_TYPE",
+            "EXECUTION_NAME",
+            "PIPELINE_RUNTIME_CONFIG",
+            "ATP_TESTS_GIT_REPO_URL",
+            "ATP_TESTS_GIT_REPO_BRANCH",
+            "ENABLE_JIRA_INTEGRATION",
+            "SEND_WEBEX_NOTIFICATION",
+        }
+        rows.extend((name, value) for name, value in self.variables.items() if name not in represented)
+        lines = ["| Parameter | Value |", "| --- | --- |"]
+        lines.extend(f"| `{self.cell(name)}` | {self.cell(value)} |" for name, value in rows)
+
+        links = fields.get("links") or {}
+        details = []
+        if found and any(found.values()):
+            details = ["", "| Identifier | Value |", "| --- | --- |"]
+            for name, values in found.items():
+                for value in values:
+                    urls = links.get(name, {}).get(value, [])
+                    if len(urls) == 1:
+                        shown = f"[{self.cell(value)}](<{self.cell(urls[0])}>)"
+                    elif urls:
+                        shown = f"{self.cell(value)} " + " ".join(
+                            f"[{index}](<{self.cell(url)}>)" for index, url in enumerate(urls, 1)
+                        )
+                    else:
+                        shown = self.cell(value)
+                    details.append(f"| `{self.cell(name)}` | {shown} |")
+        if self.failed:
+            details += ["", "| Job | Stage | Link |", "| --- | --- | --- |"]
+            for job in self.failed:
+                url = job.get("web_url")
+                link = f"<{self.cell(url)}>" if url else "—"
+                details.append(f"| {self.cell(job.get('name'))} | {self.cell(job.get('stage'))} | {link} |")
+        return "\n".join(lines + details) + "\n"
+
+    @staticmethod
+    def cell(value):
+        """Keep untrusted values on one line and inside their Markdown table cell."""
+        text = "—" if value is None else str(value)
+        return text.replace("\r", " ").replace("\n", " ").replace("|", "\\|")
+
+
+def read_status(run, failures, started, say=progress):
     """Ask GitLab for the status of the pipeline; return the count of failed asks.
 
     The count is reset by an answer. It fails with poll_failed when it reaches
@@ -273,16 +419,16 @@ def read_status(run, failures, started):
         failures = 0
     except common.GitLabError as exc:
         failures += 1
-        progress(f"Status request failed ({exc.message}), attempt {failures}")
+        say(f"Status request failed ({exc.message}), attempt {failures}")
         if failures >= POLL_FAILURES_ALLOWED:
             message = f"{exc.message}. The pipeline may still be running."
             common.fail("poll_failed", message, pipeline=pipeline, variables=run.variables, **run.found())
     elapsed = int(time.monotonic() - started)
-    progress(f"Pipeline {pipeline['id']}: {pipeline['status']} after {elapsed} s")
+    say(f"Pipeline {pipeline['id']}: {pipeline['status']} after {elapsed} s")
     return failures
 
 
-def poll_status(run, args):
+def poll_status(run, args, say=progress):
     """Poll until the pipeline ends; return the seconds waited, or fail.
 
     The status is read every args.interval seconds. The scout, when there is one, is called
@@ -295,6 +441,8 @@ def poll_status(run, args):
         now = time.monotonic()
         if now - started >= args.timeout:
             message = f"The pipeline did not end in {int(args.timeout)} s. It keeps running."
+            if hasattr(say, "refresh"):
+                say.refresh()
             common.fail("timeout", message, pipeline=run.pipeline, variables=run.variables, **run.found())
         wake = next_status
         if run.scout and run.scout.active():
@@ -303,7 +451,7 @@ def poll_status(run, args):
         if run.scout and run.scout.active():
             run.scout.advance()
         if time.monotonic() >= next_status:
-            failures = read_status(run, failures, started)
+            failures = read_status(run, failures, started, say)
             next_status = time.monotonic() + args.interval
     if run.scout:
         run.scout.finish()
@@ -357,9 +505,9 @@ def describe_discovery(settings, links):
     return {**plan, "links": links.plan()} if links else plan
 
 
-def make_scout(settings, links, pipeline_id, gitlab):
+def make_scout(settings, links, pipeline_id, gitlab, say=progress):
     """Return the search of a started pipeline, which reports links when there are any."""
-    arguments = (settings, pipeline_id, gitlab.read, progress)
+    arguments = (settings, pipeline_id, gitlab.read, say)
     return ids.LinkingScout(links, *arguments) if links else ids.Scout(*arguments)
 
 
@@ -402,11 +550,14 @@ def main():
 
     gitlab = GitLab(config, token)
     pipeline = start_pipeline(gitlab, variables)
-    progress(f"Pipeline {pipeline['id']} started: {pipeline['web_url']}")
     run = Run(gitlab, pipeline, variables)
+    reporter = Reporter(Path(config["CONFIG_DIR"]) / STATE_FILE, variables, config["GITLAB_REF"])
     if settings:
-        run.scout = make_scout(settings, links, pipeline["id"], gitlab)
-    waited = poll_status(run, args)
+        run.scout = make_scout(settings, links, pipeline["id"], gitlab, reporter)
+    started = time.monotonic()
+    reporter.attach(run, started)
+    reporter(f"Pipeline {pipeline['id']} started: {pipeline['web_url']}")
+    waited = poll_status(run, args, reporter)
 
     result = {
         "started": True,
@@ -418,6 +569,8 @@ def main():
     }
     if pipeline["status"] == "failed":
         result["failed_jobs"] = failed_jobs(gitlab, pipeline["id"])
+    reporter.failed = result.get("failed_jobs", [])
+    reporter.refresh()
     common.succeed(**result)
 
 
