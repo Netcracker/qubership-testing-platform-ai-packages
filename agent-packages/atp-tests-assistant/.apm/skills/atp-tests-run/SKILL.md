@@ -81,6 +81,28 @@ Run the script from the project folder, so that it finds `.atp-assistant/config.
    ends.
 5. When the script ends, report the result (below).
 
+### Progress table
+
+While the pipeline runs, show its progress in a Markdown table with the columns `Parameter` and `Value`.
+Send the first table as soon as the script prints `Pipeline <id> started: <url>`. Send the table again
+with the new information whenever one of these events occurs:
+
+| Event                          | Rows to add or update                                                                                                     |
+|--------------------------------|---------------------------------------------------------------------------------------------------------------------------|
+| `Pipeline <id> started: <url>` | `Result` = `running`, `Pipeline` = ID and link, `Waited` = `0 s`, and one row for each variable from the preflight result |
+| `RUNNER <url>`                 | `Runner log` = `[Runner log](<url>)`                                                                                      |
+| `FOUND <name>=<value>`         | `Identifiers` = the identifiers found so far, grouped by name and kept in the order they appeared                         |
+| `LINK <name>=<value> <url>`    | Update that identifier's value to a link; do not change or open the URL                                                   |
+| the script ends                | Update `Result` and `Waited` from the final result; include any final identifiers not yet shown                           |
+
+Keep all previously reported rows in each new version of the table: messages cannot be edited, so each update
+repeats the current table with the new information added. Send the update immediately; do not wait for the next
+event or for the pipeline to end. If an event adds no new information, do not send a duplicate table.
+
+The progress table is a live view, not a substitute for the immediate identifier notification in step 4 or
+for the final result instructions below. Do not write `.atp-assistant/last-run.md` in this step; that is
+handled separately.
+
 ## Variables
 
 | User says                              | Variable                                         |
