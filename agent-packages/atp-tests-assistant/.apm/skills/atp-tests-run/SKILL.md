@@ -61,22 +61,24 @@ Run the script from the project folder, so that it finds `.atp-assistant/config.
    When `discovery.links` is there, say that the identifiers come as links, name `discovery.links.file`, show
    `discovery.links.templates` in a table of each `template` and its `link`, as code, and show
    `discovery.links.warning`, when it is there, as written. `$ID` in a link stands for the identifier.
-   - Before the first run of the conversation, ask as "Before the first run of a conversation" says.
-   - Later, when `confirm` is true, ask the user to confirm.
-   - Later, when `confirm` is false, don't ask: show the variables and go on.
+    - Before the first run of the conversation, ask as "Before the first run of a conversation" says.
+    - Later, when `confirm` is true, ask the user to confirm.
+    - Later, when `confirm` is false, don't ask: show the variables and go on.
 3. After a yes, or at once when no question is due, run the script with `--yes` and the same `--set` options. It runs for minutes: run it in the
    background if your tool allows it, and don't send other requests that change anything while you wait. The script
    prints the pipeline link to its progress output as soon as the pipeline starts, so tell the user the link when you
    have it.
-4. While the script runs, read its progress output every 30 to 60 seconds. A line `FOUND <name>=<value>` is a business
-   identifier that the logs just showed. Tell the user at once, each time, with the name and the value as written, and
-   don't wait for the script to end. Repeat no identifier you have already reported. A line
-   `LINK <name>=<value> <url>` is a link to that identifier; it follows its `FOUND` line. With one link, report the
-   value as the link, `[<value>](<url>)`. With several, write the value and then `[1](<url>)`, `[2](<url>)` in the
-   order of the lines. Don't change a URL, and don't open it. The other progress lines
-   (`Downstream pipeline ... found`, `Run ... found in the job log`, `Search for identifiers: ...`) tell how far the
-   search got. Mention them only when the user asks or when the search has stopped. If your tool cannot show the output
-   of a running command, say so, and report the identifiers from the result when the script ends.
+4. While the script runs, read its progress output every 30 to 60 seconds. A line `RUNNER <url>` is the link to the
+   runner log. Tell the user immediately as `[Runner log](<url>)`, without changing or opening the URL; do not wait
+   for the pipeline to end. A line `FOUND <name>=<value>` is a business identifier that the logs just showed. Tell
+   the user at once, each time, with the name and the value as written, and don't wait for the script to end. Repeat no
+   identifier you have already reported. A line `LINK <name>=<value> <url>` is a link to that identifier; it follows
+   its `FOUND` line. With one link, report the value as the link, `[<value>](<url>)`. With several, write the value and
+   then `[1](<url>)`, `[2](<url>)` in the order of the lines. Don't change a URL, and don't open it. The other progress
+   lines (`Downstream pipeline ... found`, `Run ... found in the job log`, `Search for identifiers: ...`) tell how far
+   the search got. Mention them only when the user asks or when the search has stopped. If your tool cannot show the
+   output of a running command, say so, and report the runner-log link and identifiers from the result when the script
+   ends.
 5. When the script ends, report the result (below).
 
 ## Variables
@@ -106,35 +108,35 @@ in force. The plan and the result do not list it.
   the cause.
 - The search for identifiers: always say in the result which of these three cases it is, because "not searched" and
   "nothing found" are different answers.
-  - `discovery.enabled` is false: no search was made, because it is not configured. Say exactly that, with
-    `discovery.message`. Don't say that no identifiers or no rows were found.
-  - `found` is there and `discovery.reached` is not `runner_log`: the search is on, but it never read the runner log,
-    so nothing was searched. Say that, with how far it got (`discovery.reached`) and why it ended
-    (`discovery.stopped` and `discovery.message`), when they are there.
-  - `discovery.reached` is `runner_log`: report `found`, the identifiers by name with the values in the order they
-    appeared, together with those you reported while waiting. An empty list means that the log never showed one.
-    When `links` is there, it holds the URLs of each value by name: report the values as links, as in step 4 of
-    "Run".
-    When `discovery.stopped` is there (`timeout`: the time limit passed; `errors`: five requests in a row failed),
-    say so too, because the list can be incomplete.
+    - `discovery.enabled` is false: no search was made, because it is not configured. Say exactly that, with
+      `discovery.message`. Don't say that no identifiers or no rows were found.
+    - `found` is there and `discovery.reached` is not `runner_log`: the search is on, but it never read the runner log,
+      so nothing was searched. Say that, with how far it got (`discovery.reached`) and why it ended
+      (`discovery.stopped` and `discovery.message`), when they are there.
+    - `discovery.reached` is `runner_log`: report `found`, the identifiers by name with the values in the order they
+      appeared, together with those you reported while waiting. An empty list means that the log never showed one.
+      When `links` is there, it holds the URLs of each value by name: report the values as links, as in step 4 of
+      "Run".
+      When `discovery.stopped` is there (`timeout`: the time limit passed; `errors`: five requests in a row failed),
+      say so too, because the list can be incomplete.
 - `ok: false` is an error, also printed on stdout:
-  - `invalid_value`: `RUN_TESTS_CONFIRM` is neither true nor false. Show the message; nothing was started.
-  - `invalid_variables`: show `problems` and ask the user to correct the values. Nothing was started.
-  - `invalid_pattern`: a pattern of the search is not a usable regular expression. Show the message and tell the user
-    to correct it in `.atp-assistant/config.json`. Nothing was started.
-  - `invalid_link_template`, `env_config_unresolved`, or `repo_url_invalid`: nothing was started, because the links
-    cannot be built. Show the message. When the error has `templates`, show each `template` in a table with its
-    `link`, or with what is `missing`, or its `problem`. Don't fill in a URL yourself, don't open the file of the configuration, and
-    don't switch `BUSINESS_IDS_AS_LINKS` off unless the user asks.
-  - `token_missing`: nothing was started. Tell the user to set the environment variable named in the message, or to put
-    the token into the file named there. Never ask the user to paste the token into the chat.
-  - `timeout` or `poll_failed`: the pipeline was started and may still be running. Show `pipeline.web_url` and the last
-    status, and say that this skill cannot stop it. Show `found` too when the error has it.
-  - `http_error` or `server_unreachable`: GitLab refused or didn't answer. Show the message and the status. An
-    HTTP 401 or 403 usually means the token is wrong or lacks the right to run pipelines.
-  - `config_missing`, `config_unreadable`, `config_incomplete`, or `gitlab_settings_missing`: nothing was started.
-    Show the message and tell the user to correct `.atp-assistant/config.json`. The search for identifiers is on only with
-    `ORCHESTRATOR_URL`, and then needs `DOWNSTREAM_STAGE`, `RUN_ID_PATTERN`, and `BUSINESS_ID_PATTERNS`.
+    - `invalid_value`: `RUN_TESTS_CONFIRM` is neither true nor false. Show the message; nothing was started.
+    - `invalid_variables`: show `problems` and ask the user to correct the values. Nothing was started.
+    - `invalid_pattern`: a pattern of the search is not a usable regular expression. Show the message and tell the user
+      to correct it in `.atp-assistant/config.json`. Nothing was started.
+    - `invalid_link_template`, `env_config_unresolved`, or `repo_url_invalid`: nothing was started, because the links
+      cannot be built. Show the message. When the error has `templates`, show each `template` in a table with its
+      `link`, or with what is `missing`, or its `problem`. Don't fill in a URL yourself, don't open the file of the configuration, and
+      don't switch `BUSINESS_IDS_AS_LINKS` off unless the user asks.
+    - `token_missing`: nothing was started. Tell the user to set the environment variable named in the message, or to put
+      the token into the file named there. Never ask the user to paste the token into the chat.
+    - `timeout` or `poll_failed`: the pipeline was started and may still be running. Show `pipeline.web_url` and the last
+      status, and say that this skill cannot stop it. Show `found` too when the error has it.
+    - `http_error` or `server_unreachable`: GitLab refused or didn't answer. Show the message and the status. An
+      HTTP 401 or 403 usually means the token is wrong or lacks the right to run pipelines.
+    - `config_missing`, `config_unreadable`, `config_incomplete`, or `gitlab_settings_missing`: nothing was started.
+      Show the message and tell the user to correct `.atp-assistant/config.json`. The search for identifiers is on only with
+      `ORCHESTRATOR_URL`, and then needs `DOWNSTREAM_STAGE`, `RUN_ID_PATTERN`, and `BUSINESS_ID_PATTERNS`.
 
 ## Common pitfalls
 

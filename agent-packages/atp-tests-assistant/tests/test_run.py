@@ -364,6 +364,10 @@ class DiscoveryCase(RunScriptCase):
         self.assertEqual(out["found"], {"customerId": [FIRST_ID, "123"]})
         info = out["discovery"]
         self.assertEqual((info["reached"], info["run_id"], info["downstream_pipeline_id"]), ("runner_log", RUN_ID, 43))
+        runner_url = f"{self.orchestrator.url}/atp3/api/v1/runs/{RUN_ID}/logs?tail_lines=5000"
+        self.assertEqual(info["runner_log_url"], runner_url)
+        self.assertEqual(text.count(f"RUNNER {runner_url}"), 1)
+        self.assertLess(text.index(f"RUNNER {runner_url}"), text.index("success after"))
         self.assertEqual(text.count(f"FOUND customerId={FIRST_ID}"), 1)
         self.assertLess(text.index(f"FOUND customerId={FIRST_ID}"), text.index("success after"))
         self.assertEqual(self.orchestrator.requests[0], f"/atp3/api/v1/runs/{RUN_ID}/logs?tail_lines=5000")
@@ -397,8 +401,11 @@ class DiscoveryCase(RunScriptCase):
         log = "Run submitted: id=a/b?c d, phase=Pending\n"
         self.chain(statuses=["running"] * 4 + ["success"], trace=[(200, log)])
         self.orchestrator.reset(log=[(200, LOG_ONE)])
-        self.result("--yes", "--interval", "0.1")
+        out, text = self.result("--yes", "--interval", "0.1")
+        expected_url = f"{self.orchestrator.url}/atp3/api/v1/runs/a%2Fb%3Fc%20d/logs?tail_lines=5000"
         self.assertEqual(self.orchestrator.requests[0], "/atp3/api/v1/runs/a%2Fb%3Fc%20d/logs?tail_lines=5000")
+        self.assertEqual(out["discovery"]["runner_log_url"], expected_url)
+        self.assertEqual(text.count(f"RUNNER {expected_url}"), 1)
 
 
 def environment_configuration(url="http://crm.test:1234/"):
