@@ -64,10 +64,10 @@ Run the script from the project folder, so that it finds `.atp-assistant/config.
     - Before the first run of the conversation, ask as "Before the first run of a conversation" says.
     - Later, when `confirm` is true, ask the user to confirm.
     - Later, when `confirm` is false, don't ask: show the variables and go on.
-3. After a yes, or at once when no question is due, run the script with `--yes` and the same `--set` options. It runs for minutes: run it in the
-   background if your tool allows it, and don't send other requests that change anything while you wait. The script
-   prints the pipeline link to its progress output as soon as the pipeline starts, so tell the user the link when you
-   have it.
+3. After a yes, or at once when no question is due, run the script with `--yes` and the same `--set` options. It runs
+   for minutes: run it in the background if your tool allows it, and don't send other requests that change anything
+   while you wait. The script prints the pipeline link to its progress output as soon as the pipeline starts, so tell
+   the user the link when you have it.
 4. While the script runs, read its progress output every 30 to 60 seconds. A line `RUNNER <url>` is the link to the
    runner log. Tell the user immediately as `[Runner log](<url>)`, without changing or opening the URL; do not wait
    for the pipeline to end. A line `FOUND <name>=<value>` is a business identifier that the logs just showed. Tell
@@ -120,45 +120,71 @@ Any other variable that the config holds in `variables` can be set the same way,
 this run only: the script does not write it to the config.
 
 A variable with an empty value in the config is not sent, so the default that the pipeline project sets for it stays
-in force. The plan and the result do not list it.
+in force. The plan and JSON result omit it; in the final answer, show `<not sent>` in its corresponding fixed row.
 
 ## Result
 
-- `succeeded` true: say that the pipeline succeeded, with the link and the time it took (`waited_seconds`).
-- `succeeded` false: the pipeline ended as `failed`, `canceled`, `skipped`, or `manual`. Show the status, the link
-  (`pipeline.web_url`), the variables that were sent, and `failed_jobs` (name, stage, link) when it has any. Don't guess
-  the cause.
-- The search for identifiers: always say in the result which of these three cases it is, because "not searched" and
-  "nothing found" are different answers.
-  - `discovery.enabled` is false: no search was made, because it is not configured. Say exactly that, with
-    `discovery.message`. Don't say that no identifiers or no rows were found.
-  - `found` is there and `discovery.reached` is not `runner_log`: the search is on, but it never read the runner log,
-    so nothing was searched. Say that, with how far it got (`discovery.reached`) and why it ended
-    (`discovery.stopped` and `discovery.message`), when they are there.
-  - `discovery.reached` is `runner_log`: report `found`, the identifiers by name with the values in the order they
-    appeared, together with those you reported while waiting. An empty list means that the log never showed one.
-    When `links` is there, it holds the URLs of each value by name: report the values as links, as in step 4 of
-    "Run".
-    When `discovery.stopped` is there (`timeout`: the time limit passed; `errors`: five requests in a row failed),
-    say so too, because the list can be incomplete.
-- `ok: false` is an error, also printed on stdout:
-  - `invalid_value`: `RUN_TESTS_CONFIRM` is neither true nor false. Show the message; nothing was started.
-  - `invalid_variables`: show `problems` and ask the user to correct the values. Nothing was started.
-  - `invalid_pattern`: a pattern of the search is not a usable regular expression. Show the message and tell the user
-    to correct it in `.atp-assistant/config.json`. Nothing was started.
-  - `invalid_link_template`, `env_config_unresolved`, or `repo_url_invalid`: nothing was started, because the links
-    cannot be built. Show the message. When the error has `templates`, show each `template` in a table with its
-    `link`, or with what is `missing`, or its `problem`. Don't fill in a URL yourself, don't open the file of the configuration, and
-    don't switch `BUSINESS_IDS_AS_LINKS` off unless the user asks.
-  - `token_missing`: nothing was started. Tell the user to set the environment variable named in the message, or to put
-    the token into the file named there. Never ask the user to paste the token into the chat.
-  - `timeout` or `poll_failed`: the pipeline was started and may still be running. Show `pipeline.web_url` and the last
-    status, and say that this skill cannot stop it. Show `found` too when the error has it.
-  - `http_error` or `server_unreachable`: GitLab refused or didn't answer. Show the message and the status. An
-    HTTP 401 or 403 usually means the token is wrong or lacks the right to run pipelines.
-  - `config_missing`, `config_unreadable`, `config_incomplete`, or `gitlab_settings_missing`: nothing was started.
-    Show the message and tell the user to correct `.atp-assistant/config.json`. The search for identifiers is on only with
-    `ORCHESTRATOR_URL`, and then needs `DOWNSTREAM_STAGE`, `RUN_ID_PATTERN`, and `BUSINESS_ID_PATTERNS`.
+For every started run, make the final answer a Markdown table with the columns `Parameter` and `Value`. The table is the
+answer: don't replace it with prose, a bullet list, or a summary sentence. Include the rows below in this order, and
+only omit a row when its source data does not apply. Use `<not sent>` for a listed pipeline variable that was not
+included in `variables`; do not guess its configured value.
+
+| Parameter             | Value                                                                                                                                                            |
+|-----------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `Result`              | `succeeded` when `succeeded` is true; otherwise the value of `pipeline.status`                                                                                   |
+| `Pipeline`            | `pipeline.id` — make the pipeline link using `pipeline.web_url`                                                                                                  |
+| `Waited`              | `waited_seconds` s                                                                                                                                               |
+| `Execution type`      | `EXECUTION_TYPE`, or `<not sent>`                                                                                                                                |
+| `Test case` / `Scope` | `EXECUTION_NAME`, or `<not sent>`; label it `Test case` when `EXECUTION_TYPE` is `test`, `Scope` when it is `scope`, and otherwise use the execution type's name |
+| `Environment`         | `PIPELINE_RUNTIME_CONFIG`, or `<not sent>`; this leaves the pipeline project's default in force                                                                  |
+| `Tests repository`    | `ATP_TESTS_GIT_REPO_URL`, or `<not sent>`                                                                                                                        |
+| `Tests branch`        | `ATP_TESTS_GIT_REPO_BRANCH`, or `<not sent>`                                                                                                                     |
+| `Pipeline branch`     | `ref` from the preflight result                                                                                                                                  |
+| `Jira integration`    | `ENABLE_JIRA_INTEGRATION`, or `<not sent>`                                                                                                                       |
+| `Webex notification`  | `SEND_WEBEX_NOTIFICATION`, or `<not sent>`                                                                                                                       |
+| `Identifier search`   | State which of the three cases below applies, and include `discovery.reached` when present                                                                       |
+| `Runner log`          | When known, link `discovery.runner_log_url` and include `discovery.run_id`; otherwise use `—`                                                                    |
+| `Identifiers`         | A short summary of the found identifiers, or the appropriate `<none>` / `<not searched>` indication below                                                        |
+
+A variable with an empty value in the config was not sent. Keep its row and write `<not sent>`; do not imply that the
+pipeline received an empty string. The final result's `variables` contains only values sent to GitLab. Use the `ref`
+from the preflight result for `Pipeline branch`, because the final result does not repeat it. After the fixed rows, add
+one row for each other key in `variables` that is not already represented, using the variable name and its sent value.
+
+The identifier-search row and the `Identifiers` row must distinguish these cases; never conflate “not searched” with
+“searched and nothing found”:
+
+- `discovery.enabled` is false: say `not configured` and include `discovery.message`. For `Identifiers`, say
+  `<not searched>`; do not say `<none>`.
+- `found` is present and `discovery.reached` is not `runner_log`: say `runner log not reached`, include the last
+  `discovery.reached`, and include `discovery.stopped` / `discovery.message` when present. For `Identifiers`, say
+  `<not searched>`; the runner log was not read.
+- `discovery.reached` is `runner_log`: say `searched`. If all lists in `found` are empty, write `<none>`; otherwise
+  summarize the values and provide the detail table below. When `discovery.stopped` is present (`timeout` or
+  `errors`), say the result may be incomplete.
+
+When `discovery.runner_log_url` is present, show it as a clickable link and include `discovery.run_id` in the same
+value. Do not construct or alter the URL. The link may be available even if the runner log has not yet been read.
+
+When `failed_jobs` has entries, add a second table with columns `Job`, `Stage`, and `Link`, preserving GitLab's order.
+Link each job using its `web_url`.
+
+When `found` contains identifiers, add a third table with columns `Identifier` and `Value`. Add one row per value,
+preserving the order within each identifier name. If `links` has URLs for that name and value, make the value a link;
+with one URL use the value itself as the link, and with several URLs show the value followed by `[1]`, `[2]`, etc. in
+the order supplied. A value without a URL remains plain text. Do not create an empty detail table when no identifier
+was found.
+
+For `ok: false`, the run did not necessarily start. Show one error table with columns `Field` and `Value` instead of
+the successful-run table. Include `Error` (`error`), `Message` (`message`), and `Started` (`no`, unless a `pipeline`
+object is present; then say `yes, the pipeline may still be running`). Add `pipeline.web_url`, `pipeline.status`,
+`status`, `discovery.reached`, `discovery.message`, and other returned fields when present and useful. Preserve the
+remedy in `message`; do not omit it. When `problems` has several items, show them in a separate `Problem` table.
+For `invalid_link_template` or `env_config_unresolved`, keep the existing instruction to show each returned template
+and its `link`, `missing`, or `problem` in a table. Do not invent missing details.
+
+For a failed, canceled, skipped, or manual pipeline, report the status exactly as returned. Don't guess the cause and
+don't describe pipeline success as proof that test data was generated successfully.
 
 ## Common pitfalls
 
