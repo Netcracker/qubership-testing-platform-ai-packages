@@ -61,22 +61,24 @@ Run the script from the project folder, so that it finds `.atp-assistant/config.
    When `discovery.links` is there, say that the identifiers come as links, name `discovery.links.file`, show
    `discovery.links.templates` in a table of each `template` and its `link`, as code, and show
    `discovery.links.warning`, when it is there, as written. `$ID` in a link stands for the identifier.
-   - Before the first run of the conversation, ask as "Before the first run of a conversation" says.
-   - Later, when `confirm` is true, ask the user to confirm.
-   - Later, when `confirm` is false, don't ask: show the variables and go on.
+    - Before the first run of the conversation, ask as "Before the first run of a conversation" says.
+    - Later, when `confirm` is true, ask the user to confirm.
+    - Later, when `confirm` is false, don't ask: show the variables and go on.
 3. After a yes, or at once when no question is due, run the script with `--yes` and the same `--set` options. It runs for minutes: run it in the
    background if your tool allows it, and don't send other requests that change anything while you wait. The script
    prints the pipeline link to its progress output as soon as the pipeline starts, so tell the user the link when you
    have it.
-4. While the script runs, read its progress output every 30 to 60 seconds. A line `FOUND <name>=<value>` is a business
-   identifier that the logs just showed. Tell the user at once, each time, with the name and the value as written, and
-   don't wait for the script to end. Repeat no identifier you have already reported. A line
-   `LINK <name>=<value> <url>` is a link to that identifier; it follows its `FOUND` line. With one link, report the
-   value as the link, `[<value>](<url>)`. With several, write the value and then `[1](<url>)`, `[2](<url>)` in the
-   order of the lines. Don't change a URL, and don't open it. The other progress lines
-   (`Downstream pipeline ... found`, `Run ... found in the job log`, `Search for identifiers: ...`) tell how far the
-   search got. Mention them only when the user asks or when the search has stopped. If your tool cannot show the output
-   of a running command, say so, and report the identifiers from the result when the script ends.
+4. While the script runs, read its progress output every 30 to 60 seconds. A line `RUNNER <url>` is the link to the
+   runner log. Tell the user immediately as `[Runner log](<url>)`, without changing or opening the URL; do not wait
+   for the pipeline to end. A line `FOUND <name>=<value>` is a business identifier that the logs just showed. Tell
+   the user at once, each time, with the name and the value as written, and don't wait for the script to end. Repeat no
+   identifier you have already reported. A line `LINK <name>=<value> <url>` is a link to that identifier; it follows
+   its `FOUND` line. With one link, report the value as the link, `[<value>](<url>)`. With several, write the value and
+   then `[1](<url>)`, `[2](<url>)` in the order of the lines. Don't change a URL, and don't open it. The other progress
+   lines (`Downstream pipeline ... found`, `Run ... found in the job log`, `Search for identifiers: ...`) tell how far
+   the search got. Mention them only when the user asks or when the search has stopped. If your tool cannot show the
+   output of a running command, say so, and report the runner-log link and identifiers from the result when the script
+   ends.
 5. When the script ends, report the result (below).
 
 ## Variables

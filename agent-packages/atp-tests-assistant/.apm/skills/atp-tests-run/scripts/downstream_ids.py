@@ -87,12 +87,13 @@ class Settings:
 
 
 @dataclass
-class State:
+class State:  # pylint: disable=too-many-instance-attributes
     """What a Scout has learned so far."""
 
     downstream: dict | None = None
     job_id: int | None = None
     run_id: str | None = None
+    runner_url: str | None = None
     found: dict = field(default_factory=dict)
     reached: str = "start"
     stopped: str = ""
@@ -149,10 +150,15 @@ def read_settings(config):
     )
 
 
+def runner_log_url(base_url, run_id):
+    """Return the runner-log URL for a run ID, quoting it as one path segment."""
+    quoted = urllib.parse.quote(run_id, safe="")
+    return f"{base_url.rstrip('/')}{RUNS_PATH}/{quoted}/logs?tail_lines={TAIL_LINES}"
+
+
 def fetch_runner_log(base_url, run_id):
     """Return the log of the run as text; raise SourceError when it cannot be read."""
-    quoted = urllib.parse.quote(run_id, safe="")
-    url = f"{base_url.rstrip('/')}{RUNS_PATH}/{quoted}/logs?tail_lines={TAIL_LINES}"
+    url = runner_log_url(base_url, run_id)
     try:
         with urllib.request.urlopen(url, timeout=REQUEST_TIMEOUT) as response:
             return response.read().decode("utf-8", "replace")
@@ -235,6 +241,7 @@ class Scout:
             "reached": state.reached,
             "downstream_pipeline_id": (state.downstream or {}).get("id"),
             "run_id": state.run_id,
+            "runner_log_url": state.runner_url,
         }
         if state.stopped:
             discovery["stopped"] = state.stopped
@@ -291,7 +298,9 @@ class Scout:
         if not values:
             return False
         state.run_id, state.reached = values[0], "run_id"
+        state.runner_url = runner_log_url(self.settings.orchestrator_url, state.run_id)
         self.say(f"Run {values[0]} found in the job log")
+        self.say(f"RUNNER {state.runner_url}")
         return True
 
     def read_runner_log(self):
