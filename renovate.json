@@ -20,7 +20,7 @@
         "github-actions"
       ],
       "matchUpdateTypes": [
-        "pin", "digest"
+        "pin", "pinDigest", "digest"
       ],
       "minimumReleaseAge": null,
       "minimumReleaseAgeBehaviour": "timestamp-optional",
