@@ -209,6 +209,20 @@ class RunCase(RunScriptCase):
         self.assertEqual(out["variables"]["SEND_WEBEX_NOTIFICATION"], "true")
         self.assertEqual(out["variables"]["ENABLE_JIRA_INTEGRATION"], "false")
 
+    def test_a_variable_with_an_empty_value_is_not_sent(self):
+        """The plan and the request to GitLab leave out a variable that is empty, also after --set."""
+        self.configure(variables={**VARIABLES, "PIPELINE_RUNTIME_CONFIG": "", "EXTRA_VARS": " "})
+        plan, _ = self.result()
+        for name in ("PIPELINE_RUNTIME_CONFIG", "EXTRA_VARS"):
+            self.assertNotIn(name, plan["variables"])
+        self.gitlab.reset(statuses=["success"])
+        self.result("--yes", "--interval", "0.05", "--set", "EXTRA_VARS=A=1")
+        body = self.gitlab.requests[0][3]
+        sent = {item["key"]: item["value"] for item in body["variables"]}
+        self.assertNotIn("PIPELINE_RUNTIME_CONFIG", sent)
+        self.assertEqual(sent["EXTRA_VARS"], "A=1")
+        self.assertEqual(set(sent), (set(VARIABLES) - {"PIPELINE_RUNTIME_CONFIG"}) | {"EXTRA_VARS"})
+
     def test_wrong_variables_are_refused(self):
         """An unknown name, a wrong boolean, an empty name, and a missing '=' start nothing."""
         for argument in ("NOPE=1", "SEND_WEBEX_NOTIFICATION=yes", "EXECUTION_NAME="):

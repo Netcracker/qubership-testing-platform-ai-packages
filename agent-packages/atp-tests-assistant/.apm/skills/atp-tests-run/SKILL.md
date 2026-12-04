@@ -95,6 +95,9 @@ Run the script from the project folder, so that it finds `.atp-assistant/config.
 Any other variable that the config holds in `variables` can be set the same way, by its name. A `--set` value is for
 this run only: the script does not write it to the config.
 
+A variable with an empty value in the config is not sent, so the default that the pipeline project sets for it stays
+in force. The plan and the result do not list it.
+
 ## Result
 
 - `succeeded` true: say that the pipeline succeeded, with the link and the time it took (`waited_seconds`).
