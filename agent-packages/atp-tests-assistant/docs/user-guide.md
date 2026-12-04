@@ -42,8 +42,8 @@ agent. It holds the settings of the package and the variables of the pipeline, w
 is one. The other values are empty: fill the ones that you need.
 
 Do not write a note or a placeholder into a value that you don't fill: the scripts and the pipeline take any text as
-the value. Every entry of `variables` goes to the pipeline, also an empty one. A request can change a variable for one
-run only when the config holds it.
+the value. Every entry of `variables` goes to the pipeline, except an empty one: the pipeline keeps the default that its
+project sets for that variable. A request can change a variable for one run only when the config holds it.
 
 | Empty in the example      | What to write                          | When it can stay empty                                          |
 | ------------------------- | -------------------------------------- | --------------------------------------------------------------- |
@@ -59,9 +59,8 @@ run only when the config holds it.
 The last four are in `variables`. A run needs `GITLAB_URL`, `GITLAB_PROJECT_ID`, and `ATP_TESTS_GIT_REPO_URL`. Set
 `PIPELINE_RUNTIME_CONFIG` as [Set the environment of the pipeline](#set-the-environment-of-the-pipeline) describes.
 
-An empty `EXTRA_VARS` replaces the value that `.gitlab-ci.yml` of the pipeline gives. Remove the line if the pipeline
-sets its own value. The [links to the business identifiers](../README.md#links-to-the-business-identifiers) need it
-filled.
+An empty `EXTRA_VARS` is not sent, so the value that `.gitlab-ci.yml` of the pipeline gives stays in force. The
+[links to the business identifiers](../README.md#links-to-the-business-identifiers) need it filled.
 
 Check these samples against your project: `GITLAB_REF`, `ATP_TESTS_GIT_REPO_BRANCH`, `EXECUTION_TYPE`,
 `DOWNSTREAM_STAGE`, `RUN_ID_PATTERN`, `BUSINESS_ID_PATTERNS`, and `BUSINESS_ID_LINK_TEMPLATES`.

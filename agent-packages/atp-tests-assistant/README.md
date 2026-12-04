@@ -130,7 +130,8 @@ either way. "First" is what the agent remembers of the conversation: in a new on
 it can show the config again. The setting does not change the permission prompts of your agent, such as the one before
 it runs a command.
 
-atp-tests-run sends the `variables` to the pipeline, with the ones that your request names replaced. Before it starts
+atp-tests-run sends the `variables` to the pipeline, with the ones that your request names replaced. A variable with an
+empty value is not sent, so the pipeline keeps the default that its project sets for it. Before it starts
 the pipeline, it checks that `ATP_TESTS_GIT_REPO_URL`, `EXECUTION_TYPE`, and `EXECUTION_NAME` are not empty, and that
 `ENABLE_JIRA_INTEGRATION` and `SEND_WEBEX_NOTIFICATION` are `true` or `false`. The token needs the right to read the
 project and to run pipelines. The pipeline normally ends within minutes, and the script stops waiting after 30 minutes;

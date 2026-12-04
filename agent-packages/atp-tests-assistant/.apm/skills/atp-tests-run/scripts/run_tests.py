@@ -21,7 +21,8 @@ GITLAB_TOKEN) or, when that variable is empty, from the first line of
 The variables are checked before anything is sent: --set names an existing variable;
 ATP_TESTS_GIT_REPO_URL, EXECUTION_TYPE, and EXECUTION_NAME are not empty;
 ENABLE_JIRA_INTEGRATION and SEND_WEBEX_NOTIFICATION are true or false. The values of
-EXECUTION_TYPE and EXECUTION_NAME are not checked.
+EXECUTION_TYPE and EXECUTION_NAME are not checked. A variable with an empty value is not
+sent, so the pipeline keeps the default that its project sets for it.
 
 While it waits, the script can also search the logs for business identifiers and report
 each one as soon as it appears, with a progress line "FOUND <name>=<value>". The search is
@@ -156,7 +157,11 @@ def check_variables(variables):
 
 
 def load_variables(config, overrides):
-    """Return (variables, changed names) with the overrides applied, or fail."""
+    """Return (variables, changed names) with the overrides applied, or fail.
+
+    A variable with an empty value is left out of the result. GitLab takes an empty value
+    as a value, and it would replace the default that the pipeline project sets.
+    """
     variables = {str(name): as_text(value) for name, value in common.read_variables(config).items()}
     problems, changed = [], []
     for name, value in overrides:
@@ -170,7 +175,7 @@ def load_variables(config, overrides):
     problems += check_variables(variables)
     if problems:
         common.fail("invalid_variables", "; ".join(problems), problems=problems)
-    return variables, changed
+    return {name: value for name, value in variables.items() if value.strip()}, changed
 
 
 @dataclass
