@@ -108,35 +108,35 @@ in force. The plan and the result do not list it.
   the cause.
 - The search for identifiers: always say in the result which of these three cases it is, because "not searched" and
   "nothing found" are different answers.
-    - `discovery.enabled` is false: no search was made, because it is not configured. Say exactly that, with
-      `discovery.message`. Don't say that no identifiers or no rows were found.
-    - `found` is there and `discovery.reached` is not `runner_log`: the search is on, but it never read the runner log,
-      so nothing was searched. Say that, with how far it got (`discovery.reached`) and why it ended
-      (`discovery.stopped` and `discovery.message`), when they are there.
-    - `discovery.reached` is `runner_log`: report `found`, the identifiers by name with the values in the order they
-      appeared, together with those you reported while waiting. An empty list means that the log never showed one.
-      When `links` is there, it holds the URLs of each value by name: report the values as links, as in step 4 of
-      "Run".
-      When `discovery.stopped` is there (`timeout`: the time limit passed; `errors`: five requests in a row failed),
-      say so too, because the list can be incomplete.
+  - `discovery.enabled` is false: no search was made, because it is not configured. Say exactly that, with
+    `discovery.message`. Don't say that no identifiers or no rows were found.
+  - `found` is there and `discovery.reached` is not `runner_log`: the search is on, but it never read the runner log,
+    so nothing was searched. Say that, with how far it got (`discovery.reached`) and why it ended
+    (`discovery.stopped` and `discovery.message`), when they are there.
+  - `discovery.reached` is `runner_log`: report `found`, the identifiers by name with the values in the order they
+    appeared, together with those you reported while waiting. An empty list means that the log never showed one.
+    When `links` is there, it holds the URLs of each value by name: report the values as links, as in step 4 of
+    "Run".
+    When `discovery.stopped` is there (`timeout`: the time limit passed; `errors`: five requests in a row failed),
+    say so too, because the list can be incomplete.
 - `ok: false` is an error, also printed on stdout:
-    - `invalid_value`: `RUN_TESTS_CONFIRM` is neither true nor false. Show the message; nothing was started.
-    - `invalid_variables`: show `problems` and ask the user to correct the values. Nothing was started.
-    - `invalid_pattern`: a pattern of the search is not a usable regular expression. Show the message and tell the user
-      to correct it in `.atp-assistant/config.json`. Nothing was started.
-    - `invalid_link_template`, `env_config_unresolved`, or `repo_url_invalid`: nothing was started, because the links
-      cannot be built. Show the message. When the error has `templates`, show each `template` in a table with its
-      `link`, or with what is `missing`, or its `problem`. Don't fill in a URL yourself, don't open the file of the configuration, and
-      don't switch `BUSINESS_IDS_AS_LINKS` off unless the user asks.
-    - `token_missing`: nothing was started. Tell the user to set the environment variable named in the message, or to put
-      the token into the file named there. Never ask the user to paste the token into the chat.
-    - `timeout` or `poll_failed`: the pipeline was started and may still be running. Show `pipeline.web_url` and the last
-      status, and say that this skill cannot stop it. Show `found` too when the error has it.
-    - `http_error` or `server_unreachable`: GitLab refused or didn't answer. Show the message and the status. An
-      HTTP 401 or 403 usually means the token is wrong or lacks the right to run pipelines.
-    - `config_missing`, `config_unreadable`, `config_incomplete`, or `gitlab_settings_missing`: nothing was started.
-      Show the message and tell the user to correct `.atp-assistant/config.json`. The search for identifiers is on only with
-      `ORCHESTRATOR_URL`, and then needs `DOWNSTREAM_STAGE`, `RUN_ID_PATTERN`, and `BUSINESS_ID_PATTERNS`.
+  - `invalid_value`: `RUN_TESTS_CONFIRM` is neither true nor false. Show the message; nothing was started.
+  - `invalid_variables`: show `problems` and ask the user to correct the values. Nothing was started.
+  - `invalid_pattern`: a pattern of the search is not a usable regular expression. Show the message and tell the user
+    to correct it in `.atp-assistant/config.json`. Nothing was started.
+  - `invalid_link_template`, `env_config_unresolved`, or `repo_url_invalid`: nothing was started, because the links
+    cannot be built. Show the message. When the error has `templates`, show each `template` in a table with its
+    `link`, or with what is `missing`, or its `problem`. Don't fill in a URL yourself, don't open the file of the configuration, and
+    don't switch `BUSINESS_IDS_AS_LINKS` off unless the user asks.
+  - `token_missing`: nothing was started. Tell the user to set the environment variable named in the message, or to put
+    the token into the file named there. Never ask the user to paste the token into the chat.
+  - `timeout` or `poll_failed`: the pipeline was started and may still be running. Show `pipeline.web_url` and the last
+    status, and say that this skill cannot stop it. Show `found` too when the error has it.
+  - `http_error` or `server_unreachable`: GitLab refused or didn't answer. Show the message and the status. An
+    HTTP 401 or 403 usually means the token is wrong or lacks the right to run pipelines.
+  - `config_missing`, `config_unreadable`, `config_incomplete`, or `gitlab_settings_missing`: nothing was started.
+    Show the message and tell the user to correct `.atp-assistant/config.json`. The search for identifiers is on only with
+    `ORCHESTRATOR_URL`, and then needs `DOWNSTREAM_STAGE`, `RUN_ID_PATTERN`, and `BUSINESS_ID_PATTERNS`.
 
 ## Common pitfalls
 

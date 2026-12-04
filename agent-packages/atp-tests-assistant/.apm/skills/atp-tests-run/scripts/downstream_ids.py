@@ -87,7 +87,7 @@ class Settings:
 
 
 @dataclass
-class State:
+class State: # pylint: disable=too-many-instance-attributes
     """What a Scout has learned so far."""
 
     downstream: dict | None = None
