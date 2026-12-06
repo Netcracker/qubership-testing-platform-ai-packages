@@ -293,13 +293,13 @@ class RunCase(RunScriptCase):
         env["GITLAB_TOKEN"] = TOKEN
         command = [sys.executable, "-I", str(SCRIPT), "--yes", "--interval", "0.2"]
         with subprocess.Popen(
-                command,
-                cwd=self.project,
-                env=env,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-                encoding="utf-8",
+            command,
+            cwd=self.project,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
         ) as process:
             self.addCleanup(lambda: process.poll() is None and process.kill())
             state_file = self.project / ".atp-assistant" / "last-run.md"

@@ -387,9 +387,13 @@ class Reporter:
     def _variable_rows(self):
         """Append variables not already represented by named summary rows."""
         represented = {
-            "EXECUTION_TYPE", "EXECUTION_NAME", "PIPELINE_RUNTIME_CONFIG",
-            "ATP_TESTS_GIT_REPO_URL", "ATP_TESTS_GIT_REPO_BRANCH",
-            "ENABLE_JIRA_INTEGRATION", "SEND_WEBEX_NOTIFICATION",
+            "EXECUTION_TYPE",
+            "EXECUTION_NAME",
+            "PIPELINE_RUNTIME_CONFIG",
+            "ATP_TESTS_GIT_REPO_URL",
+            "ATP_TESTS_GIT_REPO_BRANCH",
+            "ENABLE_JIRA_INTEGRATION",
+            "SEND_WEBEX_NOTIFICATION",
         }
         return [(name, value) for name, value in self.variables.items() if name not in represented]
 
@@ -569,6 +573,7 @@ def load_run_context(args):
     return config, variables, changed, settings, confirm, token, links
 
 
+# pylint: disable=too-many-arguments, too-many-positional-arguments
 def execute_run(args, config, variables, settings, links, token):
     """Start the configured pipeline, report progress, and return its result."""
     gitlab = GitLab(config, token)
