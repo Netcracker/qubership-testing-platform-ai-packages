@@ -307,50 +307,25 @@ class Reporter:
 
     def table(self):
         """Return the live result table, including any details known so far."""
-        pipeline = self.run.pipeline
         fields = self.run.found()
+        rows = self._summary_rows(fields)
+        rows.extend(self._variable_rows())
+        lines = ["| Parameter | Value |", "| --- | --- |"]
+        lines.extend(f"| `{self.cell(name)}` | {self.cell(value)} |" for name, value in rows)
+        return "\n".join(lines + self._detail_rows(fields)) + "\n"
+
+    def _summary_rows(self, fields):
+        """Build the fixed rows that summarize the pipeline and discovery."""
+        pipeline = self.run.pipeline
         discovery = fields.get("discovery") or {}
-        found = fields.get("found")
-        waited = int(time.monotonic() - self.started) if self.started else 0
         execution_type = self.variables.get("EXECUTION_TYPE", "")
         execution_label = {"test": "Test case", "scope": "Scope"}.get(
             str(execution_type).lower(), str(execution_type or "Execution name")
         )
-
-        if "found" not in fields:
-            search_state = f"not configured: {discovery.get('message', 'search is off')}"
-            identifiers = "<not searched>"
-        elif discovery.get("reached") != "runner_log":
-            search_state = f"runner log not reached (reached: {discovery.get('reached') or 'start'})"
-            if discovery.get("stopped"):
-                search_state += f"; stopped: {discovery['stopped']}"
-            if discovery.get("message"):
-                search_state += f"; {discovery['message']}"
-            identifiers = "<not searched>"
-        else:
-            search_state = "searched"
-            if discovery.get("stopped"):
-                search_state += f"; stopped: {discovery['stopped']}; results may be incomplete"
-                if discovery.get("message"):
-                    search_state += f" ({discovery['message']})"
-            values = [f"{name}={value}" for name, items in found.items() for value in items]
-            identifiers = ", ".join(values) if values else "<none>"
-
-        runner_url = discovery.get("runner_log_url")
-        run_id = discovery.get("run_id")
-        runner = f"[Runner log](<{runner_url}>)" if runner_url else "—"
-        if run_id:
-            runner += f" (Run ID: {run_id})"
-
-        rows = [
+        return [
             ("Result", pipeline.get("status", "unknown")),
-            (
-                "Pipeline",
-                f"[{pipeline.get('id')}](<{self.cell(pipeline.get('web_url'))}>)"
-                if pipeline.get("web_url")
-                else pipeline.get("id"),
-            ),
-            ("Waited", f"{waited} s"),
+            ("Pipeline", self._pipeline_value(pipeline)),
+            ("Waited", f"{self._waited_seconds()} s"),
             ("Execution type", self.variables.get("EXECUTION_TYPE", "<not sent>")),
             (execution_label, self.variables.get("EXECUTION_NAME", "<not sent>")),
             ("Environment", self.variables.get("PIPELINE_RUNTIME_CONFIG", "<not sent>")),
@@ -359,46 +334,102 @@ class Reporter:
             ("Pipeline branch", self.ref),
             ("Jira integration", self.variables.get("ENABLE_JIRA_INTEGRATION", "<not sent>")),
             ("Webex notification", self.variables.get("SEND_WEBEX_NOTIFICATION", "<not sent>")),
-            ("Identifier search", search_state),
-            ("Runner log", runner),
-            ("Identifiers", identifiers),
+            ("Identifier search", self._search_state(fields, discovery)),
+            ("Runner log", self._runner_value(discovery)),
+            ("Identifiers", self._identifier_summary(fields, discovery)),
         ]
-        represented = {
-            "EXECUTION_TYPE",
-            "EXECUTION_NAME",
-            "PIPELINE_RUNTIME_CONFIG",
-            "ATP_TESTS_GIT_REPO_URL",
-            "ATP_TESTS_GIT_REPO_BRANCH",
-            "ENABLE_JIRA_INTEGRATION",
-            "SEND_WEBEX_NOTIFICATION",
-        }
-        rows.extend((name, value) for name, value in self.variables.items() if name not in represented)
-        lines = ["| Parameter | Value |", "| --- | --- |"]
-        lines.extend(f"| `{self.cell(name)}` | {self.cell(value)} |" for name, value in rows)
 
-        links = fields.get("links") or {}
-        details = []
-        if found and any(found.values()):
-            details = ["", "| Identifier | Value |", "| --- | --- |"]
-            for name, values in found.items():
-                for value in values:
-                    urls = links.get(name, {}).get(value, [])
-                    if len(urls) == 1:
-                        shown = f"[{self.cell(value)}](<{self.cell(urls[0])}>)"
-                    elif urls:
-                        shown = f"{self.cell(value)} " + " ".join(
-                            f"[{index}](<{self.cell(url)}>)" for index, url in enumerate(urls, 1)
-                        )
-                    else:
-                        shown = self.cell(value)
-                    details.append(f"| `{self.cell(name)}` | {shown} |")
+    def _pipeline_value(self, pipeline):
+        """Format the pipeline ID as a link when GitLab supplied its URL."""
+        pipeline_id = pipeline.get("id")
+        url = pipeline.get("web_url")
+        return f"[{pipeline_id}](<{self.cell(url)}>)" if url else pipeline_id
+
+    def _waited_seconds(self):
+        """Return elapsed run time in seconds."""
+        return int(time.monotonic() - self.started) if self.started else 0
+
+    def _search_state(self, fields, discovery):
+        """Describe how far the identifier search has progressed."""
+        if "found" not in fields:
+            return f"not configured: {discovery.get('message', 'search is off')}"
+        if discovery.get("reached") != "runner_log":
+            reached = discovery.get("reached") or "start"
+            state = f"runner log not reached (reached: {reached})"
+            if discovery.get("stopped"):
+                state += f"; stopped: {discovery['stopped']}"
+            if discovery.get("message"):
+                state += f"; {discovery['message']}"
+            return state
+        state = "searched"
+        if discovery.get("stopped"):
+            state += f"; stopped: {discovery['stopped']}; results may be incomplete"
+            if discovery.get("message"):
+                state += f" ({discovery['message']})"
+        return state
+
+    def _runner_value(self, discovery):
+        """Format the runner log link and the discovered Run ID."""
+        url = discovery.get("runner_log_url")
+        value = f"[Runner log](<{url}>)" if url else "—"
+        run_id = discovery.get("run_id")
+        return f"{value} (Run ID: {run_id})" if run_id else value
+
+    @staticmethod
+    def _identifier_summary(fields, discovery):
+        """Summarize identifiers without duplicating their detailed linked table."""
+        if "found" not in fields or discovery.get("reached") != "runner_log":
+            return "<not searched>"
+        values = [f"{name}={value}" for name, items in fields["found"].items() for value in items]
+        return ", ".join(values) if values else "<none>"
+
+    def _variable_rows(self):
+        """Append variables not already represented by named summary rows."""
+        represented = {
+            "EXECUTION_TYPE", "EXECUTION_NAME", "PIPELINE_RUNTIME_CONFIG",
+            "ATP_TESTS_GIT_REPO_URL", "ATP_TESTS_GIT_REPO_BRANCH",
+            "ENABLE_JIRA_INTEGRATION", "SEND_WEBEX_NOTIFICATION",
+        }
+        return [(name, value) for name, value in self.variables.items() if name not in represented]
+
+    def _detail_rows(self, fields):
+        """Build optional identifier and failed-job tables."""
+        details = self._identifier_rows(fields)
         if self.failed:
-            details += ["", "| Job | Stage | Link |", "| --- | --- | --- |"]
-            for job in self.failed:
-                url = job.get("web_url")
-                link = f"<{self.cell(url)}>" if url else "—"
-                details.append(f"| {self.cell(job.get('name'))} | {self.cell(job.get('stage'))} | {link} |")
-        return "\n".join(lines + details) + "\n"
+            details.extend(self._failed_job_rows())
+        return details
+
+    def _identifier_rows(self, fields):
+        """Build the detailed identifier table, including available links."""
+        found = fields.get("found") or {}
+        if not any(found.values()):
+            return []
+        links = fields.get("links") or {}
+        details = ["", "| Identifier | Value |", "| --- | --- |"]
+        for name, values in found.items():
+            for value in values:
+                urls = links.get(name, {}).get(value, [])
+                details.append(self._identifier_row(name, value, urls))
+        return details
+
+    def _identifier_row(self, name, value, urls):
+        """Format one identifier and zero or more links."""
+        shown = self.cell(value)
+        if len(urls) == 1:
+            shown = f"[{shown}](<{self.cell(urls[0])}>)"
+        elif urls:
+            numbered = [f"[{index}](<{self.cell(url)}>)" for index, url in enumerate(urls, 1)]
+            shown += " " + " ".join(numbered)
+        return f"| `{self.cell(name)}` | {shown} |"
+
+    def _failed_job_rows(self):
+        """Build the optional table of failed jobs."""
+        details = ["", "| Job | Stage | Link |", "| --- | --- | --- |"]
+        for job in self.failed:
+            url = job.get("web_url")
+            link = f"<{self.cell(url)}>" if url else "—"
+            details.append(f"| {self.cell(job.get('name'))} | {self.cell(job.get('stage'))} | {link} |")
+        return details
 
     @staticmethod
     def cell(value):
@@ -525,11 +556,8 @@ def require_token(config):
     return token
 
 
-def main():
-    """Show the variables, or start the pipeline and wait for it."""
-    args = parse_arguments()
-    common.use_utf8_output()
-    common.report_errors_on_stdout()
+def load_run_context(args):
+    """Load configuration and credentials needed to start a pipeline."""
     overrides = parse_overrides(args.sets)
     config = read_config()
     variables, changed = load_variables(config, overrides)
@@ -537,17 +565,11 @@ def main():
     confirm = common.read_confirm(config)
     token = require_token(config) if args.yes else common.read_token(config)
     links = read_links(config, variables, token) if settings else None
+    return config, variables, changed, settings, confirm, token, links
 
-    if not args.yes:
-        common.succeed(
-            started=False,
-            confirm=confirm,
-            ref=config["GITLAB_REF"],
-            variables=variables,
-            changed=changed,
-            discovery=describe_discovery(settings, links),
-        )
 
+def execute_run(args, config, variables, settings, links, token):
+    """Start the configured pipeline, report progress, and return its result."""
     gitlab = GitLab(config, token)
     pipeline = start_pipeline(gitlab, variables)
     run = Run(gitlab, pipeline, variables)
@@ -558,7 +580,6 @@ def main():
     reporter.attach(run, started)
     reporter(f"Pipeline {pipeline['id']} started: {pipeline['web_url']}")
     waited = poll_status(run, args, reporter)
-
     result = {
         "started": True,
         "succeeded": pipeline["status"] == "success",
@@ -572,6 +593,25 @@ def main():
     reporter.failed = result.get("failed_jobs", [])
     reporter.refresh()
     common.succeed(**result)
+
+
+def main():
+    """Show the variables, or start the pipeline and wait for it."""
+    args = parse_arguments()
+    common.use_utf8_output()
+    common.report_errors_on_stdout()
+    context = load_run_context(args)
+    config, variables, changed, settings, confirm, token, links = context
+    if not args.yes:
+        common.succeed(
+            started=False,
+            confirm=confirm,
+            ref=config["GITLAB_REF"],
+            variables=variables,
+            changed=changed,
+            discovery=describe_discovery(settings, links),
+        )
+    execute_run(args, config, variables, settings, links, token)
 
 
 if __name__ == "__main__":

@@ -285,29 +285,29 @@ class RunCase(RunScriptCase):
         env = {key: value for key, value in os.environ.items() if key != "GITLAB_TOKEN"}
         env["GITLAB_TOKEN"] = TOKEN
         command = [sys.executable, "-I", str(SCRIPT), "--yes", "--interval", "0.2"]
-        process = subprocess.Popen(
-            command,
-            cwd=self.project,
-            env=env,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            encoding="utf-8",
-        )
-        self.addCleanup(lambda: process.poll() is None and process.kill())
-        state_file = self.project / ".atp-assistant" / "last-run.md"
-        deadline = time.monotonic() + 5
-        initial = ""
-        while time.monotonic() < deadline and process.poll() is None:
-            if state_file.is_file():
-                initial = state_file.read_text(encoding="utf-8")
-                if "| `Result` | running |" in initial:
-                    break
-            time.sleep(0.01)
-        self.assertTrue(initial, "the live result file was not created while the command was running")
-        self.assertIn("| `Result` | running |", initial)
-        stdout, stderr = process.communicate(timeout=5)
-        self.assertEqual(process.returncode, 0, stderr + stdout)
+        with subprocess.Popen(
+                command,
+                cwd=self.project,
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                encoding="utf-8",
+        ) as process:
+            self.addCleanup(lambda: process.poll() is None and process.kill())
+            state_file = self.project / ".atp-assistant" / "last-run.md"
+            deadline = time.monotonic() + 5
+            initial = ""
+            while time.monotonic() < deadline and process.poll() is None:
+                if state_file.is_file():
+                    initial = state_file.read_text(encoding="utf-8")
+                    if "| `Result` | running |" in initial:
+                        break
+                time.sleep(0.01)
+            self.assertTrue(initial, "the live result file was not created while the command was running")
+            self.assertIn("| `Result` | running |", initial)
+            stdout, stderr = process.communicate(timeout=5)
+            self.assertEqual(process.returncode, 0, stderr + stdout)
         self.assertIn("STATE_FILE .atp-assistant/last-run.md", stderr)
         self.assertIn("| `Result` | success |", state_file.read_text(encoding="utf-8"))
 
