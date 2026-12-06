@@ -16,6 +16,7 @@ import time
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Any, cast
 
 sys.dont_write_bytecode = True  # keep __pycache__ out of the package
 SCRIPT = Path(__file__).resolve().parents[1] / ".apm" / "skills" / "atp-tests-run" / "scripts" / "run_tests.py"
@@ -59,6 +60,9 @@ def next_answer(answers):
 
 class Fake(ThreadingHTTPServer):
     """A server on localhost that records its requests and gives the prepared answers."""
+
+    requests: list[Any]
+    answers: dict[str, list[Any]]
 
     def __init__(self, handler):
         super().__init__(("127.0.0.1", 0), handler)
@@ -104,15 +108,17 @@ class GitLabHandler(Handler):
     def do_POST(self):  # pylint: disable=invalid-name
         """Answer the start of a pipeline."""
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        self.server.requests.append(("POST", self.path, self.headers.get("PRIVATE-TOKEN"), body))
-        status = next_answer(self.server.answers["post"])
+        server = cast(Fake, self.server)
+        server.requests.append(("POST", self.path, self.headers.get("PRIVATE-TOKEN"), body))
+        status = next_answer(server.answers["post"])
         pipeline = {"id": 42, "status": "pending", "web_url": "http://gitlab.test/p/42"}
         self.reply(status, pipeline if status < 400 else {"message": "refused"})
 
     def do_GET(self):  # pylint: disable=invalid-name
         """Answer the status, the jobs, the bridge jobs, or a job log."""
-        self.server.requests.append(("GET", self.path, self.headers.get("PRIVATE-TOKEN"), None))
-        answers = self.server.answers
+        server = cast(Fake, self.server)
+        server.requests.append(("GET", self.path, self.headers.get("PRIVATE-TOKEN"), None))
+        answers = server.answers
         if "/pipelines/42/bridges" in self.path:
             self.reply(200, next_answer(answers["bridges"]))
         elif "/pipelines/43/jobs" in self.path:
@@ -132,8 +138,9 @@ class OrchestratorHandler(Handler):
 
     def do_GET(self):  # pylint: disable=invalid-name
         """Answer the next prepared log."""
-        self.server.requests.append(self.path)
-        self.reply(*next_answer(self.server.answers["log"]))
+        server = cast(Fake, self.server)
+        server.requests.append(self.path)
+        self.reply(*next_answer(server.answers["log"]))
 
 
 class RunScriptCase(unittest.TestCase):

@@ -237,6 +237,7 @@ def start_pipeline(gitlab, variables):
         created = gitlab.json("/pipeline", payload)
     except common.GitLabError as exc:
         common.fail(exc.code, exc.message, **error_fields(exc))
+        raise RuntimeError("unreachable: common.fail() exits the process") from exc
     return {"id": created.get("id"), "status": created.get("status", "unknown"), "web_url": created.get("web_url", "")}
 
 
@@ -580,7 +581,7 @@ def execute_run(args, config, variables, settings, links, token):
     reporter.attach(run, started)
     reporter(f"Pipeline {pipeline['id']} started: {pipeline['web_url']}")
     waited = poll_status(run, args, reporter)
-    result = {
+    result: dict[str, Any] = {
         "started": True,
         "succeeded": pipeline["status"] == "success",
         "pipeline": pipeline,
