@@ -282,7 +282,7 @@ class RunCase(RunScriptCase):
         self.assertIn("| `Identifier search` | not configured:", content)
         self.assertIn("| `Identifiers` | <not searched> |", content)
         self.assertEqual(out["pipeline"]["status"], "success")
-        ignore = (Path(__file__).resolve().parents[1] / ".gitignore").read_text(encoding="utf-8")
+        ignore = (Path(__file__).resolve().parents[3] / ".gitignore").read_text(encoding="utf-8")
         self.assertIn(".atp-assistant/last-run.md", ignore)
         self.assertIn(".atp-assistant/gitlab-token", ignore)
 
