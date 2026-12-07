@@ -7,7 +7,7 @@ in its own folder under `agent-packages/` and installs on its own.
 
 | Package                                                                               | Purpose                                                               |
 | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| [atp-tests-assistant](agent-packages/atp-tests-assistant/README.md)                   | Lists and runs the project's tests in its GitLab pipeline             |
+| [atp-tests-assistant](agent-packages/atp-tests-assistant/README.md)                   | Lists and runs the project's tests in its GitLab pipeline or locally  |
 | [atp-tests-assistant-opencode](agent-packages/atp-tests-assistant-opencode/README.md) | The commands of atp-tests-assistant for OpenCode                      |
 | [seagull-diameter-scenarios](agent-packages/seagull-diameter-scenarios/README.md)     | Turns recorded Diameter requests and responses into Seagull scenarios |
 
