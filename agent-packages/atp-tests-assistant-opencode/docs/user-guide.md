@@ -15,7 +15,8 @@ The command installs from the default branch. To install a release, add `#<tag>`
 package then comes from the same tag.
 
 APM writes the commands to `.opencode/commands/` and the skills to `.agents/skills/`. Run `apm compile` once, so that
-the instruction of the main package reaches `AGENTS.md`. Then restart OpenCode.
+the instruction of the main package reaches `AGENTS.md`. OpenCode reads the commands, the skills, and the config as
+they are, so it needs no restart; restart it only when a command does not appear in the `/` menu.
 
 To check the installation without GitLab, type `/atp-run-tests help`. The command prints its syntax and sends no
 request.
@@ -23,7 +24,8 @@ request.
 ## Use
 
 The settings, the token, the commands, and the errors are those of the main package. Follow its
-[user guide](../../atp-tests-assistant/docs/user-guide.md).
+[user guide](../../atp-tests-assistant/docs/user-guide.md). A run of the pipeline shows the plan, the progress, and the
+result as tables; see [Report of a run](../../atp-tests-assistant/README.md#report-of-a-run) of the main package.
 
 To write the config from a file, copy the
 [example config](../../atp-tests-assistant/docs/config.example.json) of the main package, and fill it as

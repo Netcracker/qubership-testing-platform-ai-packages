@@ -21,7 +21,7 @@ rules, the arguments, and the safety checks stay in the skill. The package has n
 | `/atp-set-local-folder`   | Set or check the folder of the local tests                               |
 | `/atp-update-local-tests` | Clone or update the local tests                                          |
 | `/atp-run-local-tests`    | Run tests locally with Playwright                                        |
-| `/atp-run-tests`          | Run a test case or a scope in the GitLab pipeline and wait until it ends |
+| `/atp-run-tests`          | Run a test case or a scope in the GitLab pipeline, with a live report    |
 
 The arguments and examples are in the
 [user guide of the main package](../atp-tests-assistant/docs/user-guide.md), and the keys of the config under
