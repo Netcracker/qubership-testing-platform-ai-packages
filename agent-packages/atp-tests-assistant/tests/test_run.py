@@ -12,9 +12,11 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Any, cast
 
 sys.dont_write_bytecode = True  # keep __pycache__ out of the package
 SCRIPT = Path(__file__).resolve().parents[1] / ".apm" / "skills" / "atp-tests-run" / "scripts" / "run_tests.py"
@@ -58,6 +60,9 @@ def next_answer(answers):
 
 class Fake(ThreadingHTTPServer):
     """A server on localhost that records its requests and gives the prepared answers."""
+
+    requests: list[Any]
+    answers: dict[str, list[Any]]
 
     def __init__(self, handler):
         super().__init__(("127.0.0.1", 0), handler)
@@ -103,15 +108,17 @@ class GitLabHandler(Handler):
     def do_POST(self):  # pylint: disable=invalid-name
         """Answer the start of a pipeline."""
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        self.server.requests.append(("POST", self.path, self.headers.get("PRIVATE-TOKEN"), body))
-        status = next_answer(self.server.answers["post"])
+        server = cast(Fake, self.server)
+        server.requests.append(("POST", self.path, self.headers.get("PRIVATE-TOKEN"), body))
+        status = next_answer(server.answers["post"])
         pipeline = {"id": 42, "status": "pending", "web_url": "http://gitlab.test/p/42"}
         self.reply(status, pipeline if status < 400 else {"message": "refused"})
 
     def do_GET(self):  # pylint: disable=invalid-name
         """Answer the status, the jobs, the bridge jobs, or a job log."""
-        self.server.requests.append(("GET", self.path, self.headers.get("PRIVATE-TOKEN"), None))
-        answers = self.server.answers
+        server = cast(Fake, self.server)
+        server.requests.append(("GET", self.path, self.headers.get("PRIVATE-TOKEN"), None))
+        answers = server.answers
         if "/pipelines/42/bridges" in self.path:
             self.reply(200, next_answer(answers["bridges"]))
         elif "/pipelines/43/jobs" in self.path:
@@ -131,8 +138,9 @@ class OrchestratorHandler(Handler):
 
     def do_GET(self):  # pylint: disable=invalid-name
         """Answer the next prepared log."""
-        self.server.requests.append(self.path)
-        self.reply(*next_answer(self.server.answers["log"]))
+        server = cast(Fake, self.server)
+        server.requests.append(self.path)
+        self.reply(*next_answer(server.answers["log"]))
 
 
 class RunScriptCase(unittest.TestCase):
@@ -259,6 +267,66 @@ class RunCase(RunScriptCase):
         self.assertNotIn(TOKEN, text)
         self.assertNotIn("found", out)
 
+    def test_the_live_result_file_is_written_and_ignored_by_git(self):
+        """A run keeps a live Markdown result beside the config and reports its location."""
+        self.gitlab.reset(statuses=["running", "success"])
+        out, text = self.result("--yes", "--interval", "0.05")
+        state_file = self.project / ".atp-assistant" / "last-run.md"
+        self.assertTrue(state_file.is_file())
+        content = state_file.read_text(encoding="utf-8")
+        self.assertIn("STATE_FILE .atp-assistant/last-run.md", text)
+        self.assertIn("| `Result` | success |", content)
+        self.assertIn("| `Pipeline` | [42](<http://gitlab.test/p/42>) |", content)
+        self.assertIn("| `Execution type` | scope |", content)
+        self.assertIn("| `Scope` | regression |", content)
+        self.assertIn("| `Identifier search` | not configured:", content)
+        self.assertIn("| `Identifiers` | <not searched> |", content)
+        self.assertEqual(out["pipeline"]["status"], "success")
+        ignore = (Path(__file__).resolve().parents[3] / ".gitignore").read_text(encoding="utf-8")
+        self.assertIn(".atp-assistant/last-run.md", ignore)
+        self.assertIn(".atp-assistant/gitlab-token", ignore)
+
+    def test_the_live_file_changes_before_the_pipeline_finishes(self):
+        """The state file is created at start and refreshed as status progress arrives."""
+        self.gitlab.reset(statuses=["running"] * 5 + ["success"])
+        env = {key: value for key, value in os.environ.items() if key != "GITLAB_TOKEN"}
+        env["GITLAB_TOKEN"] = TOKEN
+        command = [sys.executable, "-I", str(SCRIPT), "--yes", "--interval", "0.2"]
+        with subprocess.Popen(
+            command,
+            cwd=self.project,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+        ) as process:
+            self.addCleanup(lambda: process.poll() is None and process.kill())
+            state_file = self.project / ".atp-assistant" / "last-run.md"
+            deadline = time.monotonic() + 5
+            initial = ""
+            while time.monotonic() < deadline and process.poll() is None:
+                if state_file.is_file():
+                    initial = state_file.read_text(encoding="utf-8")
+                    if "| `Result` | running |" in initial:
+                        break
+                time.sleep(0.01)
+            self.assertTrue(initial, "the live result file was not created while the command was running")
+            self.assertIn("| `Result` | running |", initial)
+            stdout, stderr = process.communicate(timeout=5)
+            self.assertEqual(process.returncode, 0, stderr + stdout)
+        self.assertIn("STATE_FILE .atp-assistant/last-run.md", stderr)
+        self.assertIn("| `Result` | success |", state_file.read_text(encoding="utf-8"))
+
+    def test_a_failure_to_write_the_live_file_does_not_stop_the_pipeline(self):
+        """A read-only or otherwise unusable state-file path is best effort."""
+        state_path = self.project / ".atp-assistant" / "last-run.md"
+        state_path.mkdir()
+        self.gitlab.reset(statuses=["success"])
+        out, text = self.result("--yes", "--interval", "0.05")
+        self.assertTrue(out["succeeded"])
+        self.assertNotIn("STATE_FILE .atp-assistant/last-run.md", text)
+
     def test_a_result_without_the_search_says_so(self):
         """The plan, the result, and a timeout error say that no search is made, and name the keys."""
         self.gitlab.reset(statuses=["success"])
@@ -285,6 +353,9 @@ class RunCase(RunScriptCase):
         out, _ = self.result("--yes", "--interval", "0.05")
         self.assertFalse(out["succeeded"])
         self.assertEqual(out["failed_jobs"], [job])
+        state_file = (self.project / ".atp-assistant" / "last-run.md").read_text(encoding="utf-8")
+        self.assertIn("| Job | Stage | Link |", state_file)
+        self.assertIn("| run | test | <http://gitlab.test/j/1> |", state_file)
 
     def test_timeout_refusal_and_unreachable_gitlab(self):
         """A timeout keeps the pipeline in the error; HTTP errors carry the status and no token."""
@@ -368,6 +439,10 @@ class DiscoveryCase(RunScriptCase):
         self.assertEqual(info["runner_log_url"], runner_url)
         self.assertEqual(text.count(f"RUNNER {runner_url}"), 1)
         self.assertLess(text.index(f"RUNNER {runner_url}"), text.index("success after"))
+        state_file = (self.project / ".atp-assistant" / "last-run.md").read_text(encoding="utf-8")
+        self.assertIn(f"[Runner log](<{runner_url}>) (Run ID: {RUN_ID})", state_file)
+        self.assertIn(f"customerId={FIRST_ID}", state_file)
+        self.assertIn("| `Identifier search` | searched |", state_file)
         self.assertEqual(text.count(f"FOUND customerId={FIRST_ID}"), 1)
         self.assertLess(text.index(f"FOUND customerId={FIRST_ID}"), text.index("success after"))
         self.assertEqual(self.orchestrator.requests[0], f"/atp3/api/v1/runs/{RUN_ID}/logs?tail_lines=5000")

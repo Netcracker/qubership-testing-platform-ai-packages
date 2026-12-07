@@ -71,10 +71,11 @@ import argparse
 import functools
 import importlib
 import json
+import os
 import sys
 import time
 import urllib.parse
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -94,6 +95,7 @@ SEARCH_OFF = {
     "message": "No search for business identifiers: ORCHESTRATOR_URL is not set in .atp-assistant/config.json.",
 }
 POLL_FAILURES_ALLOWED = 3
+STATE_FILE = "last-run.md"
 
 
 def parse_arguments(argv=None):
@@ -235,6 +237,7 @@ def start_pipeline(gitlab, variables):
         created = gitlab.json("/pipeline", payload)
     except common.GitLabError as exc:
         common.fail(exc.code, exc.message, **error_fields(exc))
+        raise RuntimeError("unreachable: common.fail() exits the process") from exc
     return {"id": created.get("id"), "status": created.get("status", "unknown"), "web_url": created.get("web_url", "")}
 
 
@@ -261,7 +264,186 @@ class Run:
         return self.scout.report() if self.scout else {"discovery": SEARCH_OFF}
 
 
-def read_status(run, failures, started):
+@dataclass
+class Reporter:
+    """Print progress and atomically keep a Markdown snapshot of the run up to date."""
+
+    path: Path
+    variables: dict
+    ref: str
+    run: Any = None
+    started: float = 0.0
+    failed: list = field(default_factory=list)
+    available: bool = False
+
+    def attach(self, run, started):
+        """Bind the pipeline and the start time to this report."""
+        self.run, self.started = run, started
+
+    def __call__(self, line):
+        """Print a progress line and refresh the snapshot after it."""
+        progress(line)
+        was_available = self.available
+        self.refresh()
+        if not was_available and self.available:
+            progress("STATE_FILE .atp-assistant/last-run.md")
+            self.refresh()
+
+    def refresh(self):
+        """Replace the snapshot; a write failure must never stop the pipeline."""
+        if self.run is None:
+            return
+        temporary = self.path.with_name(f".{self.path.name}.{os.getpid()}.tmp")
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            temporary.write_text(self.table(), encoding="utf-8")
+            temporary.replace(self.path)
+            self.available = True
+        except OSError:
+            self.available = False
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+    def table(self):
+        """Return the live result table, including any details known so far."""
+        fields = self.run.found()
+        rows = self._summary_rows(fields)
+        rows.extend(self._variable_rows())
+        lines = ["| Parameter | Value |", "| --- | --- |"]
+        lines.extend(f"| `{self.cell(name)}` | {self.cell(value)} |" for name, value in rows)
+        return "\n".join(lines + self._detail_rows(fields)) + "\n"
+
+    def _summary_rows(self, fields):
+        """Build the fixed rows that summarize the pipeline and discovery."""
+        pipeline = self.run.pipeline
+        discovery = fields.get("discovery") or {}
+        execution_type = self.variables.get("EXECUTION_TYPE", "")
+        execution_label = {"test": "Test case", "scope": "Scope"}.get(
+            str(execution_type).lower(), str(execution_type or "Execution name")
+        )
+        return [
+            ("Result", pipeline.get("status", "unknown")),
+            ("Pipeline", self._pipeline_value(pipeline)),
+            ("Waited", f"{self._waited_seconds()} s"),
+            ("Execution type", self.variables.get("EXECUTION_TYPE", "<not sent>")),
+            (execution_label, self.variables.get("EXECUTION_NAME", "<not sent>")),
+            ("Environment", self.variables.get("PIPELINE_RUNTIME_CONFIG", "<not sent>")),
+            ("Tests repository", self.variables.get("ATP_TESTS_GIT_REPO_URL", "<not sent>")),
+            ("Tests branch", self.variables.get("ATP_TESTS_GIT_REPO_BRANCH", "<not sent>")),
+            ("Pipeline branch", self.ref),
+            ("Jira integration", self.variables.get("ENABLE_JIRA_INTEGRATION", "<not sent>")),
+            ("Webex notification", self.variables.get("SEND_WEBEX_NOTIFICATION", "<not sent>")),
+            ("Identifier search", self._search_state(fields, discovery)),
+            ("Runner log", self._runner_value(discovery)),
+            ("Identifiers", self._identifier_summary(fields, discovery)),
+        ]
+
+    def _pipeline_value(self, pipeline):
+        """Format the pipeline ID as a link when GitLab supplied its URL."""
+        pipeline_id = pipeline.get("id")
+        url = pipeline.get("web_url")
+        return f"[{pipeline_id}](<{self.cell(url)}>)" if url else pipeline_id
+
+    def _waited_seconds(self):
+        """Return elapsed run time in seconds."""
+        return int(time.monotonic() - self.started) if self.started else 0
+
+    def _search_state(self, fields, discovery):
+        """Describe how far the identifier search has progressed."""
+        if "found" not in fields:
+            return f"not configured: {discovery.get('message', 'search is off')}"
+        if discovery.get("reached") != "runner_log":
+            reached = discovery.get("reached") or "start"
+            state = f"runner log not reached (reached: {reached})"
+            if discovery.get("stopped"):
+                state += f"; stopped: {discovery['stopped']}"
+            if discovery.get("message"):
+                state += f"; {discovery['message']}"
+            return state
+        state = "searched"
+        if discovery.get("stopped"):
+            state += f"; stopped: {discovery['stopped']}; results may be incomplete"
+            if discovery.get("message"):
+                state += f" ({discovery['message']})"
+        return state
+
+    def _runner_value(self, discovery):
+        """Format the runner log link and the discovered Run ID."""
+        url = discovery.get("runner_log_url")
+        value = f"[Runner log](<{url}>)" if url else "—"
+        run_id = discovery.get("run_id")
+        return f"{value} (Run ID: {run_id})" if run_id else value
+
+    @staticmethod
+    def _identifier_summary(fields, discovery):
+        """Summarize identifiers without duplicating their detailed linked table."""
+        if "found" not in fields or discovery.get("reached") != "runner_log":
+            return "<not searched>"
+        values = [f"{name}={value}" for name, items in fields["found"].items() for value in items]
+        return ", ".join(values) if values else "<none>"
+
+    def _variable_rows(self):
+        """Append variables not already represented by named summary rows."""
+        represented = {
+            "EXECUTION_TYPE",
+            "EXECUTION_NAME",
+            "PIPELINE_RUNTIME_CONFIG",
+            "ATP_TESTS_GIT_REPO_URL",
+            "ATP_TESTS_GIT_REPO_BRANCH",
+            "ENABLE_JIRA_INTEGRATION",
+            "SEND_WEBEX_NOTIFICATION",
+        }
+        return [(name, value) for name, value in self.variables.items() if name not in represented]
+
+    def _detail_rows(self, fields):
+        """Build optional identifier and failed-job tables."""
+        details = self._identifier_rows(fields)
+        if self.failed:
+            details.extend(self._failed_job_rows())
+        return details
+
+    def _identifier_rows(self, fields):
+        """Build the detailed identifier table, including available links."""
+        found = fields.get("found") or {}
+        if not any(found.values()):
+            return []
+        links = fields.get("links") or {}
+        details = ["", "| Identifier | Value |", "| --- | --- |"]
+        for name, values in found.items():
+            for value in values:
+                urls = links.get(name, {}).get(value, [])
+                details.append(self._identifier_row(name, value, urls))
+        return details
+
+    def _identifier_row(self, name, value, urls):
+        """Format one identifier and zero or more links."""
+        shown = self.cell(value)
+        if len(urls) == 1:
+            shown = f"[{shown}](<{self.cell(urls[0])}>)"
+        elif urls:
+            numbered = [f"[{index}](<{self.cell(url)}>)" for index, url in enumerate(urls, 1)]
+            shown += " " + " ".join(numbered)
+        return f"| `{self.cell(name)}` | {shown} |"
+
+    def _failed_job_rows(self):
+        """Build the optional table of failed jobs."""
+        details = ["", "| Job | Stage | Link |", "| --- | --- | --- |"]
+        for job in self.failed:
+            url = job.get("web_url")
+            link = f"<{self.cell(url)}>" if url else "—"
+            details.append(f"| {self.cell(job.get('name'))} | {self.cell(job.get('stage'))} | {link} |")
+        return details
+
+    @staticmethod
+    def cell(value):
+        """Keep untrusted values on one line and inside their Markdown table cell."""
+        text = "—" if value is None else str(value)
+        return text.replace("\r", " ").replace("\n", " ").replace("|", "\\|")
+
+
+def read_status(run, failures, started, say=progress):
     """Ask GitLab for the status of the pipeline; return the count of failed asks.
 
     The count is reset by an answer. It fails with poll_failed when it reaches
@@ -273,16 +455,16 @@ def read_status(run, failures, started):
         failures = 0
     except common.GitLabError as exc:
         failures += 1
-        progress(f"Status request failed ({exc.message}), attempt {failures}")
+        say(f"Status request failed ({exc.message}), attempt {failures}")
         if failures >= POLL_FAILURES_ALLOWED:
             message = f"{exc.message}. The pipeline may still be running."
             common.fail("poll_failed", message, pipeline=pipeline, variables=run.variables, **run.found())
     elapsed = int(time.monotonic() - started)
-    progress(f"Pipeline {pipeline['id']}: {pipeline['status']} after {elapsed} s")
+    say(f"Pipeline {pipeline['id']}: {pipeline['status']} after {elapsed} s")
     return failures
 
 
-def poll_status(run, args):
+def poll_status(run, args, say=progress):
     """Poll until the pipeline ends; return the seconds waited, or fail.
 
     The status is read every args.interval seconds. The scout, when there is one, is called
@@ -295,6 +477,8 @@ def poll_status(run, args):
         now = time.monotonic()
         if now - started >= args.timeout:
             message = f"The pipeline did not end in {int(args.timeout)} s. It keeps running."
+            if hasattr(say, "refresh"):
+                say.refresh()
             common.fail("timeout", message, pipeline=run.pipeline, variables=run.variables, **run.found())
         wake = next_status
         if run.scout and run.scout.active():
@@ -303,7 +487,7 @@ def poll_status(run, args):
         if run.scout and run.scout.active():
             run.scout.advance()
         if time.monotonic() >= next_status:
-            failures = read_status(run, failures, started)
+            failures = read_status(run, failures, started, say)
             next_status = time.monotonic() + args.interval
     if run.scout:
         run.scout.finish()
@@ -357,9 +541,9 @@ def describe_discovery(settings, links):
     return {**plan, "links": links.plan()} if links else plan
 
 
-def make_scout(settings, links, pipeline_id, gitlab):
+def make_scout(settings, links, pipeline_id, gitlab, say=progress):
     """Return the search of a started pipeline, which reports links when there are any."""
-    arguments = (settings, pipeline_id, gitlab.read, progress)
+    arguments = (settings, pipeline_id, gitlab.read, say)
     return ids.LinkingScout(links, *arguments) if links else ids.Scout(*arguments)
 
 
@@ -377,11 +561,8 @@ def require_token(config):
     return token
 
 
-def main():
-    """Show the variables, or start the pipeline and wait for it."""
-    args = parse_arguments()
-    common.use_utf8_output()
-    common.report_errors_on_stdout()
+def load_run_context(args):
+    """Load configuration and credentials needed to start a pipeline."""
     overrides = parse_overrides(args.sets)
     config = read_config()
     variables, changed = load_variables(config, overrides)
@@ -389,26 +570,23 @@ def main():
     confirm = common.read_confirm(config)
     token = require_token(config) if args.yes else common.read_token(config)
     links = read_links(config, variables, token) if settings else None
+    return config, variables, changed, settings, confirm, token, links
 
-    if not args.yes:
-        common.succeed(
-            started=False,
-            confirm=confirm,
-            ref=config["GITLAB_REF"],
-            variables=variables,
-            changed=changed,
-            discovery=describe_discovery(settings, links),
-        )
 
+# pylint: disable=too-many-arguments, too-many-positional-arguments
+def execute_run(args, config, variables, settings, links, token):
+    """Start the configured pipeline, report progress, and return its result."""
     gitlab = GitLab(config, token)
     pipeline = start_pipeline(gitlab, variables)
-    progress(f"Pipeline {pipeline['id']} started: {pipeline['web_url']}")
     run = Run(gitlab, pipeline, variables)
+    reporter = Reporter(Path(config["CONFIG_DIR"]) / STATE_FILE, variables, config["GITLAB_REF"])
     if settings:
-        run.scout = make_scout(settings, links, pipeline["id"], gitlab)
-    waited = poll_status(run, args)
-
-    result = {
+        run.scout = make_scout(settings, links, pipeline["id"], gitlab, reporter)
+    started = time.monotonic()
+    reporter.attach(run, started)
+    reporter(f"Pipeline {pipeline['id']} started: {pipeline['web_url']}")
+    waited = poll_status(run, args, reporter)
+    result: dict[str, Any] = {
         "started": True,
         "succeeded": pipeline["status"] == "success",
         "pipeline": pipeline,
@@ -418,7 +596,28 @@ def main():
     }
     if pipeline["status"] == "failed":
         result["failed_jobs"] = failed_jobs(gitlab, pipeline["id"])
+    reporter.failed = result.get("failed_jobs", [])
+    reporter.refresh()
     common.succeed(**result)
+
+
+def main():
+    """Show the variables, or start the pipeline and wait for it."""
+    args = parse_arguments()
+    common.use_utf8_output()
+    common.report_errors_on_stdout()
+    context = load_run_context(args)
+    config, variables, changed, settings, confirm, token, links = context
+    if not args.yes:
+        common.succeed(
+            started=False,
+            confirm=confirm,
+            ref=config["GITLAB_REF"],
+            variables=variables,
+            changed=changed,
+            discovery=describe_discovery(settings, links),
+        )
+    execute_run(args, config, variables, settings, links, token)
 
 
 if __name__ == "__main__":
