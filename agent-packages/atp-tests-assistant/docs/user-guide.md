@@ -31,7 +31,8 @@ private repository, a GitLab token that can read them.
 3. Set the token in the environment variable `GITLAB_TOKEN`, or put it on the first line of
    `.atp-assistant/gitlab-token`. The token needs the right to read the repositories. Never paste it into the chat: the
    script reads it, and the agent never does. If the folder is in a Git repository, add
-   `.atp-assistant/gitlab-token` to `.gitignore`.
+   `.atp-assistant/gitlab-token` and `.atp-assistant/last-run.md` to `.gitignore`. The second file is the live report
+   of a pipeline run, and it holds the variables of the run and the identifiers that were found.
 
 Without a token the script asks GitLab anonymously, which works for a public repository only.
 
@@ -56,8 +57,9 @@ project sets for that variable. A request can change a variable for one run only
 | `EXECUTION_NAME`          | Test case or scope to run.             | Every request names it. Keep the line.                          |
 | `EXTRA_VARS`              | `name=value` pairs, comma-separated.   | No links. See the note on this variable.                        |
 
-The last four are in `variables`. A run needs `GITLAB_URL`, `GITLAB_PROJECT_ID`, and `ATP_TESTS_GIT_REPO_URL`. Set
-`PIPELINE_RUNTIME_CONFIG` as [Set the environment of the pipeline](#set-the-environment-of-the-pipeline) describes.
+The last four are in `variables`. A run needs `GITLAB_URL`, `GITLAB_PROJECT_ID`, `GITLAB_REF`, and
+`ATP_TESTS_GIT_REPO_URL`. Set `PIPELINE_RUNTIME_CONFIG` as
+[Set the environment of the pipeline](#set-the-environment-of-the-pipeline) describes.
 
 An empty `EXTRA_VARS` is not sent, so the value that `.gitlab-ci.yml` of the pipeline gives stays in force. The
 [links to the business identifiers](../README.md#links-to-the-business-identifiers) need it filled.
@@ -290,10 +292,22 @@ are run the same way. The settings are described under [Running tests](../README
 
 Before the first run of a conversation, the agent shows the config and the variables of the run, and asks whether to
 start or to change something first. Before a later run, it shows the variables and asks you to confirm. To start later
-runs without a question, say "don't ask before running tests", or type `/atp-config RUN_TESTS_CONFIRM=false`. Then the
-agent starts the pipeline, gives you its link, and waits until it ends. With the
-[search for business identifiers](../README.md#search-for-business-identifiers) configured, it reports each identifier
-while the pipeline runs. Without it, the agent says that no identifiers were searched for. A value that you give in a
+runs without a question, say "don't ask before running tests", or type `/atp-config RUN_TESTS_CONFIRM=false`.
+
+The variables of the run come first as a table of `Parameter` and `Value`, with the variables that this request
+changes marked, and with `<not sent>` where the config leaves a value empty. Then the agent starts the pipeline and
+keeps the table up to date while it runs: the status, the pipeline link, the time waited, the variables, and the
+identifiers found so far. The runner log comes as a link as soon as the run ID is known, not when the pipeline ends.
+With the [search for business identifiers](../README.md#search-for-business-identifiers) configured, each identifier is
+reported while the pipeline runs. Without it, the agent says that no identifiers were searched for.
+
+When the pipeline ends, the answer is a result table with the status, the pipeline link, the time waited, the test case
+or the scope, the environment, the repositories and branches, the Jira and Webex settings, the identifier search, the
+runner log, and the identifiers. Failed jobs come in their own table, and so do the identifiers, when there are any.
+When the run does not start, the answer is one table of `Field` and `Value` with the error and the remedy.
+
+The script keeps the same current report in `.atp-assistant/last-run.md`, so you can read it after the chat is closed.
+The script rewrites the file after every progress line, and the next run replaces it. A value that you give in a
 request is used for that run only, except the environment, which is saved in the config.
 
 To get the identifiers as links to the objects on your servers, type `/atp-config BUSINESS_IDS_AS_LINKS=true`, and
@@ -318,6 +332,7 @@ installed with its generation skill, use `/atp-run-tests` to run tests with this
 | `tests_folder_missing`        | The repository or the branch has no tests folder (`TESTS_FOLDER`), or the branch doesn't exist.                                                         |
 | `folder_not_found`            | No folder with the given name or path under the tests folder.                                                                                           |
 | `server_unreachable`          | The script can't reach GitLab. Check the URL and the network.                                                                                           |
+| `too_many_pages`              | A listing has more than 500 pages. Narrow the request, for example to one folder.                                                                       |
 | `gitlab_settings_missing`     | `GITLAB_URL`, `GITLAB_PROJECT_ID`, or `GITLAB_REF` is missing. Set it in the config; the environment commands also take `url=`, `project=`, and `ref=`. |
 | `environments_folder_missing` | Environments only: the pipeline repository or the branch has no `environments` folder.                                                                  |
 | `runtime_config_missing`      | No current environment. Set `PIPELINE_RUNTIME_CONFIG` in `variables`, or give `name=`.                                                                  |
@@ -341,7 +356,7 @@ installed with its generation skill, use `/atp-run-tests` to run tests with this
 | `local_root_other_repo`       | Updating: the folder is a clone of another repository.                                                                                                  |
 | `git_missing`                 | Updating: Git is not installed or not in `PATH`.                                                                                                        |
 | `git_failed`, `git_timeout`   | Updating: Git stopped, as the message says. Check the network, the branch, and the token.                                                               |
-| `config_missing`              | Setting the environment or the local folder, and running tests: there is no `.atp-assistant/config.json`. Create it.                                    |
+| `config_missing`              | Setting the environment or the local folder, and running tests in the pipeline or locally: there is no `.atp-assistant/config.json`. Create it.         |
 | `config_unreadable`           | The config can't be read, or it or its `variables` is not a JSON object. Fix the file.                                                                  |
 | `config_unwritable`           | The config can't be written. Check that it is not read-only or locked.                                                                                  |
 | `environment_file_missing`    | The branch, or the file that `PIPELINE_RUNTIME_CONFIG` names, does not exist. Check the value and `GITLAB_REF`.                                         |

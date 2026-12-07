@@ -75,7 +75,8 @@ the [user guide](docs/user-guide.md#start-from-the-example-config) describes.
 | `variables`                | The variables of the pipeline. Keep there only what the pipeline receives.                     |
 
 Keep the token out of the config file. A script takes it from the environment variable, or else from the first line of
-`.atp-assistant/gitlab-token`. Do not commit that file.
+`.atp-assistant/gitlab-token`. Do not commit that file, and do not commit `.atp-assistant/last-run.md`, the live report
+of a pipeline run.
 
 The package writes the config only when you ask: the environment that you set, and the values that you change with
 `/atp-config` or in plain language. `/atp-config` also creates the file when there is none, with the project's own values empty and a sample or a
@@ -135,7 +136,36 @@ empty value is not sent, so the pipeline keeps the default that its project sets
 the pipeline, it checks that `ATP_TESTS_GIT_REPO_URL`, `EXECUTION_TYPE`, and `EXECUTION_NAME` are not empty, and that
 `ENABLE_JIRA_INTEGRATION` and `SEND_WEBEX_NOTIFICATION` are `true` or `false`. The token needs the right to read the
 project and to run pipelines. The pipeline normally ends within minutes, and the script stops waiting after 30 minutes;
-it cannot cancel a pipeline.
+it cannot cancel a pipeline. The agent shows the plan, the progress, and the result as tables; see
+[Report of a run](#report-of-a-run).
+
+### Report of a run
+
+The agent reports a run in tables.
+
+- **Plan.** Before anything starts, the variables that would go to the pipeline, in a table of `Parameter` and
+  `Value`. A variable that the request changes is marked, and a variable with an empty value is shown as `<not sent>`,
+  because the pipeline keeps the default of its project.
+- **Progress.** While the pipeline runs, the table holds `Result`, `Pipeline`, `Waited`, the variables, `Runner log`,
+  and the `Identifiers` found so far. The agent sends the whole table again at the start of the pipeline, when the
+  runner log appears, at each identifier or link, and when the pipeline ends, so the last version is always complete.
+- **Result.** After the pipeline ends, the table holds `Result`, `Pipeline`, `Waited`, `Execution type`, the test case
+  or the scope, `Environment`, `Tests repository`, `Tests branch`, `Pipeline branch`, `Jira integration`,
+  `Webex notification`, `Identifier search`, `Runner log`, and `Identifiers`, in this order. A failed pipeline adds a
+  table of `Job`, `Stage`, and `Link` for the jobs that failed, and found identifiers add a table of `Identifier` and
+  `Value`.
+- **Error.** When the run does not start, the answer is one table of `Field` and `Value`, with the error, the message,
+  and whether a pipeline was started.
+
+The progress output has a line `RUNNER <url>` when the run ID is known, and the agent reports it as a link at once,
+not when the pipeline ends. A line `FOUND <name>=<value>` is an identifier from the logs, and a line `LINK` after it
+is the identifier as a link. A variable that the config leaves empty is not sent, and the result says `<not sent>`.
+
+The script also writes `.atp-assistant/last-run.md` in the project folder. It holds the current table as Markdown,
+rewritten after every progress line, so it survives a closed chat and a summarized conversation. A write that fails
+does not stop the run. Do not edit the file: the next progress line overwrites it. It holds the variables of the run
+and the identifiers that were found, so add `.atp-assistant/last-run.md` to `.gitignore` when the folder is in a Git
+repository.
 
 ### Search for business identifiers
 
@@ -174,12 +204,18 @@ because a log is not trusted. A pattern that does not compile, or has no group, 
 the pipeline starts.
 
 The script finds the downstream pipeline through the bridge job of the pipeline, takes the first job of
-`DOWNSTREAM_STAGE`, and reads the run ID from the log of that job. It then reads the last 5000 lines of
-`<ORCHESTRATOR_URL>/atp3/api/v1/runs/<run ID>/logs` on every round, because the identifiers appear one by one. Each
-found value is printed as `FOUND <name>=<value>` in the progress output, and the result lists all of them in `found`.
+`DOWNSTREAM_STAGE`, and reads the run ID from the log of that job. As soon as it has the run ID, it prints
+`RUNNER <url>`, the runner log of the run, and the result holds the same URL in `discovery.runner_log_url` and the ID
+in `discovery.run_id`. It then reads the last 5000 lines of
+`<ORCHESTRATOR_URL>/atp3/api/v1/runs/<run ID>/logs?tail_lines=5000` on every round, because the identifiers appear one
+by one. Each found value is printed as `FOUND <name>=<value>` in the progress output, and the result lists all of them
+in `found`.
 
-Without the search, the result of a run says that none was made (`discovery.enabled` is false), and the agent tells
-you that, not that nothing was found.
+The result keeps how far the search got in `discovery.reached`: `start` before anything is found, then
+`downstream_pipeline`, `job`, `run_id`, and `runner_log` when the runner log was read. The agent keeps three cases
+apart: no search is configured (`discovery.enabled` is false, and the result says so, not that nothing was found); the
+runner log was not reached, so nothing was searched; and the runner log was read, so the identifiers are there or there
+are none.
 
 The search never stops the wait for the pipeline. It ends by itself after `DISCOVERY_TIMEOUT` seconds, or after five
 failed requests in a row, and the result then says why in `discovery.stopped` and `discovery.message`. It needs the
@@ -258,5 +294,6 @@ The self-test starts a fake GitLab on localhost and checks the output of the scr
 search for an environment, the change of the config file, the choice of the repository and the branch, the token,
 the errors, and the check of the local tests folder. With real Git and a repository served on localhost, it checks
 the clone and the update of the local tests. With a stand-in for the Playwright command line, it checks the local
-run, and needs Node.js for that. With a fake orchestrator, it also checks the run of a pipeline,
-the search for business identifiers, and the links to them. It does not test how the agent reads a request.
+run, and needs Node.js for that. With a fake orchestrator, it also checks the run of a pipeline, the progress lines,
+the live `.atp-assistant/last-run.md`, the search for business identifiers, and the links to them. It does not test how
+the agent reads a request.
