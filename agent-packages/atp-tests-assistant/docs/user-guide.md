@@ -299,7 +299,9 @@ changes marked, and with `<not sent>` where the config leaves a value empty. The
 keeps the table up to date while it runs: the status, the pipeline link, the time waited, the variables, and the
 identifiers found so far. The runner log comes as a link as soon as the run ID is known, not when the pipeline ends.
 With the [search for business identifiers](../README.md#search-for-business-identifiers) configured, each identifier is
-reported while the pipeline runs. Without it, the agent says that no identifiers were searched for.
+reported while the pipeline runs. Without it, the agent says that no identifiers were searched for. How the search
+works, step by step, is in [the search for business identifiers, step by step](search-business-identifiers.md), and
+the same walk as diagrams is in [search-business-identifiers-diagramm.md](search-business-identifiers-diagramm.md).
 
 When the pipeline ends, the answer is a result table with the status, the pipeline link, the time waited, the test case
 or the scope, the environment, the repositories and branches, the Jira and Webex settings, the identifier search, the
