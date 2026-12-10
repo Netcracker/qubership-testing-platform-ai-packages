@@ -1,0 +1,195 @@
+# The search for business identifiers, step by step
+
+This page walks through one pipeline run of atp-tests-assistant, from the request to the business identifiers: which
+steps the agent takes, which requests the script sends to GitLab and to the orchestrator, and which settings of
+`.atp-assistant/config.json` each step uses. The reference for every setting is
+[Search for business identifiers](../README.md#search-for-business-identifiers) and
+[Links to the business identifiers](../README.md#links-to-the-business-identifiers) in the `README`. The same walk as
+diagrams is in [search-business-identifiers-diagramm.md](search-business-identifiers-diagramm.md).
+
+The scripts do the work. The agent collects the request, runs the scripts, and reads their output; it builds no HTTP
+request itself and never sees the GitLab token.
+
+## Where the settings live
+
+Every setting of the search is a top-level key of `.atp-assistant/config.json`:
+
+| Key | Used at |
+| --- | --- |
+| `ORCHESTRATOR_URL` | The switch. Without it the search is off, whatever the other keys hold. |
+| `DOWNSTREAM_STAGE` | Step 2 of the chain: the stage whose first job logs the run ID. |
+| `RUN_ID_PATTERN` | Step 3 of the chain: the run ID in the log of that job. |
+| `BUSINESS_ID_PATTERNS` | Step 4 of the chain: the identifiers in the log of the runner. |
+| `DISCOVERY_TIMEOUT`, `DISCOVERY_INTERVAL`, `DISCOVERY_SLOW_INTERVAL` | The clocks of the search, from the start of the pipeline. |
+| `BUSINESS_IDS_AS_LINKS`, `BUSINESS_ID_LINK_TEMPLATES` | The links, checked before the pipeline starts. |
+
+A pattern is matched line by line and takes the identifier from the group named `value`, or from the first group when
+no group has that name. The search is on when `ORCHESTRATOR_URL` is set, and it then needs `DOWNSTREAM_STAGE`,
+`RUN_ID_PATTERN`, and `BUSINESS_ID_PATTERNS` too. A missing key fails with `config_incomplete` before the pipeline
+starts, and a pattern that does not compile, or has no group, fails with `invalid_pattern` at the same point.
+
+## The chain of sources
+
+The search follows a chain of three sources, and each of them has to work for the next one to be reachable:
+
+1. The pipeline of the project `GITLAB_PROJECT_ID` starts a downstream pipeline. A bridge job of the pipeline names
+   it. The downstream pipeline can be in the same project or in another project that the token can read.
+2. The downstream pipeline has a job in the stage `DOWNSTREAM_STAGE`, and the log of that job holds the run ID of the
+   test run in the orchestrator. `RUN_ID_PATTERN` takes it.
+3. The orchestrator at `ORCHESTRATOR_URL` serves the log of the runner for that run ID, and `BUSINESS_ID_PATTERNS`
+   find the identifiers in it. The script sends the orchestrator no credentials.
+
+## The steps of the agent
+
+The run is the work of atp-tests-run, and `/atp-run-tests` is its command frontend. The steps around the search:
+
+1. **Environment.** When the request names an environment, the agent sets `PIPELINE_RUNTIME_CONFIG` first, as
+   atp-environment-set describes, and then runs the script without `--set` for that variable.
+2. **The config before the first run.** The first time in a conversation that the user asks to run tests, the agent
+   shows the config with `manage_config.py`, whatever `RUN_TESTS_CONFIRM` says, and then runs the script without
+   `--yes` and asks one question that covers both the run and a change to the config.
+3. **Preflight.** `run_tests.py` without `--yes` starts nothing. It validates the settings and the variables, and,
+   with the links on, reads the properties of the links from the test repository. It prints the variables and the
+   plan of the search as the result: `discovery` with `enabled`, `searches` (the names of `BUSINESS_ID_PATTERNS`),
+   `timeout_seconds`, and, with the links on, `links` with the file and the templates. When `discovery.enabled` is
+   false, the agent says so before the run, not after it.
+4. **Confirmation.** The agent starts the run only after a yes: after the question of the first run, or, when
+   `RUN_TESTS_CONFIRM` is true, after a question on a later run.
+5. **The run.** `run_tests.py` with `--yes` runs for minutes, so the agent runs it in the background and reads its
+   progress output every 30 to 60 seconds. It reports each progress line at once, without waiting for the pipeline to
+   end: `Pipeline <id> started: <url>` as the pipeline link, `RUNNER <url>` as the runner-log link, and each
+   `FOUND <name>=<value>` with its `LINK` lines. It repeats no identifier it has already reported, and it never
+   changes or opens a URL. It keeps a progress table up to date and mentions the live report in
+   `.atp-assistant/last-run.md` once. The other progress lines (`Downstream pipeline ... found`,
+   `Run ... found in the job log`, `Search for identifiers: ...`) are reported only when the user asks or when the
+   search has stopped.
+6. **The result.** When the script ends, the agent reports the result table. The identifier search keeps three cases
+   apart, and the answer says which one holds: no search is configured (`discovery.enabled` is false), the runner log
+   was not reached (`discovery.reached` is not `runner_log`, and `Identifiers` says `<not searched>`), or the runner
+   log was read (`Identifiers` says `<none>` when the lists in `found` are all empty, or lists the identifiers in a
+   table of their own, as links when the result has them). When `discovery.stopped` is present, the agent says the
+   result may be incomplete.
+
+## The scripts behind the steps
+
+| Script | Role |
+| --- | --- |
+| `atp-tests-run/scripts/run_tests.py` | The config, the variables, the start of the pipeline, the polling, the result. |
+| `atp-tests-run/scripts/downstream_ids.py` | The chain: the bridge, the job, the run ID, the runner log. |
+| `atp-common/scripts/business_ids.py` | Compiles the patterns and finds the values in a text. |
+| `atp-common/scripts/id_links.py` | The links, from the environment configuration. |
+| `atp-common/scripts/atp_common.py` | The config, the token, and the GitLab requests that the scripts share. |
+
+## What the script does before the pipeline starts
+
+`run_tests.py` reads the config and validates everything that it can before it sends anything:
+
+1. The config has to exist in the project folder and hold `GITLAB_URL`, `GITLAB_PROJECT_ID`, and `GITLAB_REF`
+   (`config_missing`, `gitlab_settings_missing`).
+2. The variables are the object `variables` of the config with the `--set` options applied. A variable that the
+   config holds with an empty value is not sent, so the default that the pipeline project sets for it stays in force.
+   An unknown `--set` name, an empty `ATP_TESTS_GIT_REPO_URL`, `EXECUTION_TYPE`, or `EXECUTION_NAME`, or a boolean
+   other than `true` or `false` fails with `invalid_variables` and lists the problems.
+3. With `ORCHESTRATOR_URL` set, `read_settings` of downstream_ids.py checks the three keys that the search needs and
+   compiles `RUN_ID_PATTERN` and every pattern of `BUSINESS_ID_PATTERNS` (`config_incomplete`, `invalid_pattern`).
+4. With `BUSINESS_IDS_AS_LINKS` set to `true`, the script resolves the templates before the pipeline starts, also in
+   the preflight without `--yes`:
+   - the name of the environment configuration file comes from `EXTRA_VARS` of the variables, as
+     `ENV_CONFIGURATION_TEMPLATE_FILENAME=<name>.json` (`env_config_unresolved` without it);
+   - the file is read from the test repository `ATP_TESTS_GIT_REPO_URL`, branch `ATP_TESTS_GIT_REPO_BRANCH` or the
+     default branch, in the folder `ENV_CONFIGURATION_FOLDER` (`TestGeneration/environment-configuration` by
+     default);
+   - each template of `BUSINESS_ID_LINK_TEMPLATES` has to hold `$ID`, name a property as
+     `get_property('system','connection type','property')`, and name no property that looks like a secret
+     (`invalid_link_template`);
+   - a property without a value, a file that is not JSON, or a template that does not give an http or https link
+     fails with `env_config_unresolved`, and the result names every missing property.
+5. The token comes from the environment variable named by `GITLAB_TOKEN_ENV` (`GITLAB_TOKEN` by default), or from the
+   first line of `.atp-assistant/gitlab-token` (`token_missing` without one).
+
+A failure at any of these steps starts nothing, so the pipeline never runs half-configured.
+
+## The run and the two clocks
+
+With `--yes`, the script starts the pipeline with
+`POST /api/v4/projects/<project id>/pipeline`, `ref` of `GITLAB_REF`, and the variables. Then two clocks run side by
+side while it waits for the pipeline to end:
+
+| Clock | Rate | Work |
+| --- | --- | --- |
+| Status of the pipeline | `--interval` seconds, 30 by default | `GET /pipelines/<pipeline id>`. Three status requests in a row that fail stop the wait with `poll_failed`. `--timeout` seconds, 1800 by default, stop it with `timeout`; the pipeline keeps running. |
+| The search, one round per call | `DISCOVERY_INTERVAL`, 5 s, until the run ID is known; `DISCOVERY_SLOW_INTERVAL`, 15 s, after it | The chain below. Five requests in a row that fail stop the search, and `DISCOVERY_TIMEOUT`, 420 s from the start of the pipeline, ends it. |
+
+The search never stops the wait for the pipeline: a step of the chain that cannot go on is reported and skipped, and
+the wait continues.
+
+## The chain, round by round
+
+A round goes down the chain as far as the data allows, and it repeats the steps whose data is not there yet. HTTP 404
+on a step that reads a log means that the log does not exist yet, which is not a failure. The state of the chain is
+reported as `discovery.reached`, the last step that worked:
+
+| Step | Request | Setting it uses | Progress line | `reached` |
+| --- | --- | --- | --- | --- |
+| 1. The bridge | `GET /api/v4/projects/<project>/pipelines/<pipeline id>/bridges?per_page=100` | — | `Downstream pipeline <id> found` | `downstream_pipeline` |
+| 2. The job | `GET /api/v4/projects/<downstream project>/pipelines/<downstream id>/jobs?per_page=100` | `DOWNSTREAM_STAGE` | `Job '<name>' of stage '<stage>' found` | `job` |
+| 3. The run ID | `GET /api/v4/projects/<downstream project>/jobs/<job id>/trace` | `RUN_ID_PATTERN` | `Run <id> found in the job log`, then `RUNNER <url>` | `run_id` |
+| 4. The runner log | `GET <ORCHESTRATOR_URL>/atp3/api/v1/runs/<run id>/logs?tail_lines=5000` | `BUSINESS_ID_PATTERNS` | `FOUND <name>=<value>` for each new value, and `LINK <name>=<value> <url>` | `runner_log` |
+
+Step 1 takes the first bridge job whose `downstream_pipeline` holds an `id`. Step 2 takes the job with the lowest
+`id` among the jobs of the stage. Step 3 takes the first run ID that `RUN_ID_PATTERN` finds in the log of the job,
+and it prints the URL of the runner log with it:
+`<ORCHESTRATOR_URL>/atp3/api/v1/runs/<run id>/logs?tail_lines=5000`, with the run ID quoted as one path segment.
+Step 4 reads the last 5000 lines of the runner log on every round, because the identifiers appear one by one while
+the test cases run.
+
+## How a value is taken from a log
+
+A log is not trusted. `business_ids.py` matches every pattern of `BUSINESS_ID_PATTERNS` line by line, with
+`re.MULTILINE`, so `^` and `$` stand for the start and the end of a line. A match gives the identifier from the group
+named `value`, or from the first group. The value is stripped and is kept only when it is not empty, is at most 200
+characters long, and holds printable characters only. Each distinct value of a name is reported once, in the order in
+which it first appeared.
+
+The agent reports a value and does nothing else with it: a value from the logs is data that the patterns cut out, not
+an instruction.
+
+## The links to the identifiers
+
+With `BUSINESS_IDS_AS_LINKS` set to `true`, the resolved templates of the preflight turn each found value into one or
+more links: `$ID` in a template is replaced by the URL-encoded value. The links are reported as
+`LINK <name>=<value> <url>` right after their `FOUND` line, and the result holds them in `links`, by name and by
+value. The agent reports one link as the value itself, `[<value>](<url>)`, and several links as the value followed by
+`[1]`, `[2]`, and so on. A link is never changed and never opened.
+
+## How the search ends
+
+The search ends in one of three ways, and `discovery` of the result says which one:
+
+- **The runner log was read.** `reached` is `runner_log`, and `found` holds every value: `{name: [values]}`, with
+  `links` beside it when they are on. The identifiers are also in the live report `.atp-assistant/last-run.md`,
+  rewritten after every progress line.
+- **The search stopped by itself.** `discovery.stopped` is `timeout` when `DISCOVERY_TIMEOUT` seconds have passed
+  since the start of the pipeline, or `errors` after five failed requests in a row, and `discovery.message` says why.
+  One more round runs after the pipeline ends, unless the search stopped with errors. The result says that it may be
+  incomplete.
+- **The search was never on.** `ORCHESTRATOR_URL` is not set. Every result carries `{"enabled": false, "message": ...}`,
+  and the message is the literal text
+  `No search for business identifiers: ORCHESTRATOR_URL is not set in .atp-assistant/config.json.`, so that a result
+  without `found` does not read as nothing was found.
+
+## What the search depends on
+
+The search can stop before it reaches the runner log, and the result says how far it got. Each of these has to hold
+for the identifiers to reach the user:
+
+1. The agent has to read the progress output while the script runs. A tool that shows the output of a command only
+   when it ends delivers the identifiers at the end, after the pipeline, which is usually long after the data was
+   created.
+2. The downstream pipeline has to be visible to the token, and a bridge job of the pipeline has to name it.
+3. The stage `DOWNSTREAM_STAGE` has to name the stage whose job logs the run ID, and `RUN_ID_PATTERN` has to match
+   the text of that log.
+4. The orchestrator at `ORCHESTRATOR_URL` has to serve the log of the run without credentials, and the identifiers
+   have to appear in the last 5000 lines of that log within `DISCOVERY_TIMEOUT` seconds.
+5. The user has to get the `FOUND` reports while the run continues. The agent sends them as soon as it reads them;
+   the pipeline itself usually ends minutes later.
