@@ -28,10 +28,10 @@ value for the shell.
 | "set the output folder to X"                | `--set OUTPUT_DIR=X`            |
 | "set the threshold to 0.8"                  | `--set THRESHOLD=0.8`           |
 
-| Key           | Holds                                                                        |
-| ------------- | ---------------------------------------------------------------------------- |
-| `RESULTS_DIR` | The results tree: the folder with the runs `YYYY-MM-DD/HH-MM-SS`.            |
-| `OUTPUT_DIR`  | The folder that receives the snapshots and the reports of a comparison.      |
+| Key           | Holds                                                                         |
+| ------------- | ----------------------------------------------------------------------------  |
+| `RESULTS_DIR` | The results tree: the folder with the runs `YYYY-MM-DD/HH-MM-SS`.             |
+| `OUTPUT_DIR`  | The folder that receives the snapshots and the reports of a comparison.       |
 | `THRESHOLD`   | The Jaccard similarity below which two testcase sets count as unrelated. 0.7. |
 
 Set a folder to what the user gives, and don't complete it: the script doesn't check that

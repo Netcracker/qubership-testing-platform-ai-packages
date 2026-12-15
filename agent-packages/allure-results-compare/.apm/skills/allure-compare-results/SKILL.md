@@ -20,14 +20,14 @@ the last two runs"), follow allure-results-compare directly instead.
 /allure-compare-results [run=<id>] [vs=<id>] [dir=<path>] [output=<path>] [threshold=<number>]
 ```
 
-| Argument            | Meaning                                                                        |
-| ------------------- | ------------------------------------------------------------------------------ |
-| none                | Compare the two newest runs.                                                    |
-| `run=<id>`          | Compare this run with the one before it.                                        |
-| `vs=<id>`           | The other run; needs `run=`. Of the two, the earlier one becomes run A.          |
-| `dir=<path>`        | The results tree. Default: `RESULTS_DIR` of the config.                         |
-| `output=<path>`     | The output folder. Default: `OUTPUT_DIR` of the config.                          |
-| `threshold=<number>`| The Jaccard threshold. Default: `THRESHOLD` of the config, else 0.7.             |
+| Argument             | Meaning                                                                        |
+| -------------------  | ------------------------------------------------------------------------------ |
+| none                 | Compare the two newest runs.                                                   |
+| `run=<id>`           | Compare this run with the one before it.                                       |
+| `vs=<id>`            | The other run; needs `run=`. Of the two, the earlier one becomes run A.        |
+| `dir=<path>`         | The results tree. Default: `RESULTS_DIR` of the config.                        |
+| `output=<path>`      | The output folder. Default: `OUTPUT_DIR` of the config.                        |
+| `threshold=<number>` | The Jaccard threshold. Default: `THRESHOLD` of the config, else 0.7.           |
 
 Put a value with spaces in double quotes.
 

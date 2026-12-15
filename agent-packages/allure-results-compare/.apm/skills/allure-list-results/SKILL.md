@@ -20,11 +20,11 @@ follow allure-results-list directly instead.
 /allure-list-results [date=<text>] [dir=<path>]
 ```
 
-| Argument     | Meaning                                                              |
-| ------------ | -------------------------------------------------------------------- |
-| none         | List every run.                                                       |
-| `date=<text>`| Keep the runs whose id contains this text, such as `date=2026-12`.    |
-| `dir=<path>` | The results tree. Default: `RESULTS_DIR` of the config.               |
+| Argument      | Meaning                                                              |
+| ------------  | -------------------------------------------------------------------- |
+| none          | List every run.                                                      |
+| `date=<text>` | Keep the runs whose id contains this text, such as `date=2026-12`.   |
+| `dir=<path>`  | The results tree. Default: `RESULTS_DIR` of the config.              |
 
 Put a value with spaces in double quotes.
 

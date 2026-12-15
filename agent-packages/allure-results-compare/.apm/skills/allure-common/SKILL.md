@@ -13,11 +13,11 @@ The scripts of the other skills of this package import `scripts/allure_common.py
 
 | Part                 | Holds                                                                                                                       |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `find_config`        | `.allure-results-compare/config.json`, found from the working directory up.                                                  |
-| `discover_runs`      | The run ids `YYYY-MM-DD/HH-MM-SS` of the results tree, sorted from the oldest to the newest.                                  |
-| `resolve_run`        | The one run that a spec names: the id, or a text that one id contains. Several matches are an error.                          |
-| `results_of_run`     | The folder of the `*-result.json` files of a run: `YYYY-MM-DD/HH-MM-SS/allure-results`, or the run folder itself.             |
-| `output_dir`         | The output folder, created when missing, or the error that says to ask the user for the folder.                               |
+| `find_config`        | `.allure-results-compare/config.json`, found from the working directory up.                                                 |
+| `discover_runs`      | The run ids `YYYY-MM-DD/HH-MM-SS` of the results tree, sorted from the oldest to the newest.                                |
+| `resolve_run`        | The one run that a spec names: the id, or a text that one id contains. Several matches are an error.                        |
+| `results_of_run`     | The folder of the `*-result.json` files of a run: `YYYY-MM-DD/HH-MM-SS/allure-results`, or the run folder itself.           |
+| `output_dir`         | The output folder, created when missing, or the error that says to ask the user for the folder.                             |
 
 ## What run_snapshot.py holds
 

@@ -35,11 +35,11 @@ folder.
 }
 ```
 
-| Key           | Holds                                                                                  | When it can stay empty                        |
+| Key           | Holds                                                                                   | When it can stay empty                        |
 | ------------- | --------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `RESULTS_DIR` | The results tree, the folder with the runs `YYYY-MM-DD/HH-MM-SS`.                        | When every request gives `dir=`.              |
-| `OUTPUT_DIR`  | The folder that receives the snapshots and the reports of a comparison.                  | Until the first comparison; the agent asks.   |
-| `THRESHOLD`   | The Jaccard similarity below which two testcase sets count as unrelated.                 | It returns to 0.7.                            |
+| `RESULTS_DIR` | The results tree, the folder with the runs `YYYY-MM-DD/HH-MM-SS`.                       | When every request gives `dir=`.              |
+| `OUTPUT_DIR`  | The folder that receives the snapshots and the reports of a comparison.                 | Until the first comparison; the agent asks.   |
+| `THRESHOLD`   | The Jaccard similarity below which two testcase sets count as unrelated.                | It returns to 0.7.                            |
 
 The results tree holds one folder per run, `YYYY-MM-DD/HH-MM-SS`, and each run holds its
 Allure results in `allure-results`, the `*-result.json` files. The email JSON of a run,
@@ -115,22 +115,22 @@ never writes into the results tree, and reads no Allure report.
 The scripts report an error as one JSON object on stderr, with exit status 1. The agent
 reports the `message` and the remedy.
 
-| Error                    | When                                                                            | Remedy                                                                        |
+| Error                    | When                                                                             | Remedy                                                                         |
 | ------------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `config_missing`         | There is no `.allure-results-compare/config.json` from the working directory up.  | Run `/allure-config`, or give `dir=`.                                          |
-| `config_unreadable`      | The config holds no JSON object, or cannot be read.                               | Fix or recreate the config with `/allure-config`.                              |
+| `config_missing`         | There is no `.allure-results-compare/config.json` from the working directory up. | Run `/allure-config`, or give `dir=`.                                          |
+| `config_unreadable`      | The config holds no JSON object, or cannot be read.                              | Fix or recreate the config with `/allure-config`.                              |
 | `config_unwritable`      | The config cannot be written.                                                    | Check the permissions of the folder.                                           |
-| `results_dir_missing`    | `RESULTS_DIR` is empty, or the folder does not exist.                             | Set it with `/allure-config`, or give `dir=`.                                  |
-| `output_dir_missing`     | `OUTPUT_DIR` is empty and no `output=` was given.                                 | Name the folder to the agent; it sets it with `/allure-config`.                 |
-| `output_dir_unwritable`  | The output folder cannot be created or written.                                   | Check the permissions, or set another folder.                                  |
-| `run_not_found`          | No run matches the id or the part of an id.                                       | List the runs with `/allure-list-results`, and give the full id.                |
+| `results_dir_missing`    | `RESULTS_DIR` is empty, or the folder does not exist.                            | Set it with `/allure-config`, or give `dir=`.                                  |
+| `output_dir_missing`     | `OUTPUT_DIR` is empty and no `output=` was given.                                | Name the folder to the agent; it sets it with `/allure-config`.                |
+| `output_dir_unwritable`  | The output folder cannot be created or written.                                  | Check the permissions, or set another folder.                                  |
+| `run_not_found`          | No run matches the id or the part of an id.                                      | List the runs with `/allure-list-results`, and give the full id.               |
 | `ambiguous_run`          | The text matches several runs.                                                   | Give the full id, `YYYY-MM-DD/HH-MM-SS`.                                       |
-| `no_previous_run`        | `run=` names the oldest run, and there is none before it.                         | Give `vs=` with another run.                                                   |
-| `run_results_missing`    | The run holds no `*-result.json` files.                                           | Check that the run finished and the results are in `allure-results`.            |
+| `no_previous_run`        | `run=` names the oldest run, and there is none before it.                        | Give `vs=` with another run.                                                   |
+| `run_results_missing`    | The run holds no `*-result.json` files.                                          | Check that the run finished and the results are in `allure-results`.           |
 | `same_run`               | `run=` and `vs=` name the same run.                                              | Give two different runs.                                                       |
-| `bad_argument`           | The command line is wrong, for example `vs=` without `run=`.                      | Correct the command.                                                           |
-| `unknown_key`            | `/allure-config` was given a key that the config doesn't hold.                    | Use `RESULTS_DIR`, `OUTPUT_DIR`, or `THRESHOLD`.                                |
-| `invalid_value`          | A value is wrong, for example a `THRESHOLD` outside 0 to 1.                       | Correct the value. Nothing was changed.                                        |
+| `bad_argument`           | The command line is wrong, for example `vs=` without `run=`.                     | Correct the command.                                                           |
+| `unknown_key`            | `/allure-config` was given a key that the config doesn't hold.                   | Use `RESULTS_DIR`, `OUTPUT_DIR`, or `THRESHOLD`.                               |
+| `invalid_value`          | A value is wrong, for example a `THRESHOLD` outside 0 to 1.                      | Correct the value. Nothing was changed.                                        |
 
 ## Check the package
 

@@ -19,10 +19,10 @@ the skill with formal arguments.
 
 | Plain-language skill                                                     | The command it serves      | Purpose                                                                  |
 | ------------------------------------------------------------------------ | -------------------------- | ------------------------------------------------------------------------ |
-| [allure-results-list](.apm/skills/allure-results-list/SKILL.md)           | `/allure-list-results`     | Lists the runs of the results tree, with their counts and pass rate      |
-| [allure-results-compare](.apm/skills/allure-results-compare/SKILL.md)     | `/allure-compare-results`  | Compares the results of two runs and reports the differences             |
-| [allure-config-manage](.apm/skills/allure-config-manage/SKILL.md)         | `/allure-config`           | Shows and changes the config of the package, and creates it              |
-| [allure-common](.apm/skills/allure-common/SKILL.md)                       |                            | Shared script code. Not a task; the agent never invokes it               |
+| [allure-results-list](.apm/skills/allure-results-list/SKILL.md)          | `/allure-list-results`     | Lists the runs of the results tree, with their counts and pass rate      |
+| [allure-results-compare](.apm/skills/allure-results-compare/SKILL.md)    | `/allure-compare-results`  | Compares the results of two runs and reports the differences             |
+| [allure-config-manage](.apm/skills/allure-config-manage/SKILL.md)        | `/allure-config`           | Shows and changes the config of the package, and creates it              |
+| [allure-common](.apm/skills/allure-common/SKILL.md)                      |                            | Shared script code. Not a task; the agent never invokes it               |
 
 The package instruction
 [allure-results-compare](.apm/instructions/allure-results-compare.instructions.md) applies
@@ -67,11 +67,11 @@ up. `/allure-config` creates the file when there is none.
 }
 ```
 
-| Key           | Holds                                                                                   |
+| Key           | Holds                                                                                    |
 | ------------- | ---------------------------------------------------------------------------------------- |
-| `RESULTS_DIR` | The results tree: the folder with the runs `YYYY-MM-DD/HH-MM-SS`.                         |
-| `OUTPUT_DIR`  | The folder that receives the snapshots and the reports of a comparison.                   |
-| `THRESHOLD`   | The Jaccard similarity below which two testcase sets count as unrelated. Default: 0.7.    |
+| `RESULTS_DIR` | The results tree: the folder with the runs `YYYY-MM-DD/HH-MM-SS`.                        |
+| `OUTPUT_DIR`  | The folder that receives the snapshots and the reports of a comparison.                  |
+| `THRESHOLD`   | The Jaccard similarity below which two testcase sets count as unrelated. Default: 0.7.   |
 
 The scripts read the results tree from `RESULTS_DIR`, or from `--dir` of the command. When
 `OUTPUT_DIR` is not set, a comparison fails with `output_dir_missing`: the agent asks you

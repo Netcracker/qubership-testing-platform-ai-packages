@@ -12,7 +12,7 @@ To install the package and check it, follow the [user guide](docs/user-guide.md)
 Each command file loads the skill of the same name and passes it the text after the command name as `$ARGUMENTS`.
 The rules, the arguments, and the safety checks stay in the skill. The package has no logic of its own.
 
-| Command                   | Does                                                                      |
+| Command                   | Does                                                                       |
 | ------------------------- | -------------------------------------------------------------------------- |
 | `/allure-list-results`    | List the runs of the results tree, with their counts and pass rate         |
 | `/allure-compare-results` | Compare the results of two runs of Allure, and report the differences      |

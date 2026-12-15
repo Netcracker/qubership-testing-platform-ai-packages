@@ -40,8 +40,8 @@ the table are the pair that a comparison takes by default; when the user asks wh
 follow allure-results-compare. An error comes as one JSON object on stderr with exit status
 1; report its `message` and the remedy it names.
 
-| Result                                    | Say                                                                  |
-| ----------------------------------------- | -------------------------------------------------------------------- |
+| Result                                    | Say                                                                   |
+| ----------------------------------------- | --------------------------------------------------------------------  |
 | The table of runs                         | Show it as printed.                                                   |
 | `No run matches ...`                      | Say that nothing matched. Offer to list every run without the filter. |
 | `The results tree holds no runs yet.`     | Say so, and name the folder the message shows.                        |

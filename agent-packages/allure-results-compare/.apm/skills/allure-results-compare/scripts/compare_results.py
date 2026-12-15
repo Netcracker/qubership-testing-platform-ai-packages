@@ -247,12 +247,10 @@ def render(comparison, snapshot_a, snapshot_b):
         for change in comparison["status_changes"]:
             entry_a = snapshot_a["testcases"][change["testcase"]]
             entry_b = snapshot_b["testcases"][change["testcase"]]
-            failed_a = first_failed(entry_a) or "-"
-            failed_b = first_failed(entry_b) or "-"
-            lines.append(
-                f"| `{change['testcase']}` | {change['status_a']} | {change['status_b']} | {' / '.join(failed_a.split(' > ')[:3])} "
-                f"| {' / '.join(failed_b.split(' > ')[:3])} |"
-            )
+            failed_a = " / ".join((first_failed(entry_a) or "-").split(" > ")[:3])
+            failed_b = " / ".join((first_failed(entry_b) or "-").split(" > ")[:3])
+            row = f"| `{change['testcase']}` | {change['status_a']} | {change['status_b']} | {failed_a} | {failed_b} |"
+            lines.append(row)
         lines += ["", "<details><summary>Failure messages (A, then B)</summary>", ""]
         for change in comparison["status_changes"]:
             lines.append(f"**`{change['testcase']}`**")
@@ -268,7 +266,8 @@ def render(comparison, snapshot_a, snapshot_b):
     lines += ["", f"## Step-level differences ({len(comparison['step_diffs'])} testcases, informational)", ""]
     if comparison["step_diffs"]:
         lines += [
-            "The step names are normalized: run-specific values are masked. These differences do not change the verdict.",
+            "The step names are normalized: run-specific values are masked. These differences "
+            "do not change the verdict.",
             "",
             "| Testcase | Steps A | Steps B | Similarity | Changed fragments |",
             "| --- | ---: | ---: | ---: | ---: |",

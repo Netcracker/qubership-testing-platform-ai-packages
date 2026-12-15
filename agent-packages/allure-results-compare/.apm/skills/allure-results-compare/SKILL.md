@@ -29,14 +29,14 @@ it names.
 
 ## Map the request to options
 
-| User says                                       | Option                          |
-| ----------------------------------------------- | ------------------------------- |
-| "compare the last two runs", no run named       | none                            |
-| "compare the run of 2026-12-14 with the previous" | `--run 2026-12-14`            |
-| "compare A with B", two runs named              | `--run A --vs B`                |
-| a results folder in the request                 | `--dir PATH`                    |
-| an output folder in the request                 | `--output PATH`                 |
-| a threshold in the request                      | `--threshold NUMBER`            |
+| User says                                         | Option                          |
+| -----------------------------------------------   | ------------------------------- |
+| "compare the last two runs", no run named         | none                            |
+| "compare the run of 2026-12-14 with the previous" | `--run 2026-12-14`              |
+| "compare A with B", two runs named                | `--run A --vs B`                |
+| a results folder in the request                   | `--dir PATH`                    |
+| an output folder in the request                   | `--output PATH`                 |
+| a threshold in the request                        | `--threshold NUMBER`            |
 
 A run is named by its id `YYYY-MM-DD/HH-MM-SS`; a part of an id finds the run when it is
 unique. Pass the id as the user wrote it. Of two named runs, the script makes the earlier

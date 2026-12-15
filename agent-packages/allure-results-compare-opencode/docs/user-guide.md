@@ -16,11 +16,11 @@ user guide of that package, and stay the same.
 
 ## The commands
 
-| Command                   | Arguments                                                                            | What it does                                                          |
+| Command                   | Arguments                                                                             | What it does                                                           |
 | ------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | `/allure-list-results`    | `date=<text>`, `dir=<path>`                                                           | List the runs of the results tree, with their counts and pass rate     |
-| `/allure-compare-results` | `run=<id>`, `vs=<id>`, `dir=<path>`, `output=<path>`, `threshold=<number>`             | Compare the results of two runs, by default the two newest ones        |
-| `/allure-config`          | `KEY=value`, for example `RESULTS_DIR="C:/allure/Opensearch/Results"`                  | Show or change the config, and create it                               |
+| `/allure-compare-results` | `run=<id>`, `vs=<id>`, `dir=<path>`, `output=<path>`, `threshold=<number>`            | Compare the results of two runs, by default the two newest ones        |
+| `/allure-config`          | `KEY=value`, for example `RESULTS_DIR="C:/allure/Opensearch/Results"`                 | Show or change the config, and create it                               |
 
 Put a value with spaces in double quotes. `help` as the only argument prints the usage of
 the command.
