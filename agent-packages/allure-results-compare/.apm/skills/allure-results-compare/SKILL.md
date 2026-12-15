@@ -38,8 +38,8 @@ it names.
 | an output folder in the request                   | `--output PATH`                 |
 | a threshold in the request                        | `--threshold NUMBER`            |
 
-A run is named by its id `YYYY-MM-DD/HH-MM-SS`; a part of an id finds the run when it is
-unique. Pass the id as the user wrote it. Of two named runs, the script makes the earlier
+A run is named by its ID `YYYY-MM-DD/HH-MM-SS`; a part of an ID finds the run when it is
+unique. Pass the ID as the user wrote it. Of two named runs, the script makes the earlier
 one run A and the later one run B, whatever the order of the arguments.
 
 ## How the comparison works

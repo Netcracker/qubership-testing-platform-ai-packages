@@ -20,6 +20,7 @@ import os
 import re
 import sys
 from pathlib import Path
+from typing import NoReturn
 
 CONFIG_DIR = ".allure-results-compare"
 CONFIG_FILE = "config.json"
@@ -43,7 +44,7 @@ def use_utf8_output():
             pass
 
 
-def fail(error, message, **extra):
+def fail(error, message, **extra) -> NoReturn:
     """Print one JSON error object on stderr and exit with status 1."""
     print(json.dumps({"ok": False, "error": error, "message": message, **extra}), file=sys.stderr)
     sys.exit(1)
@@ -122,7 +123,7 @@ def results_dir(config, override, from_config=True):
     if not value:
         fail(
             "results_dir_missing",
-            f"No results folder. Set {RESULTS_DIR} in the config with /allure-config, " "or give --dir.",
+            f"No results folder. Set {RESULTS_DIR} in the config with /allure-config, or give --dir.",
         )
     path = Path(value)
     if not path.is_dir():
@@ -136,8 +137,7 @@ def output_dir(config, override):
     if not value:
         fail(
             "output_dir_missing",
-            f"No output folder. Ask the user for the folder, and set {OUTPUT_DIR} in the "
-            "config with /allure-config.",
+            f"No output folder. Ask the user for the folder, and set {OUTPUT_DIR} in the config with /allure-config.",
         )
     path = Path(value)
     try:

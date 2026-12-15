@@ -77,7 +77,7 @@ def locate(data, key):
     return data
 
 
-def shown(key, value):
+def shown(value):
     """Return a value as the cell of a table, and mark an empty one."""
     if value in ("", None):
         return "not set"
@@ -103,9 +103,9 @@ def apply_changes(path, changes):
         else:
             target[key] = stored
         if before == stored:
-            lines.append(f"- `{key}` is already {shown(key, stored)}.")
+            lines.append(f"- `{key}` is already {shown(stored)}.")
         else:
-            lines.append(f"- `{key}`: {shown(key, before)} → {shown(key, stored)}.")
+            lines.append(f"- `{key}`: {shown(before)} → {shown(stored)}.")
     if problems:
         common.fail("invalid_value", "; ".join(problems) + ". Nothing was changed.", problems=problems)
     if data != common.load_config_file(path)[0]:
@@ -117,17 +117,18 @@ def describe(config):
     """Return the lines that show the settings of the config."""
     lines = ["| Setting | Value |", "| --- | --- |"]
     for key in KEYS:
-        lines.append(f"| `{key}` | {shown(key, config.get(key))} |")
+        lines.append(f"| `{key}` | {shown(config.get(key))} |")
     lines += ["", "What each setting holds:", ""]
     lines += [f"- `{key}`: {MEANING[key]}." for key in KEYS]
-    lines += [
-        "",
+    threshold_note = (
         f"`{common.THRESHOLD}` returns to {common.DEFAULT_THRESHOLD} when it is set empty. "
-        "The folders are given as absolute or relative paths, and nothing checks them here.",
-        "",
+        "The folders are given as absolute or relative paths, and nothing checks them here."
+    )
+    output_note = (
         "When `OUTPUT_DIR` is not set, a comparison asks for the folder: the agent asks the "
-        "user, and sets it with this command.",
-    ]
+        "user, and sets it with this command."
+    )
+    lines += ["", threshold_note, "", output_note]
     return lines
 
 

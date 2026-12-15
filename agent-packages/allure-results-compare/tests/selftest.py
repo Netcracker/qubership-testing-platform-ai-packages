@@ -136,9 +136,9 @@ class Harness(unittest.TestCase):
         process = subprocess.run(
             [sys.executable, str(script), *arguments],
             cwd=self.workspace,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            universal_newlines=True,
+            capture_output=True,
+            check=False,
+            text=True,
             encoding="utf-8",
         )
         return process.returncode, process.stdout, process.stderr
@@ -176,6 +176,7 @@ class TestList(Harness):
     """The list of the runs."""
 
     def test_lists_every_run_with_counts(self):
+        """Every run is one row, with its counts and pass rate."""
         code, output, _ = self.run_script(LIST_SCRIPT, f"--dir={self.results}")
         self.assertEqual(code, 0)
         self.assertIn(f"| `{RUN_1}` | 20 | 20 | 0 | 0 | 0 | 100.0 |", output)
@@ -184,6 +185,7 @@ class TestList(Harness):
         self.assertIn("4 run(s)", output)
 
     def test_filters_by_date(self):
+        """A filter keeps the runs whose id contains the text."""
         code, output, _ = self.run_script(LIST_SCRIPT, f"--dir={self.results}", "--date=2027-01-02")
         self.assertEqual(code, 0)
         self.assertIn(f"`{RUN_2}`", output)
@@ -191,12 +193,14 @@ class TestList(Harness):
         self.assertNotIn(f"`{RUN_3}`", output)
 
     def test_reports_no_match(self):
+        """A filter that matches no run is reported, and the exit code stays 0."""
         code, output, _ = self.run_script(LIST_SCRIPT, f"--dir={self.results}", "--date=nothing")
         self.assertEqual(code, 0)
         self.assertIn("No run matches", output)
 
     def test_reads_the_results_dir_from_the_config(self):
-        self.configure(**{"RESULTS_DIR": str(self.results)})
+        """Without --dir the script reads RESULTS_DIR of the config."""
+        self.configure(RESULTS_DIR=str(self.results))
         code, output, _ = self.run_script(LIST_SCRIPT)
         self.assertEqual(code, 0)
         self.assertIn(f"`{RUN_1}`", output)
@@ -206,6 +210,7 @@ class TestConfig(Harness):
     """The creation and the change of the config."""
 
     def test_creates_the_config_when_there_is_none(self):
+        """A missing config is created in the working directory, with the defaults."""
         code, output, _ = self.run_script(CONFIG_SCRIPT)
         self.assertEqual(code, 0)
         self.assertIn("Created", output)
@@ -214,6 +219,7 @@ class TestConfig(Harness):
         self.assertTrue((self.workspace / ".allure-results-compare" / "config.json").is_file())
 
     def test_sets_and_removes_a_value(self):
+        """A set value is written, and an empty value removes the key again."""
         self.run_script(CONFIG_SCRIPT, "--set", f"RESULTS_DIR={self.results}")
         code, output, _ = self.run_script(CONFIG_SCRIPT, "--set", f"OUTPUT_DIR={self.output}", "--set", "THRESHOLD=0.8")
         self.assertEqual(code, 0)
@@ -224,12 +230,14 @@ class TestConfig(Harness):
         self.assertIn("| `OUTPUT_DIR` | not set |", output)
 
     def test_rejects_a_wrong_threshold(self):
+        """A threshold outside 0 to 1 is refused, and the config keeps its value."""
         self.run_script(CONFIG_SCRIPT)
         self.assert_error(*self.run_script(CONFIG_SCRIPT, "--set", "THRESHOLD=5"), "invalid_value")
-        code, output, _ = self.run_script(CONFIG_SCRIPT)
+        _, output, _ = self.run_script(CONFIG_SCRIPT)
         self.assertIn("| `THRESHOLD` | `0.7` |", output)
 
     def test_rejects_an_unknown_key(self):
+        """A key that the config does not hold is refused, and nothing is written."""
         self.run_script(CONFIG_SCRIPT)
         self.assert_error(*self.run_script(CONFIG_SCRIPT, "--set", "GITLAB_URL=x"), "unknown_key")
 
@@ -238,34 +246,39 @@ class TestCompare(Harness):
     """The comparison of two runs."""
 
     def test_compares_the_two_newest_runs(self):
-        self.configure(**{"RESULTS_DIR": str(self.results), "OUTPUT_DIR": str(self.output)})
+        """Without run ids the script compares the two newest runs."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
         code, output, _ = self.compare()
         self.assertEqual(code, 0, output)
         self.assertIn("COMPARABLE", output)
         self.assertIn(f"Compare_{RUN_3.replace('/', '-')}-vs-{RUN_4.replace('/', '-')}", output)
 
     def test_compares_a_run_with_the_one_before_it(self):
-        self.configure(**{"RESULTS_DIR": str(self.results), "OUTPUT_DIR": str(self.output)})
+        """With --run only, the other run is the one right before it."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
         code, output, _ = self.compare(f"--run={RUN_4}")
         self.assertEqual(code, 0)
         self.assertIn(f"- Run A (earlier): **{RUN_3}**", output)
         self.assertIn(f"- Run B (later): **{RUN_4}**", output)
 
     def test_compares_two_named_runs_in_any_order(self):
-        self.configure(**{"RESULTS_DIR": str(self.results), "OUTPUT_DIR": str(self.output)})
+        """Of two named runs, the earlier one becomes run A."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
         code, output, _ = self.compare(f"--run={RUN_4}", f"--vs={RUN_2}")
         self.assertEqual(code, 0)
         self.assertIn(f"- Run A (earlier): **{RUN_2}**", output)
         self.assertIn(f"- Run B (later): **{RUN_4}**", output)
 
     def test_finds_a_run_by_a_part_of_the_id(self):
-        self.configure(**{"RESULTS_DIR": str(self.results), "OUTPUT_DIR": str(self.output)})
+        """A part of an id names the run when it is unique."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
         code, output, _ = self.compare("--run=2027-01-04")
         self.assertEqual(code, 0)
         self.assertIn(f"- Run B (later): **{RUN_4}**", output)
 
     def test_reports_one_failed_testcase_with_its_step(self):
-        self.configure(**{"RESULTS_DIR": str(self.results), "OUTPUT_DIR": str(self.output)})
+        """A testcase that failed is reported with its failed step and message."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
         code, output, _ = self.compare(f"--run={RUN_3}")
         self.assertEqual(code, 0)
         self.assertIn("| `Tests.Suite.Test 07` | passed | failed |", output)
@@ -279,7 +292,8 @@ class TestCompare(Harness):
         self.assertEqual([diff["testcase"] for diff in data["step_diffs"]], ["Tests.Suite.Test 07"])
 
     def test_writes_the_comparison_folder(self):
-        self.configure(**{"RESULTS_DIR": str(self.results), "OUTPUT_DIR": str(self.output)})
+        """The folder holds the report, the diff, and the two snapshots."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
         self.compare(f"--run={RUN_3}")
         folder = self.compare_folder(RUN_2, RUN_3)
         for name in (
@@ -296,7 +310,8 @@ class TestCompare(Harness):
         self.assertIn("COMPARABLE", report)
 
     def test_rejects_unrelated_testcase_sets(self):
-        self.configure(**{"RESULTS_DIR": str(self.results), "OUTPUT_DIR": str(self.output)})
+        """Below the threshold the verdict is UNRELATED, with exit code 2."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
         code, output, _ = self.compare(f"--run={RUN_2}")  # the oldest run holds renamed testcases
         self.assertEqual(code, 2, output)
         self.assertIn("UNRELATED", output)
@@ -306,7 +321,8 @@ class TestCompare(Harness):
         self.assertTrue((self.compare_folder(RUN_1, RUN_2) / "report.md").is_file())
 
     def test_takes_the_threshold_from_the_options_and_the_config(self):
-        self.configure(**{"RESULTS_DIR": str(self.results), "OUTPUT_DIR": str(self.output)})
+        """The option wins over the config, and an empty config key restores 0.7."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
         code, _, _ = self.compare(f"--run={RUN_2}", "--threshold=0.1")
         self.assertEqual(code, 0)  # the option of 0.1 lets the unrelated pair through
         self.run_script(CONFIG_SCRIPT, "--set", "THRESHOLD=0.2")
@@ -317,31 +333,38 @@ class TestCompare(Harness):
         self.assertEqual(code, 2)  # the default of 0.7 rejects the same pair
 
     def test_fails_without_an_output_folder(self):
-        self.configure(**{"RESULTS_DIR": str(self.results)})
+        """Without OUTPUT_DIR the script asks for the folder by failing."""
+        self.configure(RESULTS_DIR=str(self.results))
         self.assert_error(*self.compare(f"--run={RUN_2}"), "output_dir_missing")
 
     def test_fails_without_a_results_dir(self):
+        """Without RESULTS_DIR the script says where the folder goes."""
         self.run_script(CONFIG_SCRIPT)
         self.assert_error(*self.compare(f"--run={RUN_2}", f"--output={self.output}"), "results_dir_missing")
 
     def test_fails_on_an_unknown_run(self):
-        self.configure(**{"RESULTS_DIR": str(self.results), "OUTPUT_DIR": str(self.output)})
+        """A run spec that matches nothing is an error."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
         self.assert_error(*self.compare("--run=nothing"), "run_not_found")
 
     def test_fails_on_an_ambiguous_run(self):
-        self.configure(**{"RESULTS_DIR": str(self.results), "OUTPUT_DIR": str(self.output)})
+        """A run spec that matches several runs is an error."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
         self.assert_error(*self.compare("--run=01-00-00"), "ambiguous_run")
 
     def test_fails_on_the_oldest_run_without_a_previous_one(self):
-        self.configure(**{"RESULTS_DIR": str(self.results), "OUTPUT_DIR": str(self.output)})
+        """The oldest run has no previous run to compare with."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
         self.assert_error(*self.compare(f"--run={RUN_1}"), "no_previous_run")
 
     def test_fails_when_both_options_name_one_run(self):
-        self.configure(**{"RESULTS_DIR": str(self.results), "OUTPUT_DIR": str(self.output)})
+        """The two runs of a comparison must differ."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
         self.assert_error(*self.compare(f"--run={RUN_2}", f"--vs={RUN_2}"), "same_run")
 
     def test_fails_when_vs_comes_without_run(self):
-        self.configure(**{"RESULTS_DIR": str(self.results), "OUTPUT_DIR": str(self.output)})
+        """--vs without --run is a wrong command line."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
         self.assert_error(*self.compare(f"--vs={RUN_2}"), "bad_argument")
 
 

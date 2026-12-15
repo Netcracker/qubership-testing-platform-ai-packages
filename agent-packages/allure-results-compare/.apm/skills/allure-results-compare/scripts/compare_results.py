@@ -124,24 +124,41 @@ def build_comparison(snapshot_a, snapshot_b, threshold):
         )
         return comparison, render(comparison, snapshot_a, snapshot_b)
 
-    added = sorted(names_b - names_a)
-    removed = sorted(names_a - names_b)
-    common_names = names_a & names_b
+    comparison["verdict"] = "COMPARABLE"
+    comparison["added"] = sorted(names_b - names_a)
+    comparison["removed"] = sorted(names_a - names_b)
+    comparison["status_changes"] = collect_status_changes(snapshot_a, snapshot_b)
+    comparison["aggregate_a"] = snapshot_a["aggregate"]
+    comparison["aggregate_b"] = snapshot_b["aggregate"]
+    comparison["aggregate_delta"] = count_deltas(snapshot_a["aggregate"], snapshot_b["aggregate"])
+    comparison["step_diffs"] = collect_step_differences(snapshot_a, snapshot_b)
+    return comparison, render(comparison, snapshot_a, snapshot_b)
+
+
+def collect_status_changes(snapshot_a, snapshot_b):
+    """Return the common testcases whose status differs, sorted by name."""
     changes = []
+    common_names = set(snapshot_a["testcases"]) & set(snapshot_b["testcases"])
     for name in sorted(common_names):
         status_a = snapshot_a["testcases"][name]["status"]
         status_b = snapshot_b["testcases"][name]["status"]
         if status_a != status_b:
             changes.append({"testcase": name, "status_a": status_a, "status_b": status_b})
+    return changes
 
-    aggregate_a, aggregate_b = snapshot_a["aggregate"], snapshot_b["aggregate"]
-    delta = {
-        key: (aggregate_b.get(key) or 0) - (aggregate_a.get(key) or 0)
-        for key in ("total", "passed", "failed", "broken", "skipped")
-    }
+
+def count_deltas(aggregate_a, aggregate_b):
+    """Return the differences of the two aggregates, per count and for the pass rate."""
+    counts = ("total", "passed", "failed", "broken", "skipped")
+    delta = {key: (aggregate_b.get(key) or 0) - (aggregate_a.get(key) or 0) for key in counts}
     delta["pass_rate_delta"] = round((aggregate_b.get("pass_rate") or 0) - (aggregate_a.get("pass_rate") or 0), 2)
+    return delta
 
+
+def collect_step_differences(snapshot_a, snapshot_b):
+    """Return the normalized step differences of the common testcases, most different first."""
     step_diffs = []
+    common_names = set(snapshot_a["testcases"]) & set(snapshot_b["testcases"])
     for name in sorted(common_names):
         sequence_a = flatten_steps(snapshot_a["testcases"][name])
         sequence_b = flatten_steps(snapshot_b["testcases"][name])
@@ -158,20 +175,7 @@ def build_comparison(snapshot_a, snapshot_b, threshold):
             }
         )
     step_diffs.sort(key=lambda diff: diff["similarity"])
-
-    comparison.update(
-        {
-            "verdict": "COMPARABLE",
-            "aggregate_a": aggregate_a,
-            "aggregate_b": aggregate_b,
-            "aggregate_delta": delta,
-            "added": added,
-            "removed": removed,
-            "status_changes": changes,
-            "step_diffs": step_diffs,
-        }
-    )
-    return comparison, render(comparison, snapshot_a, snapshot_b)
+    return step_diffs
 
 
 def percent(value):
@@ -181,13 +185,16 @@ def percent(value):
 
 def render(comparison, snapshot_a, snapshot_b):
     """Return the lines of the Markdown report of a comparison."""
+    similarity_line = (
+        f"- Similarity of the testcase sets (Jaccard): {comparison['set_similarity']:.3f} "
+        f"(threshold {comparison['threshold']:.3f})"
+    )
     lines = [
         "# Comparison of two runs",
         "",
         f"- Run A (earlier): **{comparison['run_a']}**",
         f"- Run B (later): **{comparison['run_b']}**",
-        f"- Similarity of the testcase sets (Jaccard): {comparison['set_similarity']:.3f} "
-        f"(threshold {comparison['threshold']:.3f})",
+        similarity_line,
         "",
         "## Verdict",
         "",
@@ -195,38 +202,47 @@ def render(comparison, snapshot_a, snapshot_b):
     if comparison["unrelated"]:
         lines.append(comparison["verdict"])
         return lines
+    lines.append(render_verdict(comparison, snapshot_a, snapshot_b))
+    lines += render_counts(comparison)
+    lines += render_testcase_set(comparison)
+    lines += render_status_changes(comparison, snapshot_a, snapshot_b)
+    lines += render_step_differences(comparison, snapshot_a, snapshot_b)
+    return lines
 
-    aggregate_a, aggregate_b, delta = (
-        comparison["aggregate_a"],
-        comparison["aggregate_b"],
-        comparison["aggregate_delta"],
+
+def render_verdict(comparison, snapshot_a, snapshot_b):
+    """Return the verdict sentence of a comparable pair."""
+    common_names = set(snapshot_a["testcases"]) & set(snapshot_b["testcases"])
+    return (
+        f"COMPARABLE. {len(common_names)} testcases in common; {len(comparison['added'])} added, "
+        f"{len(comparison['removed'])} removed, {len(comparison['status_changes'])} changed status."
     )
-    lines.append(
-        f"COMPARABLE. {len(set(snapshot_a['testcases']) & set(snapshot_b['testcases']))} testcases in common; "
-        f"{len(comparison['added'])} added, {len(comparison['removed'])} removed, "
-        f"{len(comparison['status_changes'])} changed status."
-    )
-    lines += [
-        "",
-        "## Counts",
-        "",
-        "| Count | A | B | Delta |",
-        "| --- | ---: | ---: | ---: |",
-    ]
-    for key, label in (
+
+
+def render_counts(comparison):
+    """Return the lines of the table of the counts."""
+    aggregate_a = comparison["aggregate_a"]
+    aggregate_b = comparison["aggregate_b"]
+    delta = comparison["aggregate_delta"]
+    labels = (
         ("total", "Total"),
         ("passed", "Passed"),
         ("failed", "Failed"),
         ("broken", "Broken"),
         ("skipped", "Skipped"),
-    ):
-        lines.append(f"| {label} | {aggregate_a.get(key) or 0} | {aggregate_b.get(key) or 0} | {delta[key]:+d} |")
-    lines.append(
-        f"| Pass rate | {percent(aggregate_a.get('pass_rate') or 0)} | {percent(aggregate_b.get('pass_rate') or 0)} "
-        f"| {delta['pass_rate_delta']:+.2f} pp |"
     )
+    lines = ["", "## Counts", "", "| Count | A | B | Delta |", "| --- | ---: | ---: | ---: |"]
+    for key, label in labels:
+        lines.append(f"| {label} | {aggregate_a.get(key) or 0} | {aggregate_b.get(key) or 0} | {delta[key]:+d} |")
+    rate_a = percent(aggregate_a.get("pass_rate") or 0)
+    rate_b = percent(aggregate_b.get("pass_rate") or 0)
+    lines.append(f"| Pass rate | {rate_a} | {rate_b} | {delta['pass_rate_delta']:+.2f} pp |")
+    return lines
 
-    lines += ["", "## Testcase set", ""]
+
+def render_testcase_set(comparison):
+    """Return the lines of the testcase set section."""
+    lines = ["", "## Testcase set", ""]
     if comparison["added"]:
         lines += [f"Added in B ({len(comparison['added'])}):", *[f"- `{name}`" for name in comparison["added"]], ""]
     if comparison["removed"]:
@@ -237,71 +253,85 @@ def render(comparison, snapshot_a, snapshot_b):
         ]
     if not comparison["added"] and not comparison["removed"]:
         lines += ["The testcase sets are identical: nothing was added or removed.", ""]
+    return lines
 
-    lines += [f"## Status changes ({len(comparison['status_changes'])})", ""]
-    if comparison["status_changes"]:
-        lines += [
-            "| Testcase | A | B | First failed step (A) | First failed step (B) |",
-            "| --- | --- | --- | --- | --- |",
-        ]
-        for change in comparison["status_changes"]:
-            entry_a = snapshot_a["testcases"][change["testcase"]]
-            entry_b = snapshot_b["testcases"][change["testcase"]]
-            failed_a = " / ".join((first_failed(entry_a) or "-").split(" > ")[:3])
-            failed_b = " / ".join((first_failed(entry_b) or "-").split(" > ")[:3])
-            row = f"| `{change['testcase']}` | {change['status_a']} | {change['status_b']} | {failed_a} | {failed_b} |"
-            lines.append(row)
-        lines += ["", "<details><summary>Failure messages (A, then B)</summary>", ""]
-        for change in comparison["status_changes"]:
-            lines.append(f"**`{change['testcase']}`**")
-            for snapshot, label in ((snapshot_a, "A"), (snapshot_b, "B")):
-                message = snapshot["testcases"][change["testcase"]].get("first_failed_message")
-                text = ("`" + message.replace("`", "'") + "`") if message else "no failed step"
-                lines += ["", f"- {label}: {text}"]
-            lines.append("")
-        lines.append("</details>")
-    else:
+
+def render_status_changes(comparison, snapshot_a, snapshot_b):
+    """Return the lines of the status changes section."""
+    changes = comparison["status_changes"]
+    lines = [f"## Status changes ({len(changes)})", ""]
+    if not changes:
         lines.append("No testcase changed its status.")
+        return lines
+    lines += ["| Testcase | A | B | First failed step (A) | First failed step (B) |", "| --- | --- | --- | --- | --- |"]
+    for change in changes:
+        name = change["testcase"]
+        failed_a = " / ".join((first_failed(snapshot_a["testcases"][name]) or "-").split(" > ")[:3])
+        failed_b = " / ".join((first_failed(snapshot_b["testcases"][name]) or "-").split(" > ")[:3])
+        lines.append(f"| `{name}` | {change['status_a']} | {change['status_b']} | {failed_a} | {failed_b} |")
+    lines += ["", "<details><summary>Failure messages (A, then B)</summary>", ""]
+    for change in changes:
+        lines.append(f"**`{change['testcase']}`**")
+        for snapshot, label in ((snapshot_a, "A"), (snapshot_b, "B")):
+            message = snapshot["testcases"][change["testcase"]].get("first_failed_message")
+            text = ("`" + message.replace("`", "'") + "`") if message else "no failed step"
+            lines += ["", f"- {label}: {text}"]
+        lines.append("")
+    lines.append("</details>")
+    return lines
 
-    lines += ["", f"## Step-level differences ({len(comparison['step_diffs'])} testcases, informational)", ""]
-    if comparison["step_diffs"]:
-        lines += [
-            "The step names are normalized: run-specific values are masked. These differences "
-            "do not change the verdict.",
-            "",
-            "| Testcase | Steps A | Steps B | Similarity | Changed fragments |",
-            "| --- | ---: | ---: | ---: | ---: |",
-        ]
-        for diff in comparison["step_diffs"][:MAX_EXAMPLES]:
-            lines.append(
-                f"| `{diff['testcase']}` | {diff['steps_a']} | {diff['steps_b']} | {diff['similarity']:.3f} "
-                f"| {diff['changed_fragments']} |"
-            )
-        if len(comparison["step_diffs"]) > MAX_EXAMPLES:
-            lines += ["", f"... and {len(comparison['step_diffs']) - MAX_EXAMPLES} more."]
-        lines += ["", "The steps of the testcase with the lowest similarity:", ""]
-        worst = comparison["step_diffs"][0]["testcase"]
-        shown = 0
-        for line in unified_diff(
-            flatten_steps(snapshot_a["testcases"][worst]),
-            flatten_steps(snapshot_b["testcases"][worst]),
-            lineterm="",
-            n=0,
-            fromfile="A",
-            tofile="B",
-        ):
-            if line.startswith(("+++", "---")):
-                continue
-            lines.append(f"    {line}")
-            if line.startswith(("-", "+")) and line[1:]:
-                shown += 1
-            if shown >= MAX_STEP_DIFF_LINES:
-                lines.append("    ...")
-                break
-    else:
+
+def render_step_differences(comparison, snapshot_a, snapshot_b):
+    """Return the lines of the informational step differences section."""
+    step_diffs = comparison["step_diffs"]
+    heading = f"## Step-level differences ({len(step_diffs)} testcases, informational)"
+    lines = ["", heading, ""]
+    if not step_diffs:
         lines.append("The common testcases run the same steps.")
+        return lines
+    note = "The step names are normalized: run-specific values are masked. These differences do not change the verdict."
+    lines += [
+        note,
+        "",
+        "| Testcase | Steps A | Steps B | Similarity | Changed fragments |",
+        "| --- | ---: | ---: | ---: | ---: |",
+    ]
+    for diff in step_diffs[:MAX_EXAMPLES]:
+        row = (
+            f"| `{diff['testcase']}` | {diff['steps_a']} | {diff['steps_b']} | {diff['similarity']:.3f} "
+            f"| {diff['changed_fragments']} |"
+        )
+        lines.append(row)
+    if len(step_diffs) > MAX_EXAMPLES:
+        lines += ["", f"... and {len(step_diffs) - MAX_EXAMPLES} more."]
+    lines += ["", "The steps of the testcase with the lowest similarity:", ""]
+    lines += render_step_diff_excerpt(comparison, snapshot_a, snapshot_b)
     lines.append("")
     return lines
+
+
+def render_step_diff_excerpt(comparison, snapshot_a, snapshot_b):
+    """Return the indented diff of the testcase whose steps differ the most."""
+    worst = comparison["step_diffs"][0]["testcase"]
+    shown = 0
+    excerpt = []
+    for line in unified_diff(
+        flatten_steps(snapshot_a["testcases"][worst]),
+        flatten_steps(snapshot_b["testcases"][worst]),
+        lineterm="",
+        n=0,
+        fromfile="A",
+        tofile="B",
+    ):
+        if line.startswith(("+++", "---")):
+            continue
+        excerpt.append(f"    {line}")
+        if line.startswith(("-", "+")) and line[1:]:
+            shown += 1
+        if shown >= MAX_STEP_DIFF_LINES:
+            excerpt.append("    ...")
+            break
+    return excerpt
 
 
 def write_folder(output, comparison, snapshot_a, snapshot_b, lines):

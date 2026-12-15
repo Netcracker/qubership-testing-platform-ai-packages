@@ -29,7 +29,7 @@ Quote each value for the shell.
 | "the runs of December", a date     | `--date TEXT` |
 | a results folder in the request    | `--dir PATH`  |
 
-A filter is a text that the run id contains, such as `--date 2026-12`. Pass it as the user
+A filter is a text that the run ID contains, such as `--date 2026-12`. Pass it as the user
 wrote it.
 
 ## Result

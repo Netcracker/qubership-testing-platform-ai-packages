@@ -53,7 +53,7 @@ counts of the list faster; without it the script counts the result files.
 /allure-list-results date=2026-12
 ```
 
-The table holds one row per run: the id, the testcase counts, and the pass rate. The runs
+The table holds one row per run: the ID, the testcase counts, and the pass rate. The runs
 come sorted from the oldest to the newest. The two newest ones are the pair that a
 comparison takes by default.
 
@@ -123,8 +123,8 @@ reports the `message` and the remedy.
 | `results_dir_missing`    | `RESULTS_DIR` is empty, or the folder does not exist.                            | Set it with `/allure-config`, or give `dir=`.                                  |
 | `output_dir_missing`     | `OUTPUT_DIR` is empty and no `output=` was given.                                | Name the folder to the agent; it sets it with `/allure-config`.                |
 | `output_dir_unwritable`  | The output folder cannot be created or written.                                  | Check the permissions, or set another folder.                                  |
-| `run_not_found`          | No run matches the id or the part of an id.                                      | List the runs with `/allure-list-results`, and give the full id.               |
-| `ambiguous_run`          | The text matches several runs.                                                   | Give the full id, `YYYY-MM-DD/HH-MM-SS`.                                       |
+| `run_not_found`          | No run matches the ID or the part of an ID.                                      | List the runs with `/allure-list-results`, and give the full ID.               |
+| `ambiguous_run`          | The text matches several runs.                                                   | Give the full ID, `YYYY-MM-DD/HH-MM-SS`.                                       |
 | `no_previous_run`        | `run=` names the oldest run, and there is none before it.                        | Give `vs=` with another run.                                                   |
 | `run_results_missing`    | The run holds no `*-result.json` files.                                          | Check that the run finished and the results are in `allure-results`.           |
 | `same_run`               | `run=` and `vs=` name the same run.                                              | Give two different runs.                                                       |
