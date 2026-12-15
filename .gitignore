@@ -1,6 +1,12 @@
 # APM dependencies
 apm_modules/
 
+# Python bytecode
+__pycache__/
+
 # Local assistant secrets and generated run state
 .atp-assistant/gitlab-token
 .atp-assistant/last-run.md
+
+# Local setup of allure-results-compare: the folder holds the config only
+.allure-results-compare/

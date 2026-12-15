@@ -1,0 +1,355 @@
+"""Compare the Allure results of two runs and report the differences.
+
+  compare_results.py                             compare the two newest runs
+  compare_results.py --run ID                    compare a run with the one before it
+  compare_results.py --run ID --vs ID            compare two named runs
+
+The runs come from the results tree, RESULTS_DIR of the config or --dir. A run id is
+`YYYY-MM-DD/HH-MM-SS`; a part of the id finds the run when it is unique. When only
+--run is given, the other run is the one right before it. Of two given runs, the
+earlier one becomes run A and the later one run B.
+
+The snapshots and the reports go into `<OUTPUT_DIR>/Compare_<A>-vs-<B>/`, where each
+run id is written without the slash: `Compare_2026-12-14-01-30-28-vs-2026-12-15-01-27-18`.
+The folder holds `snapshot_<A>.json`, `snapshot_<B>.json`, `diff.json`, and `report.md`.
+OUTPUT_DIR comes from the config or --output; when neither is set, the script asks for
+the folder by failing, and the agent asks the user for it and sets it with /allure-config.
+
+The comparison first measures the similarity of the two testcase sets with the Jaccard
+index. Below THRESHOLD of the config, --threshold, or 0.7, the runs are unrelated: the
+report says so, the folder is written, and the exit code is 2. Otherwise the report
+lists the added and the removed testcases, the testcases that changed their status with
+their first failed step and its message, the deltas of the counts, and the step-level
+differences of the common testcases, which are informational only.
+
+The output is Markdown, and the agent shows it as written. Exit codes: 0 for a
+comparison, 2 for unrelated runs, 1 for an error, described by one JSON object on
+stderr, and 2 for a wrong command line. Python 3.9+, standard library only.
+"""
+
+import argparse
+import importlib
+import json
+import sys
+from difflib import SequenceMatcher, unified_diff
+from pathlib import Path
+
+sys.dont_write_bytecode = True  # keep __pycache__ out of the skill folder
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "allure-common" / "scripts"))
+common = importlib.import_module("allure_common")
+run_snapshot = importlib.import_module("run_snapshot")
+
+MAX_EXAMPLES = 10
+MAX_STEP_DIFF_LINES = 12
+SCHEMA = "run-comparison/v1"
+
+
+def parse_arguments(argv=None):
+    """Return the parsed command line; exit with 2 on a wrong one."""
+    parser = argparse.ArgumentParser(description="Compare the results of two runs of Allure.")
+    parser.add_argument("--run", default="", help="a run id, YYYY-MM-DD/HH-MM-SS, or a unique part of one")
+    parser.add_argument("--vs", default="", help="the other run; default: the run before --run")
+    parser.add_argument("--dir", default="", help="the results tree; default: RESULTS_DIR of the config")
+    parser.add_argument("--output", default="", help="the output folder; default: OUTPUT_DIR of the config")
+    parser.add_argument("--threshold", type=float, default=None, help="the Jaccard threshold; default: THRESHOLD")
+    return parser.parse_args(argv)
+
+
+def pick_runs(runs, args):
+    """Return (the id of run A, the id of run B), A the earlier one, or fail."""
+    if not runs:
+        common.fail("run_not_found", f"The results tree holds no runs: {args.dir or 'the results folder'}.")
+    if args.vs and not args.run:
+        common.fail("bad_argument", "--vs needs --run.")
+    if args.run and args.vs:
+        first = common.resolve_run(runs, args.run)
+        second = common.resolve_run(runs, args.vs)
+        if first == second:
+            common.fail("same_run", f"Both runs are {first}. Give two different runs.")
+        return tuple(sorted([first, second]))
+    if args.run:
+        current = common.resolve_run(runs, args.run)
+        index = runs.index(current)
+        if index == 0:
+            common.fail("no_previous_run", f"{current} is the oldest run; there is none before it.")
+        return runs[index - 1], current
+    return runs[-2], runs[-1]
+
+
+def flatten_steps(entry):
+    """Return the normalized names of all steps of a testcase, in their order."""
+    names = []
+
+    def walk(children):
+        for step in children:
+            names.append(step.get("n") or "<unnamed>")
+            walk(step.get("c") or [])
+
+    walk(entry.get("steps") or [])
+    return names
+
+
+def jaccard(set_a, set_b):
+    """Return the similarity of two testcase sets: the shared part of their union."""
+    if not set_a and not set_b:
+        return 1.0
+    union = set_a | set_b
+    return len(set_a & set_b) / len(union) if union else 1.0
+
+
+def first_failed(entry):
+    """Return the path of the first failed step as one line, or None."""
+    path = entry.get("first_failed_step")
+    return " > ".join(path) if path else None
+
+
+def build_comparison(snapshot_a, snapshot_b, threshold):
+    """Return the comparison of two snapshots, and the lines of the report."""
+    names_a = set(snapshot_a["testcases"])
+    names_b = set(snapshot_b["testcases"])
+    similarity = round(jaccard(names_a, names_b), 4)
+    comparison = {
+        "schema": SCHEMA,
+        "run_a": snapshot_a["run_id"],
+        "run_b": snapshot_b["run_id"],
+        "threshold": threshold,
+        "set_similarity": similarity,
+        "unrelated": similarity < threshold,
+    }
+
+    if comparison["unrelated"]:
+        comparison["verdict"] = (
+            f"UNRELATED: the similarity {similarity:.3f} is below the threshold {threshold:.3f}. "
+            "The testcase sets differ too much, and the comparison is not meaningful."
+        )
+        return comparison, render(comparison, snapshot_a, snapshot_b)
+
+    added = sorted(names_b - names_a)
+    removed = sorted(names_a - names_b)
+    common_names = names_a & names_b
+    changes = []
+    for name in sorted(common_names):
+        status_a = snapshot_a["testcases"][name]["status"]
+        status_b = snapshot_b["testcases"][name]["status"]
+        if status_a != status_b:
+            changes.append({"testcase": name, "status_a": status_a, "status_b": status_b})
+
+    aggregate_a, aggregate_b = snapshot_a["aggregate"], snapshot_b["aggregate"]
+    delta = {
+        key: (aggregate_b.get(key) or 0) - (aggregate_a.get(key) or 0)
+        for key in ("total", "passed", "failed", "broken", "skipped")
+    }
+    delta["pass_rate_delta"] = round((aggregate_b.get("pass_rate") or 0) - (aggregate_a.get("pass_rate") or 0), 2)
+
+    step_diffs = []
+    for name in sorted(common_names):
+        sequence_a = flatten_steps(snapshot_a["testcases"][name])
+        sequence_b = flatten_steps(snapshot_b["testcases"][name])
+        if sequence_a == sequence_b:
+            continue
+        matcher = SequenceMatcher(None, sequence_a, sequence_b, autojunk=False)
+        step_diffs.append(
+            {
+                "testcase": name,
+                "steps_a": len(sequence_a),
+                "steps_b": len(sequence_b),
+                "similarity": round(matcher.ratio(), 4),
+                "changed_fragments": sum(1 for tag, *_ in matcher.get_opcodes() if tag != "equal"),
+            }
+        )
+    step_diffs.sort(key=lambda diff: diff["similarity"])
+
+    comparison.update(
+        {
+            "verdict": "COMPARABLE",
+            "aggregate_a": aggregate_a,
+            "aggregate_b": aggregate_b,
+            "aggregate_delta": delta,
+            "added": added,
+            "removed": removed,
+            "status_changes": changes,
+            "step_diffs": step_diffs,
+        }
+    )
+    return comparison, render(comparison, snapshot_a, snapshot_b)
+
+
+def percent(value):
+    """Return a share as text, for example `100%` or `96.88%`."""
+    return f"{value:g}%"
+
+
+def render(comparison, snapshot_a, snapshot_b):
+    """Return the lines of the Markdown report of a comparison."""
+    lines = [
+        "# Comparison of two runs",
+        "",
+        f"- Run A (earlier): **{comparison['run_a']}**",
+        f"- Run B (later): **{comparison['run_b']}**",
+        f"- Similarity of the testcase sets (Jaccard): {comparison['set_similarity']:.3f} "
+        f"(threshold {comparison['threshold']:.3f})",
+        "",
+        "## Verdict",
+        "",
+    ]
+    if comparison["unrelated"]:
+        lines.append(comparison["verdict"])
+        return lines
+
+    aggregate_a, aggregate_b, delta = (
+        comparison["aggregate_a"],
+        comparison["aggregate_b"],
+        comparison["aggregate_delta"],
+    )
+    lines.append(
+        f"COMPARABLE. {len(set(snapshot_a['testcases']) & set(snapshot_b['testcases']))} testcases in common; "
+        f"{len(comparison['added'])} added, {len(comparison['removed'])} removed, "
+        f"{len(comparison['status_changes'])} changed status."
+    )
+    lines += [
+        "",
+        "## Counts",
+        "",
+        "| Count | A | B | Delta |",
+        "| --- | ---: | ---: | ---: |",
+    ]
+    for key, label in (
+        ("total", "Total"),
+        ("passed", "Passed"),
+        ("failed", "Failed"),
+        ("broken", "Broken"),
+        ("skipped", "Skipped"),
+    ):
+        lines.append(f"| {label} | {aggregate_a.get(key) or 0} | {aggregate_b.get(key) or 0} | {delta[key]:+d} |")
+    lines.append(
+        f"| Pass rate | {percent(aggregate_a.get('pass_rate') or 0)} | {percent(aggregate_b.get('pass_rate') or 0)} "
+        f"| {delta['pass_rate_delta']:+.2f} pp |"
+    )
+
+    lines += ["", "## Testcase set", ""]
+    if comparison["added"]:
+        lines += [f"Added in B ({len(comparison['added'])}):", *[f"- `{name}`" for name in comparison["added"]], ""]
+    if comparison["removed"]:
+        lines += [
+            f"Removed in B ({len(comparison['removed'])}):",
+            *[f"- `{name}`" for name in comparison["removed"]],
+            "",
+        ]
+    if not comparison["added"] and not comparison["removed"]:
+        lines += ["The testcase sets are identical: nothing was added or removed.", ""]
+
+    lines += [f"## Status changes ({len(comparison['status_changes'])})", ""]
+    if comparison["status_changes"]:
+        lines += [
+            "| Testcase | A | B | First failed step (A) | First failed step (B) |",
+            "| --- | --- | --- | --- | --- |",
+        ]
+        for change in comparison["status_changes"]:
+            entry_a = snapshot_a["testcases"][change["testcase"]]
+            entry_b = snapshot_b["testcases"][change["testcase"]]
+            failed_a = first_failed(entry_a) or "-"
+            failed_b = first_failed(entry_b) or "-"
+            lines.append(
+                f"| `{change['testcase']}` | {change['status_a']} | {change['status_b']} | {' / '.join(failed_a.split(' > ')[:3])} "
+                f"| {' / '.join(failed_b.split(' > ')[:3])} |"
+            )
+        lines += ["", "<details><summary>Failure messages (A, then B)</summary>", ""]
+        for change in comparison["status_changes"]:
+            lines.append(f"**`{change['testcase']}`**")
+            for snapshot, label in ((snapshot_a, "A"), (snapshot_b, "B")):
+                message = snapshot["testcases"][change["testcase"]].get("first_failed_message")
+                text = ("`" + message.replace("`", "'") + "`") if message else "no failed step"
+                lines += ["", f"- {label}: {text}"]
+            lines.append("")
+        lines.append("</details>")
+    else:
+        lines.append("No testcase changed its status.")
+
+    lines += ["", f"## Step-level differences ({len(comparison['step_diffs'])} testcases, informational)", ""]
+    if comparison["step_diffs"]:
+        lines += [
+            "The step names are normalized: run-specific values are masked. These differences do not change the verdict.",
+            "",
+            "| Testcase | Steps A | Steps B | Similarity | Changed fragments |",
+            "| --- | ---: | ---: | ---: | ---: |",
+        ]
+        for diff in comparison["step_diffs"][:MAX_EXAMPLES]:
+            lines.append(
+                f"| `{diff['testcase']}` | {diff['steps_a']} | {diff['steps_b']} | {diff['similarity']:.3f} "
+                f"| {diff['changed_fragments']} |"
+            )
+        if len(comparison["step_diffs"]) > MAX_EXAMPLES:
+            lines += ["", f"... and {len(comparison['step_diffs']) - MAX_EXAMPLES} more."]
+        lines += ["", "The steps of the testcase with the lowest similarity:", ""]
+        worst = comparison["step_diffs"][0]["testcase"]
+        shown = 0
+        for line in unified_diff(
+            flatten_steps(snapshot_a["testcases"][worst]),
+            flatten_steps(snapshot_b["testcases"][worst]),
+            lineterm="",
+            n=0,
+            fromfile="A",
+            tofile="B",
+        ):
+            if line.startswith(("+++", "---")):
+                continue
+            lines.append(f"    {line}")
+            if line.startswith(("-", "+")) and line[1:]:
+                shown += 1
+            if shown >= MAX_STEP_DIFF_LINES:
+                lines.append("    ...")
+                break
+    else:
+        lines.append("The common testcases run the same steps.")
+    lines.append("")
+    return lines
+
+
+def write_folder(output, comparison, snapshot_a, snapshot_b, lines):
+    """Write the folder Compare_<A>-vs-<B> and return its path."""
+    name = f"Compare_{common.run_slug(comparison['run_a'])}-vs-{common.run_slug(comparison['run_b'])}"
+    folder = output / name
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / f"snapshot_{common.run_slug(comparison['run_a'])}.json").write_text(
+            json.dumps(snapshot_a, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        (folder / f"snapshot_{common.run_slug(comparison['run_b'])}.json").write_text(
+            json.dumps(snapshot_b, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        (folder / "diff.json").write_text(json.dumps(comparison, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        (folder / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    except OSError as exc:
+        common.fail("output_dir_unwritable", f"Cannot write the comparison folder {folder}: {exc}")
+    return folder
+
+
+def main():
+    """Build the snapshots, compare them, write the folder, and print the report."""
+    args = parse_arguments()
+    common.use_utf8_output()
+    config, _ = common.load_config()
+    base = common.results_dir(config, args.dir)
+    runs = common.discover_runs(base)
+    run_a, run_b = pick_runs(runs, args)
+
+    threshold = args.threshold
+    if threshold is None:
+        configured = config.get(common.THRESHOLD)
+        threshold = (
+            configured if isinstance(configured, (int, float)) and 0 < configured < 1 else common.DEFAULT_THRESHOLD
+        )
+
+    output = common.output_dir(config, args.output)
+    snapshot_a = run_snapshot.build_snapshot(base, run_a)
+    snapshot_b = run_snapshot.build_snapshot(base, run_b)
+    comparison, lines = build_comparison(snapshot_a, snapshot_b, threshold)
+    folder = write_folder(output, comparison, snapshot_a, snapshot_b, lines)
+    print("\n".join(lines))
+    print()
+    print(f"Folder: `{folder}`")
+    return 2 if comparison["unrelated"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

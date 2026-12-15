@@ -1,0 +1,4 @@
+name: allure-results-compare
+version: 0.1.0
+description: Skills that list the runs of a tree of Allure results, compare the results of two runs or of the two newest ones, and report the differences of the testcase sets, the statuses, the counts, and the steps, with the reading of the failures by the agent, also to show and change their own config.
+author: Qubership
