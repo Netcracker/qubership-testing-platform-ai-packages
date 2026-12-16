@@ -215,14 +215,10 @@ line: a narrow viewer wraps that long line, and the full URL is also in `discove
 `.atp-assistant/last-run.md`.
 
 The downstream pipeline comes from the bridge job of the pipeline. When the pipeline creates its child through the
-GitLab API, no bridge job exists, and the search looks for the child itself, at most once every 30 seconds: first in
-the logs of the jobs of the pipeline, which can name the child by its URL, and then among the newest pipelines of the
-project, of which the first that has a job in `DOWNSTREAM_STAGE` is taken.
-
-When the variables of the pipeline hold `ATP_APPLICATION_VERSION`, the run itself is looked for in the orchestrator
-before any GitLab step: the run list of the orchestrator holds the image and the start time of every run, and the
-newest run that started after the pipeline and whose image holds the version of the variable is adopted. Two runs of
-one version that start around the same time cannot be told apart, and the newest running one is taken.
+GitLab API, no bridge job exists, and the search looks for the child itself, at most once every 30 seconds: by its
+ref, which the pipeline template names `downstream/<pipeline ID>`, and, failing that, by its URL in the logs of the
+jobs of the pipeline. Both sources are exact: the ref names the parent pipeline, and the URL is printed by a job of
+the parent pipeline itself.
 
 The result keeps how far the search got in `discovery.reached`: `start` before anything is found, then
 `downstream_pipeline`, `job`, `run_id`, and `runner_log` when the runner log was read. The agent keeps three cases

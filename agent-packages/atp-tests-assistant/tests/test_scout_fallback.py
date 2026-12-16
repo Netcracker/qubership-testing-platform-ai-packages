@@ -1,17 +1,15 @@
-"""Offline tests of the Scout fallbacks: the child pipeline without a bridge job, and the
-orchestrator-direct search for the run. selftest.py runs these tests.
+"""Offline tests of the Scout fallbacks: the child pipeline without a bridge job, found by
+its ref and by the URL in the logs of the parent jobs. selftest.py runs these tests.
 
 They port the scenarios that a QA engineer ran against the patched scripts: the canonical
-chain through the bridge job, the URL of the child in the log of a parent job, the newest
-pipeline with the stage of the search, a search that finds nothing, the adoption of the run
-through the run list of the orchestrator, its failure that falls back to the chain, the
-search without a version hint, and the choice among several candidates.
+chain through the bridge job, the child found by the ref downstream/<pipeline ID>, the child
+found by its URL in a job log, a search that finds nothing, the choice of the newest child
+when the ref holds several, and the timeout that stops only the search without a run.
 """
 
 import sys
 import time
 import unittest
-from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # keep __pycache__ out of the package
@@ -19,14 +17,14 @@ SCRIPTS = Path(__file__).resolve().parents[1] / ".apm" / "skills" / "atp-tests-r
 MODULE = {}
 
 CHILD = {"id": 1000, "project_id": 123}
-PARENT = {"id": 999, "project_id": 123, "created_at": "2026-01-15T08:00:00Z"}
+REF = "downstream/999"
+REF_QUERY = f"/pipelines?ref={REF}&per_page=100"
 RUN_ID = "run-2026-01-15T08-09-17-866Z"
 RUNNER_LOG = (
     "=== scenario started 2026-01-15T08:09:17.866Z ===\n"
     "######## step: extract Customer ID ########\n"
     "customerId: 1234567890123456789\n"
 )
-HINT = "test-runner:9.9.9-20260101.000000-0-RELEASE"
 CUSTOMER = "1234567890123456789"
 
 
@@ -62,76 +60,40 @@ class FakeGitLab:  # pylint: disable=too-few-public-methods
         raise scout_module().SourceError(f"unexpected path: {path}")
 
 
-def base_routes(child_url_in_log, with_stage_heuristic):
-    """Return the routes of a pipeline without a bridge job, with the URL and the heuristic optional."""
+def child_routes(child_id):
+    """Return the routes of one child pipeline: its object, its jobs, and the job log."""
+    return {
+        f"/pipelines/{child_id}/jobs?per_page=100": [{"id": 222, "name": "tests", "stage": "1. Run tests"}],
+        f"/pipelines/{child_id}": {"id": child_id, "project_id": 123},
+        "/jobs/222/trace": f"2026-01-15 Run submitted: id={RUN_ID}\nwaiting for runner\n",
+    }
+
+
+def base_routes(child_url_in_log, ref_children):
+    """Return the routes of a pipeline without a bridge job.
+
+    ref_children is the list that the ref query answers; child_url_in_log decides
+    whether the log of the parent job prints the URL of the child.
+    """
     routes = {
         "/pipelines/999/bridges?per_page=100": [],
-        "/pipelines/999": PARENT,
         "/pipelines/999/jobs?per_page=100": [{"id": 111, "name": "run", "stage": "Build Pipeline"}],
         "/jobs/111/trace": (
             f"Starting run\nChild pipeline: https://git.example.com/p/-/pipelines/{CHILD['id']}\n"
             if child_url_in_log
             else "Starting run\n(no urls printed)\n"
         ),
-        "/jobs/222/trace": f"2026-01-15 Run submitted: id={RUN_ID}\nwaiting for runner\n",
-        "/pipelines/1000/jobs?per_page=100": [{"id": 222, "name": "tests", "stage": "1. Run tests"}],
-        "/pipelines/1000": CHILD,
+        REF_QUERY: ref_children,
     }
-    if with_stage_heuristic:
-        routes["/pipelines?per_page=50"] = [
-            PARENT,
-            {"id": 900, "project_id": 123, "created_at": "2026-01-15T07:00:00Z"},
-            {"id": 1001, "project_id": 123, "created_at": "2026-01-15T08:00:02Z"},
-            {"id": 1000, "project_id": 123, "created_at": "2026-01-15T08:00:05Z"},
-        ]
-        routes["/pipelines/1001/jobs?per_page=100"] = [{"id": 333, "name": "other", "stage": "build"}]
+    routes.update(child_routes(CHILD["id"]))
     return routes
 
 
 def bridge_routes():
     """Return the routes of a pipeline whose child is named by a bridge job."""
-    routes = base_routes(child_url_in_log=False, with_stage_heuristic=False)
+    routes = base_routes(child_url_in_log=False, ref_children=[])
     routes["/pipelines/999/bridges?per_page=100"] = [{"downstream_pipeline": CHILD}]
     return routes
-
-
-def ago(minutes):
-    """Return the ISO time of minutes ago, as the orchestrator reports a start."""
-    return (datetime.now(timezone.utc) - timedelta(minutes=minutes)).isoformat()
-
-
-def orchestrator_run(run_id, image_version, minutes_ago, phase):
-    """Return one entry of the run list of the orchestrator."""
-    return {
-        "id": run_id,
-        "phase": phase,
-        "image": f"artifactory.example:5000/prod/test-executors_test-runner:{image_version}_20260101-000000",
-        "started_at": ago(minutes_ago),
-        "status_url": f"/atp3/api/v1/runs/{run_id}",
-    }
-
-
-def runs_answer(items):
-    """Return a fetch_runs that answers the run list with items."""
-
-    def answer(_url):
-        return items
-
-    return answer
-
-
-def runs_error(message):
-    """Return a fetch_runs that raises the SourceError of message."""
-
-    def fail(_url):
-        raise scout_module().SourceError(message)
-
-    return fail
-
-
-def runs_forbid(_url):
-    """Fail when the run list is read although no version hint was given."""
-    raise AssertionError("fetch_runs must not be called")
 
 
 class ScoutFallbackCase(unittest.TestCase):
@@ -140,10 +102,9 @@ class ScoutFallbackCase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         """Import the scripts of the skill and build the settings of the tests."""
-        ids = scout_module()
-        cls.ids = ids
-        patterns = ids.business_ids
-        cls.SETTINGS = ids.Settings(
+        cls.ids = scout_module()
+        patterns = cls.ids.business_ids
+        cls.SETTINGS = cls.ids.Settings(
             orchestrator_url="https://orch.example",
             stage="1. Run tests",
             run_id=patterns.compile_pattern("RUN_ID_PATTERN", r"Run submitted: id=(?P<value>\S+)"),
@@ -155,15 +116,14 @@ class ScoutFallbackCase(unittest.TestCase):
 
     def setUp(self):
         """Keep the module functions that the tests replace restorable."""
-        for name in ("fetch_runner_log", "fetch_runs"):
-            setattr(self, name, getattr(self.ids, name))
-            self.addCleanup(setattr, self.ids, name, getattr(self, name))
+        self.saved_runner_log = self.ids.fetch_runner_log
+        self.addCleanup(setattr, self.ids, "fetch_runner_log", self.saved_runner_log)
 
-    def run_scout(self, routes, version_hint=""):
+    def run_scout(self, routes):
         """Advance a Scout up to three rounds and return it with its GitLab and its lines."""
         fake = FakeGitLab(routes)
         lines = []
-        scout = self.ids.Scout(self.SETTINGS, 999, fake, lines.append, version_hint=version_hint)
+        scout = self.ids.Scout(self.SETTINGS, 999, fake, lines.append)
         for _ in range(3):
             scout.advance()
             if scout.state.run_id:
@@ -175,86 +135,47 @@ class ScoutFallbackCase(unittest.TestCase):
         self.ids.fetch_runner_log = serve_runner_log
         scout, fake, _ = self.run_scout(bridge_routes())
         self.assertEqual(scout.state.downstream, CHILD)
-        self.assertNotIn("/pipelines?per_page=50", fake.calls)
+        self.assertNotIn(REF_QUERY, fake.calls)
         self.assertEqual(scout.state.run_id, RUN_ID)
         self.assertEqual(scout.state.found["customerId"], [CUSTOMER])
         self.assertEqual(scout.state.runner_url, self.ids.runner_log_url("https://orch.example", RUN_ID))
 
-    def test_the_url_of_the_child_in_a_job_log_names_the_child(self):
-        """Without a bridge job the child comes from the log of a parent job, and no heuristic runs."""
+    def test_the_ref_of_the_child_names_it(self):
+        """Without a bridge job the child comes from the ref, and no job log is read."""
         self.ids.fetch_runner_log = serve_runner_log
-        scout, fake, _ = self.run_scout(base_routes(child_url_in_log=True, with_stage_heuristic=False))
+        scout, fake, _ = self.run_scout(base_routes(child_url_in_log=False, ref_children=[CHILD]))
         self.assertEqual(scout.state.downstream, CHILD)
-        self.assertNotIn("/pipelines?per_page=50", fake.calls)
+        self.assertIn(REF_QUERY, fake.calls)
+        self.assertNotIn("/jobs/111/trace", fake.calls)
         self.assertEqual(scout.state.run_id, RUN_ID)
         self.assertEqual(scout.state.found["customerId"], [CUSTOMER])
 
-    def test_the_newest_pipeline_with_the_stage_names_the_child(self):
-        """Without a bridge job and without a URL, the stage heuristic finds the child."""
+    def test_the_url_of_the_child_in_a_job_log_names_the_child(self):
+        """When the ref holds no child, the child comes from the log of a parent job."""
         self.ids.fetch_runner_log = serve_runner_log
-        scout, fake, _ = self.run_scout(base_routes(child_url_in_log=False, with_stage_heuristic=True))
+        scout, fake, _ = self.run_scout(base_routes(child_url_in_log=True, ref_children=[]))
         self.assertEqual(scout.state.downstream, CHILD)
-        self.assertIn("/pipelines?per_page=50", fake.calls)
+        self.assertEqual(fake.calls.count(REF_QUERY), 1)
+        self.assertEqual(scout.state.run_id, RUN_ID)
+        self.assertEqual(scout.state.found["customerId"], [CUSTOMER])
+
+    def test_the_newest_pipeline_of_the_ref_is_taken(self):
+        """A retried child creation leaves several pipelines on the ref; the newest is ours."""
+        self.ids.fetch_runner_log = serve_runner_log
+        routes = base_routes(child_url_in_log=False, ref_children=[{"id": 1005, "project_id": 123}, CHILD])
+        routes.update(child_routes(1005))
+        scout, _, _ = self.run_scout(routes)
+        self.assertEqual(scout.state.downstream, {"id": 1005, "project_id": 123})
         self.assertEqual(scout.state.run_id, RUN_ID)
         self.assertEqual(scout.state.found["customerId"], [CUSTOMER])
 
     def test_nothing_found_stays_at_the_start(self):
-        """A pipeline with no bridge, no URL, and no stage match changes nothing."""
-        routes = base_routes(child_url_in_log=False, with_stage_heuristic=False)
-        routes["/jobs/111/trace"] = "no urls here"
-        routes["/pipelines?per_page=50"] = [PARENT]
-        scout, _, _ = self.run_scout(routes)
+        """A pipeline with no bridge, no child on the ref, and no URL changes nothing."""
+        routes = base_routes(child_url_in_log=False, ref_children=[])
+        scout, fake, _ = self.run_scout(routes)
         self.assertEqual(scout.state.reached, "start")
         self.assertEqual(scout.state.found["customerId"], [])
-
-    def test_a_version_hint_adopts_the_run_through_the_orchestrator(self):
-        """With a hint the run is adopted from the run list, and GitLab is not called at all."""
-        self.ids.fetch_runner_log = serve_runner_log
-        self.ids.fetch_runs = runs_answer(
-            [
-                orchestrator_run("old-run", "9.9.9", 20, "Succeeded"),
-                orchestrator_run("other-version", "8.8.8", 2, "Running"),
-                orchestrator_run("our-run", "9.9.9", 2, "Running"),
-            ]
-        )
-        scout, fake, lines = self.run_scout({}, version_hint=HINT)
-        self.assertEqual(scout.state.run_id, "our-run")
-        self.assertEqual(fake.calls, [])
-        self.assertEqual(scout.state.found["customerId"], [CUSTOMER])
-        self.assertTrue(any(line.startswith("RUNNER ") for line in lines), lines)
-        self.assertTrue(any("found via the orchestrator" in line for line in lines), lines)
-
-    def test_a_failed_run_list_falls_back_to_the_chain(self):
-        """A run list that the orchestrator cannot give is said, and the GitLab chain still runs."""
-        self.ids.fetch_runner_log = serve_runner_log
-        self.ids.fetch_runs = runs_error("the orchestrator answered HTTP 503")
-        scout, _, lines = self.run_scout(bridge_routes(), version_hint=HINT)
-        self.assertTrue(any("run list of the orchestrator failed" in line for line in lines), lines)
-        self.assertEqual(scout.state.run_id, RUN_ID)
-        self.assertEqual(scout.state.found["customerId"], [CUSTOMER])
-
-    def test_without_a_hint_the_orchestrator_is_not_asked_for_the_run_list(self):
-        """The direct search is off without a version hint, and the chain finds the run."""
-        self.ids.fetch_runner_log = serve_runner_log
-        self.ids.fetch_runs = runs_forbid
-        scout, _, _ = self.run_scout(bridge_routes(), version_hint="")
-        self.assertEqual(scout.state.run_id, RUN_ID)
-        self.assertEqual(scout.state.found["customerId"], [CUSTOMER])
-
-    def test_among_several_candidates_the_newest_running_one_is_adopted(self):
-        """A running run beats a newer finished one, and the count of the candidates is said."""
-        self.ids.fetch_runner_log = serve_runner_log
-        self.ids.fetch_runs = runs_answer(
-            [
-                orchestrator_run("succeeded-recent", "9.9.9", 2, "Succeeded"),
-                orchestrator_run("running-older", "9.9.9", 3, "Running"),
-                orchestrator_run("running-newest", "9.9.9", 1, "Running"),
-            ]
-        )
-        scout, _, lines = self.run_scout({}, version_hint=HINT)
-        self.assertEqual(scout.state.run_id, "running-newest")
-        self.assertTrue(any("1 of 3 candidates" in line for line in lines), lines)
-        self.assertEqual(scout.state.found["customerId"], [CUSTOMER])
+        self.assertEqual(fake.calls.count(REF_QUERY), 1, fake.calls)
 
     def test_the_timeout_stops_only_the_search_for_the_run(self):
         """A timeout that has passed stops a search without a run, and not a search with one."""

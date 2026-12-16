@@ -78,6 +78,7 @@ class Fake(ThreadingHTTPServer):
             "post": [201],
             "failed": [[]],
             "bridges": [[]],
+            "child": [[]],
             "jobs": [[]],
             "trace": [(404, "")],
             "log": [(404, "")],
@@ -121,6 +122,8 @@ class GitLabHandler(Handler):
         answers = server.answers
         if "/pipelines/42/bridges" in self.path:
             self.reply(200, next_answer(answers["bridges"]))
+        elif "ref=downstream" in self.path:
+            self.reply(200, next_answer(answers["child"]))
         elif "/pipelines/43/jobs" in self.path:
             self.reply(200, next_answer(answers["jobs"]))
         elif "/repository/files/" in self.path:
@@ -469,6 +472,21 @@ class DiscoveryCase(RunScriptCase):
         self.orchestrator.reset(log=[(200, LOG_ONE)])
         error = self.error_of("--yes", "--interval", "0.1", "--timeout", "0.6")
         self.assertEqual((error["error"], error["found"]), ("timeout", {"customerId": [FIRST_ID]}))
+
+    def test_the_child_is_found_by_its_ref_without_a_bridge(self):
+        """Without a bridge job the child comes from the ref that names this pipeline."""
+        self.discovery()
+        self.gitlab.reset(
+            statuses=["running"] * 4 + ["success"],
+            child=[[{"id": 43, "project_id": 7}]],
+            jobs=[STAGE_JOBS],
+            trace=[(200, JOB_LOG)],
+        )
+        self.orchestrator.reset(log=[(200, LOG_ONE)])
+        out, text = self.result("--yes", "--interval", "0.1")
+        self.assertEqual(out["discovery"]["downstream_pipeline_id"], 43)
+        self.assertEqual(out["found"], {"customerId": [FIRST_ID]})
+        self.assertIn("Downstream pipeline 43 found (ref downstream/42, no bridge job)", text)
 
     def test_the_timeout_does_not_stop_the_search_after_the_run_is_found(self):
         """DISCOVERY_TIMEOUT bounds only the search for the run; the log is read until the end."""
