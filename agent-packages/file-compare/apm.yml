@@ -1,0 +1,4 @@
+name: file-compare
+version: 0.1.0
+description: Skills that compare two files of a supported format (JSON, XML, CSV, or text), report the differences with the coordinate of the format (JSONPath, XPath, line and column, or row and column), and write a report, a diff, and an HTML view for the agent to analyze, also to show and change their own config.
+author: Qubership
