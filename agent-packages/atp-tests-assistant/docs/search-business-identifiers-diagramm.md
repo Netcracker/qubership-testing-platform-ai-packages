@@ -27,9 +27,10 @@ sequenceDiagram
         S->>G: GET /api/v4/projects/{project_id}/pipelines/{pipeline_id}
         G-->>S: the status of the pipeline
         Note over S,O: one round of the search every DISCOVERY_INTERVAL (5 s)<br/>until the run ID is known, then DISCOVERY_SLOW_INTERVAL (15 s)
+        Note over S,O: with ATP_APPLICATION_VERSION in the variables, the run list of the<br/>orchestrator is read first: GET /atp3/api/v1/runs, and the newest run<br/>that started after the pipeline, whose image holds the version, is adopted.<br/>"Run {id} found via the orchestrator", then "RUNNER {url}"
         S->>G: GET /api/v4/projects/{project_id}/pipelines/{pipeline_id}/bridges?per_page=100
         G-->>S: the bridge jobs
-        Note over S: reached = downstream_pipeline:<br/>the first bridge that names a downstream pipeline
+        Note over S: reached = downstream_pipeline:<br/>the first bridge that names a downstream pipeline.<br/>Without a bridge job, the child is looked for in the logs of the<br/>parent jobs, then among the newest pipelines of the project<br/>that have a job in DOWNSTREAM_STAGE, once every 30 s
         S->>G: GET /api/v4/projects/{downstream_project}/pipelines/{downstream_id}/jobs?per_page=100
         G-->>S: the jobs of the downstream pipeline
         Note over S: reached = job: the job with the lowest id<br/>in the stage DOWNSTREAM_STAGE
@@ -61,7 +62,8 @@ stateDiagram-v2
     [*] --> off: ORCHESTRATOR_URL is not set in the config
     off --> [*]: discovery.enabled = false.<br/>Nothing is searched, and the result says so.
     [*] --> start: the pipeline is started with --yes
-    start --> downstream_pipeline: GET pipelines/{pipeline_id}/bridges?per_page=100.<br/>A bridge job names the downstream pipeline.
+    start --> downstream_pipeline: GET pipelines/{pipeline_id}/bridges?per_page=100.<br/>A bridge job names the downstream pipeline, or, without one,<br/>the URL in a job log or the newest pipeline with the stage.
+    start --> run_id: With ATP_APPLICATION_VERSION in the variables, the run list of the<br/>orchestrator names the run: the newest run that started after the<br/>pipeline, whose image holds the version. No GitLab step.
     downstream_pipeline --> job: GET pipelines/{downstream_id}/jobs?per_page=100.<br/>The first job of the stage DOWNSTREAM_STAGE.
     job --> run_id: GET jobs/{job_id}/trace.<br/>RUN_ID_PATTERN matches the log of the job.
     run_id --> runner_log: GET ORCHESTRATOR_URL/atp3/api/v1/runs/{run_id}/logs?tail_lines=5000.<br/>The runner log is read.
