@@ -215,8 +215,9 @@ def slug_name(name):
 
 
 def comparison_folder(base, name_a, name_b):
-    """Return a fresh folder of the comparison, named after the two files and the time."""
-    stamp = datetime.now().strftime("%Y-%m-%d-%H-%M-%S")
+    """Return a fresh folder of the comparison, named after the two files and the local
+    time."""
+    stamp = datetime.now().astimezone().strftime("%Y-%m-%d-%H-%M-%S")
     name = f"Compare_{stamp}_{slug_name(name_a)}_vs_{slug_name(name_b)}"
     counter, candidate = 2, base / name
     while candidate.exists():

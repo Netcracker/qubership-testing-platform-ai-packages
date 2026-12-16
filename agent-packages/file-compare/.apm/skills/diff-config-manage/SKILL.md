@@ -30,7 +30,7 @@ remedy it names. Exit status 2 also means a wrong command line.
 | "show the config"                      | none                          |
 | a folder for the reports               | `--set OUTPUT_DIR=PATH`       |
 | "arrays compare without order"         | `--set ARRAY_MODE=unordered`  |
-| "compare arrays by id"                 | `--set ARRAY_KEY=id`          |
+| "compare arrays by ID"                 | `--set ARRAY_KEY=id`          |
 | a rule for one array                   | `--set ARRAYS=[...]`          |
 | XML elements keyed by an attribute     | `--set XML_UNIQUEATTRS=[...]` |
 | a key column of the CSV                | `--set CSV_KEY=COL`           |
