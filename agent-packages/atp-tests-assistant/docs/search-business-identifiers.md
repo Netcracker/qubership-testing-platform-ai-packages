@@ -26,9 +26,7 @@ Every setting of the search is a top-level key of `.atp-assistant/config.json`:
 A pattern is matched line by line and takes the identifier from the group named `value`, or from the first group when
 no group has that name. The search is on when `ORCHESTRATOR_URL` is set, and it then needs `DOWNSTREAM_STAGE`,
 `RUN_ID_PATTERN`, and `BUSINESS_ID_PATTERNS` too. A missing key fails with `config_incomplete` before the pipeline
-starts, and a pattern that does not compile, or has no group, fails with `invalid_pattern` at the same point. The
-version hint of the direct search is the variable `ATP_APPLICATION_VERSION` of the pipeline itself, not a key of the
-config: when the pipeline is started with it, the run is looked for in the orchestrator first, as the chain below says.
+starts, and a pattern that does not compile, or has no group, fails with `invalid_pattern` at the same point.
 
 ## The chain of sources
 
@@ -44,17 +42,12 @@ The search follows a chain of three sources, and each of them has to work for th
 Each of the first two sources has a fallback for a pipeline that does not name its child the usual way:
 
 - When the pipeline creates its child through the GitLab API, no bridge job exists, and the list of the bridges stays
-  empty. The search then looks for the child itself, at most once every 30 seconds: it reads the logs of the jobs of
-  the pipeline, up to 20 of them, for a URL that names another pipeline (`/-/pipelines/<id>`), and it validates a URL
-  that it finds with a request for that pipeline. When no log names the child, it lists the newest pipelines of the
-  project, keeps those that started at or after the parent, and takes the first of up to 5 of them that has a job in
-  the stage `DOWNSTREAM_STAGE`.
-- When the variables of the pipeline hold `ATP_APPLICATION_VERSION`, the run is looked for in the orchestrator first,
-  with no GitLab step: `GET <ORCHESTRATOR_URL>/atp3/api/v1/runs` lists the runs with their image and start time, and
-  the newest run that started after the pipeline (with a margin of 300 s) and whose image holds the version of the
-  variable is adopted, its log being read as in source 3. A run list that fails is said, and the GitLab chain runs as
-  the fallback of that round. Two runs of one version that start around the same time cannot be told apart, and the
-  newest running one of the candidates is taken.
+  empty. The search then looks for the child itself, at most once every 30 seconds: it asks for the pipelines of the
+  ref `downstream/<pipeline ID>`, which the template names after the parent pipeline, and takes the newest one; when
+  the ref holds no child, it reads the logs of the jobs of the pipeline, up to 20 of them, for a URL that names
+  another pipeline (`/-/pipelines/<id>`), and it validates a URL that it finds with a request for that pipeline.
+  Both fallbacks are exact: the ref names the parent pipeline, and the URL is printed by a job of the parent
+  pipeline itself.
 
 ## The steps of the agent
 
@@ -156,19 +149,13 @@ reported as `discovery.reached`, the last step that worked:
 
 Step 1 takes the first bridge job whose `downstream_pipeline` holds an `id`. When no bridge job names a downstream
 pipeline, the fallbacks of step 1 run instead, at most once every 30 seconds, and the progress line says how the child
-was found: `Downstream pipeline <id> found (URL in the log of a job, no bridge job)` or
-`Downstream pipeline <id> found (most recent pipeline with the stage, no bridge job)`. Step 2 takes the job with the
+was found: `Downstream pipeline <id> found (ref downstream/<pipeline ID>, no bridge job)` or
+`Downstream pipeline <id> found (URL in the log of a job, no bridge job)`. Step 2 takes the job with the
 lowest `id` among the jobs of the stage. Step 3 takes the first run ID that `RUN_ID_PATTERN` finds in the log of the
 job, and it prints the URL of the runner log with it:
 `<ORCHESTRATOR_URL>/atp3/api/v1/runs/<run id>/logs?tail_lines=5000`, with the run ID quoted as one path segment.
 Step 4 reads the last 5000 lines of the runner log on every round, because the identifiers appear one by one while
 the test cases run.
-
-With `ATP_APPLICATION_VERSION` in the variables of the pipeline, every round asks for the run list of the orchestrator
-first, and an adopted run skips the first three steps: the progress line is
-`Run <id> found via the orchestrator (<phase>, started <time>, <how many> candidates, image holds <version>)`, then
-`RUNNER <url>`. A run list that the orchestrator cannot give is said with `Search for identifiers: the run list of the
-orchestrator failed: ...`, and the round goes to the GitLab chain.
 
 ## How a value is taken from a log
 
@@ -214,8 +201,8 @@ for the identifiers to reach the user:
    when it ends delivers the identifiers at the end, after the pipeline, which is usually long after the data was
    created.
 2. The downstream pipeline has to be visible to the token, and a bridge job of the pipeline has to name it, or one of
-   the fallbacks has to find it: a URL of the child in the log of a job, a newer pipeline of the project with a job in
-   the stage, or, with `ATP_APPLICATION_VERSION` in the variables, the run list of the orchestrator.
+   the fallbacks has to find it: the ref `downstream/<pipeline ID>` that holds the child, or the URL of the child in
+   the log of a job.
 3. The stage `DOWNSTREAM_STAGE` has to name the stage whose job logs the run ID, and `RUN_ID_PATTERN` has to match
    the text of that log.
 4. The orchestrator at `ORCHESTRATOR_URL` has to serve the log of the run without credentials, and the identifiers
