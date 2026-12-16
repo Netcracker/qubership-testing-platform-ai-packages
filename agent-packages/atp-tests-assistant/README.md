@@ -182,7 +182,7 @@ keys can stay in the config. It needs the downstream pipeline to be in the proje
 | `DOWNSTREAM_STAGE`        | The stage of the downstream pipeline whose first job logs the run ID.                           |
 | `RUN_ID_PATTERN`          | A regular expression that finds the run ID in the log of that job.                              |
 | `BUSINESS_ID_PATTERNS`    | An object: the name of an identifier, and a regular expression for it in the runner log.        |
-| `DISCOVERY_TIMEOUT`       | Optional. Seconds from the start of the pipeline during which the script searches; `420`.       |
+| `DISCOVERY_TIMEOUT`       | Optional. Seconds during which the script looks for the run; `420`.                             |
 | `DISCOVERY_INTERVAL`      | Optional. Seconds between two rounds of the search until the run ID is known; `5`.              |
 | `DISCOVERY_SLOW_INTERVAL` | Optional. Seconds between two rounds once the run ID is known; `15`.                            |
 
@@ -203,13 +203,26 @@ distinct value is reported once. A value that is empty, longer than 200 characte
 because a log is not trusted. A pattern that does not compile, or has no group, is refused as `invalid_pattern` before
 the pipeline starts.
 
-The script finds the downstream pipeline through the bridge job of the pipeline, takes the first job of
-`DOWNSTREAM_STAGE`, and reads the run ID from the log of that job. As soon as it has the run ID, it prints
+The script takes the first job of `DOWNSTREAM_STAGE` of the downstream pipeline and reads the run ID from the log of
+that job. As soon as it has the run ID, it prints
 `RUNNER <url>`, the runner log of the run, and the result holds the same URL in `discovery.runner_log_url` and the ID
 in `discovery.run_id`. It then reads the last 5000 lines of
 `<ORCHESTRATOR_URL>/atp3/api/v1/runs/<run ID>/logs?tail_lines=5000` on every round, because the identifiers appear one
 by one. Each found value is printed as `FOUND <name>=<value>` in the progress output, and the result lists all of them
-in `found`.
+in `found`. The log is read on every round until the pipeline ends: `DISCOVERY_TIMEOUT` bounds only the search for the
+run, not the reading of its log. The agent reports the runner log to you as a link, not as the raw `RUNNER <url>`
+line: a narrow viewer wraps that long line, and the full URL is also in `discovery.runner_log_url` and in
+`.atp-assistant/last-run.md`.
+
+The downstream pipeline comes from the bridge job of the pipeline. When the pipeline creates its child through the
+GitLab API, no bridge job exists, and the search looks for the child itself, at most once every 30 seconds: first in
+the logs of the jobs of the pipeline, which can name the child by its URL, and then among the newest pipelines of the
+project, of which the first that has a job in `DOWNSTREAM_STAGE` is taken.
+
+When the variables of the pipeline hold `ATP_APPLICATION_VERSION`, the run itself is looked for in the orchestrator
+before any GitLab step: the run list of the orchestrator holds the image and the start time of every run, and the
+newest run that started after the pipeline and whose image holds the version of the variable is adopted. Two runs of
+one version that start around the same time cannot be told apart, and the newest running one is taken.
 
 The result keeps how far the search got in `discovery.reached`: `start` before anything is found, then
 `downstream_pipeline`, `job`, `run_id`, and `runner_log` when the runner log was read. The agent keeps three cases
@@ -217,10 +230,10 @@ apart: no search is configured (`discovery.enabled` is false, and the result say
 runner log was not reached, so nothing was searched; and the runner log was read, so the identifiers are there or there
 are none.
 
-The search never stops the wait for the pipeline. It ends by itself after `DISCOVERY_TIMEOUT` seconds, or after five
-failed requests in a row, and the result then says why in `discovery.stopped` and `discovery.message`. It needs the
-agent to read the output of the script while it runs. A tool that shows the output only at the end gets the
-identifiers at the end.
+The search never stops the wait for the pipeline. It ends by itself when no run is found within `DISCOVERY_TIMEOUT`
+seconds, or after five failed requests in a row, and the result then says why in `discovery.stopped` and
+`discovery.message`. It needs the agent to read the output of the script while it runs. A tool that shows the output
+only at the end gets the identifiers at the end.
 
 ### Links to the business identifiers
 
@@ -295,5 +308,6 @@ search for an environment, the change of the config file, the choice of the repo
 the errors, and the check of the local tests folder. With real Git and a repository served on localhost, it checks
 the clone and the update of the local tests. With a stand-in for the Playwright command line, it checks the local
 run, and needs Node.js for that. With a fake orchestrator, it also checks the run of a pipeline, the progress lines,
-the live `.atp-assistant/last-run.md`, the search for business identifiers, and the links to them. It does not test how
+the live `.atp-assistant/last-run.md`, the search for business identifiers, and the links to them. A module of its own
+checks the fallbacks of the search when no bridge job names the child pipeline. It does not test how
 the agent reads a request.

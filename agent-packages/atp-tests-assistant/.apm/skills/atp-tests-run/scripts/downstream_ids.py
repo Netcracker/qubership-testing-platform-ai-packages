@@ -6,11 +6,20 @@ of the runner, which holds the identifiers of the data the test cases create. Th
 identifiers appear long before the pipeline ends, so a Scout follows the chain while
 the caller waits, and reports each identifier the moment it is found:
 
-1. the bridge job of the pipeline names the downstream pipeline;
+1. the bridge job of the pipeline names the downstream pipeline; when the pipeline
+   creates its child through the API, no bridge job exists and /bridges stays empty —
+   the child is then looked for by its URL in the logs of the parent jobs, and, failing
+   that, as the most recent pipeline of the project that has a job in DOWNSTREAM_STAGE;
 2. the job of the downstream pipeline in the stage DOWNSTREAM_STAGE has a log;
 3. RUN_ID_PATTERN finds the run ID in that log;
 4. GET <ORCHESTRATOR_URL>/atp3/api/v1/runs/<run ID>/logs returns the runner log, and
    every pattern of BUSINESS_ID_PATTERNS is searched in it.
+
+When the caller passes a version hint (the ATP_APPLICATION_VERSION of the run), the run
+is looked for in the orchestrator first, with no GitLab step: GET
+<ORCHESTRATOR_URL>/atp3/api/v1/runs lists the runs with their image and start time, and
+the newest run that started after the pipeline and whose image holds the version is
+adopted, its log being read as in step 4. The GitLab chain above then stays a fallback.
 
 Each step waits for the data of the step before it, so a Scout does one round of
 requests per call to advance() and goes as far down the chain as the data allows.
@@ -22,7 +31,8 @@ and the search then needs the three keys after it:
   DOWNSTREAM_STAGE       stage of the job whose log holds the run ID
   RUN_ID_PATTERN         regular expression for the run ID in that log
   BUSINESS_ID_PATTERNS   object: identifier name -> regular expression
-  DISCOVERY_TIMEOUT      seconds from the start of the pipeline; default 420
+  DISCOVERY_TIMEOUT      seconds to look for the run; default 420. Once the run is
+                         found, its log is read until the pipeline ends
   DISCOVERY_INTERVAL     seconds between rounds until the run ID is known; default 5
   DISCOVERY_SLOW_INTERVAL  seconds between rounds after that; default 15
 
@@ -34,6 +44,7 @@ standard library only.
 from __future__ import annotations
 
 import importlib
+import json
 import re
 import sys
 import time
@@ -41,6 +52,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "atp-common" / "scripts"))
@@ -60,6 +72,12 @@ FAILURES_ALLOWED = 5
 REQUEST_TIMEOUT = 30
 RUNS_PATH = "/atp3/api/v1/runs"
 TAIL_LINES = 5000
+FALLBACK_INTERVAL = 30.0  # seconds between two attempts of the no-bridge search
+MAX_TRACE_JOBS = 20  # how many job logs of the parent pipeline are read for a child URL
+MAX_STAGE_CANDIDATES = 5  # how many recent pipelines are checked for the stage
+CHILD_PIPELINE_PATTERN = re.compile(r"/-/pipelines/(\d+)")
+START_MARGIN_SECONDS = 300.0  # a run may start a little before the pipeline is seen
+SEMVER_PATTERN = re.compile(r"(\d+\.\d+\.\d+)")
 
 
 class SourceError(Exception):
@@ -168,6 +186,34 @@ def fetch_runner_log(base_url, run_id):
         raise SourceError(f"cannot reach the orchestrator: {exc}") from exc
 
 
+def fetch_runs(base_url):
+    """Return the list of runs of the orchestrator; raise SourceError when it fails."""
+    url = f"{base_url.rstrip('/')}{RUNS_PATH}"
+    try:
+        with urllib.request.urlopen(url, timeout=REQUEST_TIMEOUT) as response:
+            data = json.loads(response.read().decode("utf-8", "replace"))
+    except urllib.error.HTTPError as exc:
+        raise SourceError(f"the orchestrator answered HTTP {exc.code} for the run list", exc.code) from exc
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+        raise SourceError(f"cannot read the run list of the orchestrator: {exc}") from exc
+    items = data.get("items") if isinstance(data, dict) else None
+    if not isinstance(items, list):
+        raise SourceError("the orchestrator returned no list of runs")
+    return items
+
+
+def parse_started(value):
+    """Return the aware datetime of an orchestrator started_at, or None when unusable."""
+    text = str(value or "").strip()
+    if not text:
+        return None
+    try:
+        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
 def optional(call):
     """Return what call returns, or None when it fails with HTTP 404.
 
@@ -181,28 +227,38 @@ def optional(call):
         raise
 
 
-class Scout:
+class Scout:  # pylint: disable=too-many-instance-attributes
     """Follow the chain from a pipeline to the runner log, one round per advance()."""
 
-    def __init__(self, settings, pipeline_id, gitlab_get, say):
+    # pylint: disable=too-many-arguments, too-many-positional-arguments
+    def __init__(self, settings, pipeline_id, gitlab_get, say, version_hint=""):
         """Create a scout for a pipeline that has just started.
 
         gitlab_get(path, project=None, text=False) reads a path of the GitLab project
         and returns the decoded JSON, or the text when text is true; it raises
-        SourceError. say(line) prints a progress line.
+        SourceError. say(line) prints a progress line. version_hint is the
+        ATP_APPLICATION_VERSION of the run; when it is given, the orchestrator run is
+        looked for directly, before any GitLab step.
         """
         self.settings, self.pipeline_id = settings, pipeline_id
         self.gitlab_get, self.say = gitlab_get, say
+        self.version_hint = str(version_hint or "")
+        self.started_wall = datetime.now(timezone.utc)
         self.started, self.failures = time.monotonic(), 0
+        self._parent, self._next_fallback = None, 0.0
         self.state = State(found={name: [] for name in settings.business})
 
     def active(self):
-        """Return True while the search is on and within DISCOVERY_TIMEOUT."""
+        """Return True while the search is on and within DISCOVERY_TIMEOUT.
+
+        The timeout bounds only the search for the run: once the run ID is known,
+        its log is read on every round until the pipeline ends.
+        """
         if self.state.stopped:
             return False
-        if time.monotonic() - self.started >= self.settings.timeout:
+        if self.state.run_id is None and time.monotonic() - self.started >= self.settings.timeout:
             seconds = int(self.settings.timeout)
-            self.stop("timeout", f"No search after {seconds} s from the start")
+            self.stop("timeout", f"No run was found within {seconds} s from the start")
             return False
         return True
 
@@ -251,6 +307,12 @@ class Scout:
     def follow_chain(self):
         """Run each step whose input is known and whose output is not."""
         state = self.state
+        if state.run_id is not None:
+            self.read_runner_log()
+            return
+        if self.version_hint and self.find_run_via_orchestrator():
+            self.read_runner_log()
+            return
         if state.downstream is None and not self.find_downstream():
             return
         if state.job_id is None and not self.find_job():
@@ -259,8 +321,59 @@ class Scout:
             return
         self.read_runner_log()
 
+    def find_run_via_orchestrator(self):
+        """Adopt the orchestrator run of this pipeline, with no GitLab step.
+
+        The candidates are the runs that started after the pipeline, within
+        START_MARGIN_SECONDS, and whose image holds the version of the hint. The
+        running one, then the newest, is adopted; its id, phase and start are said, so
+        that a wrong twin would be visible in the progress. Return True when a run was
+        adopted; a failed list request is said and returns False, leaving the GitLab
+        chain to the round.
+        """
+        try:
+            runs = fetch_runs(self.settings.orchestrator_url)
+        except SourceError as exc:
+            self.say(f"Search for identifiers: the run list of the orchestrator failed: {exc}")
+            return False
+        needle = self.image_needle()
+        earliest = self.started_wall - timedelta(seconds=START_MARGIN_SECONDS)
+        candidates = []
+        for each in runs:
+            if not isinstance(each, dict) or not each.get("id"):
+                continue
+            if needle and needle not in str(each.get("image") or ""):
+                continue
+            started = parse_started(each.get("started_at"))
+            if started is None or started < earliest:
+                continue
+            candidates.append((started, each))
+        if not candidates:
+            return False
+        candidates.sort(key=lambda pair: (str(pair[1].get("phase") or "") == "Running", pair[0]), reverse=True)
+        _, run = candidates[0]
+        self.state.run_id = str(run["id"])
+        self.state.reached = "run_id"
+        self.state.runner_url = runner_log_url(self.settings.orchestrator_url, self.state.run_id)
+        how_many = "one candidate" if len(candidates) == 1 else f"1 of {len(candidates)} candidates"
+        self.say(
+            f"Run {self.state.run_id} found via the orchestrator "
+            f"({run.get('phase')}, started {run.get('started_at')}, {how_many}, image holds {needle})"
+        )
+        self.say(f"RUNNER {self.state.runner_url}")
+        return True
+
+    def image_needle(self):
+        """Return the part of the version hint that an orchestrator image holds."""
+        match = SEMVER_PATTERN.search(self.version_hint)
+        return match.group(1) if match else self.version_hint
+
     def find_downstream(self):
-        """Take the downstream pipeline from the bridge jobs; return True if found."""
+        """Take the downstream pipeline from the bridge jobs; return True if found.
+
+        When no bridge job names a downstream pipeline — the pipeline created its child
+        through the API, which leaves no bridge job — look for the child itself.
+        """
         bridges = self.gitlab_get(f"/pipelines/{self.pipeline_id}/bridges?per_page=100")
         if not isinstance(bridges, list):
             raise SourceError("GitLab returned no list of bridge jobs")
@@ -271,7 +384,96 @@ class Scout:
                 self.state.reached = "downstream_pipeline"
                 self.say(f"Downstream pipeline {downstream['id']} found")
                 return True
+        return self.find_downstream_without_bridge()
+
+    def find_downstream_without_bridge(self):
+        """Find the child pipeline of a pipeline that has no bridge job.
+
+        Two strategies try, at most once per FALLBACK_INTERVAL seconds: the URL of the
+        child printed in the log of one of the parent jobs, and the most recent pipeline
+        of the project that has a job in the stage of the search. Adopt a child and
+        return True when one of them names it.
+        """
+        now = time.monotonic()
+        if now < self._next_fallback:
+            return False
+        self._next_fallback = now + FALLBACK_INTERVAL
+        parent = self.parent_info()
+        if parent is None:
+            return False
+        for strategy in (self.child_from_job_logs, self.child_from_stage):
+            downstream = strategy(parent)
+            if downstream:
+                via = downstream.pop("via")
+                self.state.downstream = downstream
+                self.state.reached = "downstream_pipeline"
+                self.say(f"Downstream pipeline {downstream['id']} found ({via}, no bridge job)")
+                return True
         return False
+
+    def parent_info(self):
+        """Return the object of the started pipeline, read once; None when GitLab lost it."""
+        if self._parent is None:
+            try:
+                info = self.gitlab_get(f"/pipelines/{self.pipeline_id}")
+            except SourceError as exc:
+                if exc.status == 404:
+                    return None
+                raise
+            self._parent = info if isinstance(info, dict) else {}
+        return self._parent
+
+    def child_from_job_logs(self, _parent):
+        """Return the child whose URL one of the parent jobs printed in its log."""
+        jobs = self.gitlab_get(f"/pipelines/{self.pipeline_id}/jobs?per_page=100")
+        if not isinstance(jobs, list):
+            return None
+        for job in jobs[:MAX_TRACE_JOBS]:
+            job_id = job.get("id")
+            if not job_id:
+                continue
+            text = optional(lambda jid=job_id: self.gitlab_get(f"/jobs/{jid}/trace", None, True))
+            if not text:
+                continue
+            for match in CHILD_PIPELINE_PATTERN.finditer(text):
+                child_id = int(match.group(1))
+                if child_id == int(self.pipeline_id):
+                    continue
+                child = optional(lambda cid=child_id: self.gitlab_get(f"/pipelines/{cid}"))
+                if isinstance(child, dict) and child.get("id"):
+                    return {
+                        "id": child["id"],
+                        "project_id": child.get("project_id"),
+                        "via": "URL in the log of a job",
+                    }
+        return None
+
+    def child_from_stage(self, parent):
+        """Return the most recent pipeline of the project that has the stage of the search."""
+        pipelines = self.gitlab_get("/pipelines?per_page=50")
+        if not isinstance(pipelines, list):
+            return None
+        created_after = str(parent.get("created_at") or "")
+        candidates = [
+            each
+            for each in pipelines
+            if isinstance(each, dict)
+            and each.get("id") != self.pipeline_id
+            and (not created_after or str(each.get("created_at") or "") >= created_after)
+        ]
+        candidates.sort(key=lambda each: each.get("id") or 0, reverse=True)
+        for candidate in candidates[:MAX_STAGE_CANDIDATES]:
+            project_id = candidate.get("project_id")
+            jobs = optional(
+                lambda cid=candidate["id"], pid=project_id: self.gitlab_get(f"/pipelines/{cid}/jobs?per_page=100", pid)
+            )
+            if isinstance(jobs, list) and any(job.get("stage") == self.settings.stage for job in jobs):
+                return {
+                    "id": candidate["id"],
+                    "project_id": candidate.get("project_id"),
+                    "via": "most recent pipeline with the stage",
+                }
+        return None
 
     def find_job(self):
         """Take the first job of the stage in the downstream pipeline."""
@@ -326,9 +528,10 @@ class Scout:
 class LinkingScout(Scout):
     """A Scout that also reports the links to each identifier."""
 
-    def __init__(self, links, settings, pipeline_id, gitlab_get, say):
+    # pylint: disable=too-many-arguments, too-many-positional-arguments
+    def __init__(self, links, settings, pipeline_id, gitlab_get, say, version_hint=""):
         """Create a Scout; links.make(value) returns the links to one identifier."""
-        super().__init__(settings, pipeline_id, gitlab_get, say)
+        super().__init__(settings, pipeline_id, gitlab_get, say, version_hint)
         self.links = links
 
     def announce(self, name, value):

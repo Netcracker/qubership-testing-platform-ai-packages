@@ -541,9 +541,10 @@ def describe_discovery(settings, links):
     return {**plan, "links": links.plan()} if links else plan
 
 
-def make_scout(settings, links, pipeline_id, gitlab, say=progress):
+# pylint: disable=too-many-arguments, too-many-positional-arguments
+def make_scout(settings, links, pipeline_id, gitlab, say=progress, version_hint=""):
     """Return the search of a started pipeline, which reports links when there are any."""
-    arguments = (settings, pipeline_id, gitlab.read, say)
+    arguments = (settings, pipeline_id, gitlab.read, say, version_hint)
     return ids.LinkingScout(links, *arguments) if links else ids.Scout(*arguments)
 
 
@@ -581,7 +582,14 @@ def execute_run(args, config, variables, settings, links, token):
     run = Run(gitlab, pipeline, variables)
     reporter = Reporter(Path(config["CONFIG_DIR"]) / STATE_FILE, variables, config["GITLAB_REF"])
     if settings:
-        run.scout = make_scout(settings, links, pipeline["id"], gitlab, reporter)
+        run.scout = make_scout(
+            settings,
+            links,
+            pipeline["id"],
+            gitlab,
+            reporter,
+            version_hint=str(variables.get("ATP_APPLICATION_VERSION") or ""),
+        )
     started = time.monotonic()
     reporter.attach(run, started)
     reporter(f"Pipeline {pipeline['id']} started: {pipeline['web_url']}")
