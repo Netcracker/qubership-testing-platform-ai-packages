@@ -20,7 +20,7 @@ Every setting of the search is a top-level key of `.atp-assistant/config.json`:
 | `DOWNSTREAM_STAGE` | Step 2 of the chain: the stage whose first job logs the run ID. |
 | `RUN_ID_PATTERN` | Step 3 of the chain: the run ID in the log of that job. |
 | `BUSINESS_ID_PATTERNS` | Step 4 of the chain: the identifiers in the log of the runner. |
-| `DISCOVERY_TIMEOUT`, `DISCOVERY_INTERVAL`, `DISCOVERY_SLOW_INTERVAL` | The clocks of the search, from the start of the pipeline. |
+| `DISCOVERY_TIMEOUT`, `DISCOVERY_INTERVAL`, `DISCOVERY_SLOW_INTERVAL` | The clocks of the search; `DISCOVERY_TIMEOUT` bounds only the search for the run. |
 | `BUSINESS_IDS_AS_LINKS`, `BUSINESS_ID_LINK_TEMPLATES` | The links, checked before the pipeline starts. |
 
 A pattern is matched line by line and takes the identifier from the group named `value`, or from the first group when
@@ -75,11 +75,12 @@ The run is the work of atp-tests-run, and `/atp-run-tests` is its command fronte
 5. **The run.** `run_tests.py` with `--yes` runs for minutes, so the agent runs it in the background and reads its
    progress output every 30 to 60 seconds. It reports each progress line at once, without waiting for the pipeline to
    end: `Pipeline <id> started: <url>` as the pipeline link, `RUNNER <url>` as the runner-log link, and each
-   `FOUND <name>=<value>` with its `LINK` lines. It repeats no identifier it has already reported, and it never
-   changes or opens a URL. It keeps a progress table up to date and mentions the live report in
-   `.atp-assistant/last-run.md` once. The other progress lines (`Downstream pipeline ... found`,
-   `Run ... found in the job log`, `Search for identifiers: ...`) are reported only when the user asks or when the
-   search has stopped.
+   `FOUND <name>=<value>` with its `LINK` lines. The runner log is reported as a link to the user, not as the raw URL
+   of the `RUNNER` line: a narrow viewer can wrap that long line, and the wrap must not reach the user. It repeats no
+   identifier it has already reported, and it never changes or opens a URL. It keeps a progress table up to date and
+   mentions the live report in `.atp-assistant/last-run.md` once. The other progress lines
+   (`Downstream pipeline ... found`, `Run ... found in the job log`, `Search for identifiers: ...`) are reported only
+   when the user asks or when the search has stopped.
 6. **The result.** When the script ends, the agent reports the result table. The identifier search keeps three cases
    apart, and the answer says which one holds: no search is configured (`discovery.enabled` is false), the runner log
    was not reached (`discovery.reached` is not `runner_log`, and `Identifiers` says `<not searched>`), or the runner
@@ -135,7 +136,7 @@ side while it waits for the pipeline to end:
 | Clock | Rate | Work |
 | --- | --- | --- |
 | Status of the pipeline | `--interval` seconds, 30 by default | `GET /pipelines/<pipeline id>`. Three status requests in a row that fail stop the wait with `poll_failed`. `--timeout` seconds, 1800 by default, stop it with `timeout`; the pipeline keeps running. |
-| The search, one round per call | `DISCOVERY_INTERVAL`, 5 s, until the run ID is known; `DISCOVERY_SLOW_INTERVAL`, 15 s, after it | The chain below. Five requests in a row that fail stop the search, and `DISCOVERY_TIMEOUT`, 420 s from the start of the pipeline, ends it. |
+| The search, one round per call | `DISCOVERY_INTERVAL`, 5 s, until the run ID is known; `DISCOVERY_SLOW_INTERVAL`, 15 s, after it | The chain below. Five requests in a row that fail stop the search. `DISCOVERY_TIMEOUT`, 420 s from the start of the pipeline, ends it while the run is not found; once the run is found, its log is read on every round until the pipeline ends. |
 
 The search never stops the wait for the pipeline: a step of the chain that cannot go on is reported and skipped, and
 the wait continues.
@@ -195,10 +196,10 @@ The search ends in one of three ways, and `discovery` of the result says which o
 - **The runner log was read.** `reached` is `runner_log`, and `found` holds every value: `{name: [values]}`, with
   `links` beside it when they are on. The identifiers are also in the live report `.atp-assistant/last-run.md`,
   rewritten after every progress line.
-- **The search stopped by itself.** `discovery.stopped` is `timeout` when `DISCOVERY_TIMEOUT` seconds have passed
-  since the start of the pipeline, or `errors` after five failed requests in a row, and `discovery.message` says why.
-  One more round runs after the pipeline ends, unless the search stopped with errors. The result says that it may be
-  incomplete.
+- **The search stopped by itself.** `discovery.stopped` is `timeout` when no run was found within `DISCOVERY_TIMEOUT`
+  seconds from the start of the pipeline, or `errors` after five failed requests in a row, and `discovery.message`
+  says why. Once the run is found, the search runs until the pipeline ends, and `stopped` stays empty. One more round
+  runs after the pipeline ends, unless the search stopped with errors. The result says that it may be incomplete.
 - **The search was never on.** `ORCHESTRATOR_URL` is not set. Every result carries `{"enabled": false, "message": ...}`,
   and the message is the literal text
   `No search for business identifiers: ORCHESTRATOR_URL is not set in .atp-assistant/config.json.`, so that a result
@@ -218,6 +219,6 @@ for the identifiers to reach the user:
 3. The stage `DOWNSTREAM_STAGE` has to name the stage whose job logs the run ID, and `RUN_ID_PATTERN` has to match
    the text of that log.
 4. The orchestrator at `ORCHESTRATOR_URL` has to serve the log of the run without credentials, and the identifiers
-   have to appear in the last 5000 lines of that log within `DISCOVERY_TIMEOUT` seconds.
+   have to appear in the last 5000 lines of that log before the pipeline ends.
 5. The user has to get the `FOUND` reports while the run continues. The agent sends them as soon as it reads them;
    the pipeline itself usually ends minutes later.

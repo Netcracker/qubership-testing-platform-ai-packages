@@ -9,6 +9,7 @@ search without a version hint, and the choice among several candidates.
 """
 
 import sys
+import time
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -254,6 +255,19 @@ class ScoutFallbackCase(unittest.TestCase):
         self.assertEqual(scout.state.run_id, "running-newest")
         self.assertTrue(any("1 of 3 candidates" in line for line in lines), lines)
         self.assertEqual(scout.state.found["customerId"], [CUSTOMER])
+
+    def test_the_timeout_stops_only_the_search_for_the_run(self):
+        """A timeout that has passed stops a search without a run, and not a search with one."""
+        self.ids.fetch_runner_log = serve_runner_log
+        scout, _, _ = self.run_scout(bridge_routes())
+        self.assertEqual(scout.state.run_id, RUN_ID)
+        scout.started = time.monotonic() - 10000.0
+        self.assertTrue(scout.active())
+        scout, _, _ = self.run_scout({})
+        self.assertIsNone(scout.state.run_id)
+        scout.started = time.monotonic() - 10000.0
+        self.assertFalse(scout.active())
+        self.assertEqual(scout.state.stopped, "timeout")
 
 
 if __name__ == "__main__":

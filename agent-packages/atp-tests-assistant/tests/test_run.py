@@ -470,6 +470,17 @@ class DiscoveryCase(RunScriptCase):
         error = self.error_of("--yes", "--interval", "0.1", "--timeout", "0.6")
         self.assertEqual((error["error"], error["found"]), ("timeout", {"customerId": [FIRST_ID]}))
 
+    def test_the_timeout_does_not_stop_the_search_after_the_run_is_found(self):
+        """DISCOVERY_TIMEOUT bounds only the search for the run; the log is read until the end."""
+        self.discovery(DISCOVERY_TIMEOUT=0.2)
+        self.chain(statuses=["running"] * 6 + ["success"], trace=[(200, JOB_LOG)])
+        self.orchestrator.reset(log=[(200, LOG_ONE), (200, LOG_TWO)])
+        out, _ = self.result("--yes", "--interval", "0.1")
+        self.assertNotIn("stopped", out["discovery"])
+        self.assertEqual(out["discovery"]["reached"], "runner_log")
+        self.assertEqual(out["found"], {"customerId": [FIRST_ID, "123"]})
+        self.assertGreater(len(self.orchestrator.requests), 2)
+
     def test_a_run_id_from_a_log_is_quoted(self):
         """The text that a log gives as the run ID cannot change the path of the request."""
         self.discovery(RUN_ID_PATTERN="Run submitted: id=(?P<value>[^,]+),")

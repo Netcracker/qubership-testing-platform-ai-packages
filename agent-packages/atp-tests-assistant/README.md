@@ -182,7 +182,7 @@ keys can stay in the config. It needs the downstream pipeline to be in the proje
 | `DOWNSTREAM_STAGE`        | The stage of the downstream pipeline whose first job logs the run ID.                           |
 | `RUN_ID_PATTERN`          | A regular expression that finds the run ID in the log of that job.                              |
 | `BUSINESS_ID_PATTERNS`    | An object: the name of an identifier, and a regular expression for it in the runner log.        |
-| `DISCOVERY_TIMEOUT`       | Optional. Seconds from the start of the pipeline during which the script searches; `420`.       |
+| `DISCOVERY_TIMEOUT`       | Optional. Seconds during which the script looks for the run; `420`.                             |
 | `DISCOVERY_INTERVAL`      | Optional. Seconds between two rounds of the search until the run ID is known; `5`.              |
 | `DISCOVERY_SLOW_INTERVAL` | Optional. Seconds between two rounds once the run ID is known; `15`.                            |
 
@@ -209,7 +209,10 @@ that job. As soon as it has the run ID, it prints
 in `discovery.run_id`. It then reads the last 5000 lines of
 `<ORCHESTRATOR_URL>/atp3/api/v1/runs/<run ID>/logs?tail_lines=5000` on every round, because the identifiers appear one
 by one. Each found value is printed as `FOUND <name>=<value>` in the progress output, and the result lists all of them
-in `found`.
+in `found`. The log is read on every round until the pipeline ends: `DISCOVERY_TIMEOUT` bounds only the search for the
+run, not the reading of its log. The agent reports the runner log to you as a link, not as the raw `RUNNER <url>`
+line: a narrow viewer wraps that long line, and the full URL is also in `discovery.runner_log_url` and in
+`.atp-assistant/last-run.md`.
 
 The downstream pipeline comes from the bridge job of the pipeline. When the pipeline creates its child through the
 GitLab API, no bridge job exists, and the search looks for the child itself, at most once every 30 seconds: first in
@@ -227,10 +230,10 @@ apart: no search is configured (`discovery.enabled` is false, and the result say
 runner log was not reached, so nothing was searched; and the runner log was read, so the identifiers are there or there
 are none.
 
-The search never stops the wait for the pipeline. It ends by itself after `DISCOVERY_TIMEOUT` seconds, or after five
-failed requests in a row, and the result then says why in `discovery.stopped` and `discovery.message`. It needs the
-agent to read the output of the script while it runs. A tool that shows the output only at the end gets the
-identifiers at the end.
+The search never stops the wait for the pipeline. It ends by itself when no run is found within `DISCOVERY_TIMEOUT`
+seconds, or after five failed requests in a row, and the result then says why in `discovery.stopped` and
+`discovery.message`. It needs the agent to read the output of the script while it runs. A tool that shows the output
+only at the end gets the identifiers at the end.
 
 ### Links to the business identifiers
 

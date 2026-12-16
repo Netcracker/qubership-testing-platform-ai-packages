@@ -31,7 +31,8 @@ and the search then needs the three keys after it:
   DOWNSTREAM_STAGE       stage of the job whose log holds the run ID
   RUN_ID_PATTERN         regular expression for the run ID in that log
   BUSINESS_ID_PATTERNS   object: identifier name -> regular expression
-  DISCOVERY_TIMEOUT      seconds from the start of the pipeline; default 420
+  DISCOVERY_TIMEOUT      seconds to look for the run; default 420. Once the run is
+                         found, its log is read until the pipeline ends
   DISCOVERY_INTERVAL     seconds between rounds until the run ID is known; default 5
   DISCOVERY_SLOW_INTERVAL  seconds between rounds after that; default 15
 
@@ -248,12 +249,16 @@ class Scout:  # pylint: disable=too-many-instance-attributes
         self.state = State(found={name: [] for name in settings.business})
 
     def active(self):
-        """Return True while the search is on and within DISCOVERY_TIMEOUT."""
+        """Return True while the search is on and within DISCOVERY_TIMEOUT.
+
+        The timeout bounds only the search for the run: once the run ID is known,
+        its log is read on every round until the pipeline ends.
+        """
         if self.state.stopped:
             return False
-        if time.monotonic() - self.started >= self.settings.timeout:
+        if self.state.run_id is None and time.monotonic() - self.started >= self.settings.timeout:
             seconds = int(self.settings.timeout)
-            self.stop("timeout", f"No search after {seconds} s from the start")
+            self.stop("timeout", f"No run was found within {seconds} s from the start")
             return False
         return True
 

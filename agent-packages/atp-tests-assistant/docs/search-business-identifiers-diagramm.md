@@ -68,11 +68,11 @@ stateDiagram-v2
     job --> run_id: GET jobs/{job_id}/trace.<br/>RUN_ID_PATTERN matches the log of the job.
     run_id --> runner_log: GET ORCHESTRATOR_URL/atp3/api/v1/runs/{run_id}/logs?tail_lines=5000.<br/>The runner log is read.
     runner_log --> runner_log: The next round takes new values of<br/>BUSINESS_ID_PATTERNS and reports each as FOUND.
-    start --> stopped: DISCOVERY_TIMEOUT passes, or 5 requests fail in a row
-    downstream_pipeline --> stopped: DISCOVERY_TIMEOUT passes, or 5 requests fail in a row
-    job --> stopped: DISCOVERY_TIMEOUT passes, or 5 requests fail in a row
-    run_id --> stopped: DISCOVERY_TIMEOUT passes, or 5 requests fail in a row
-    runner_log --> stopped: DISCOVERY_TIMEOUT passes, or 5 requests fail in a row
+    start --> stopped: no run within DISCOVERY_TIMEOUT, or 5 requests fail in a row
+    downstream_pipeline --> stopped: no run within DISCOVERY_TIMEOUT, or 5 requests fail in a row
+    job --> stopped: no run within DISCOVERY_TIMEOUT, or 5 requests fail in a row
+    run_id --> stopped: 5 requests fail in a row
+    runner_log --> stopped: 5 requests fail in a row
     stopped --> [*]: discovery.stopped = timeout or errors, and<br/>discovery.message says why. The result may be incomplete.
     runner_log --> [*]: the pipeline ends, and the result holds found<br/>(and links). Nothing is searched anymore.
 ```
