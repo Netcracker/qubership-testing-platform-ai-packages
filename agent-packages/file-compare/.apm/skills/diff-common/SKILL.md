@@ -1,6 +1,6 @@
 ---
 name: diff-common
-description: Shared script code of the file-compare skills: the config, the errors, and the diff engines of the formats. Not a task; the agent never invokes it.
+description: Shared script code of the file-compare skills - the config, the errors, and the diff engines of the formats. Not a task; the agent never invokes it.
 user-invocable: false
 ---
 
@@ -16,7 +16,7 @@ their own, so the agent doesn't run them.
 | ---------------- | --------------------------------------------------------------------------------------- |
 | `find_config`    | `.file-compare/config.json`, found from the working directory up.                       |
 | `output_dir`     | The output folder, created when missing, or the error that says to ask the user for it. |
-| `file_format`    | The format of a file from its extension: JSON, XML, CSV, or text.                        |
+| `file_format`    | The format of a file from its extension: JSON, XML, CSV, or text.                       |
 | `read_text_file` | The text of a file, or the error that says it cannot be read.                           |
 | `difference`     | One entry of the list of differences: `{"op", "path", "old", "new"}`.                   |
 | `canonical`      | The text of a value for matching: the key order of an object does not matter.           |
