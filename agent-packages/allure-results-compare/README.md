@@ -1,0 +1,94 @@
+# allure-results-compare
+
+Skills that work with the Allure results of test runs: they list the runs of a results
+tree and compare the results of two runs. One skill lists every run of the tree, by day
+and time, with its testcase counts and pass rate. A second compares the results of two
+runs — by default the two newest ones — and reports what changed: the testcases added and
+removed, the testcases that changed their status with their first failed step and its
+message, the deltas of the counts, and the step-level differences. A third shows and
+changes the settings of the package. After a comparison, the agent reads the failures and
+groups them by their cause, as its skill describes.
+
+To install the package and run the skills, follow the [user guide](docs/user-guide.md).
+
+## Skills
+
+A task has a plain-language skill, which the agent picks from an ordinary request, and a
+command, which the agent runs only when you type its name. The command is a frontend for
+the skill with formal arguments.
+
+| Plain-language skill                                                     | The command it serves      | Purpose                                                                  |
+| ------------------------------------------------------------------------ | -------------------------- | ------------------------------------------------------------------------ |
+| [allure-results-list](.apm/skills/allure-results-list/SKILL.md)          | `/allure-list-results`     | Lists the runs of the results tree, with their counts and pass rate      |
+| [allure-results-compare](.apm/skills/allure-results-compare/SKILL.md)    | `/allure-compare-results`  | Compares the results of two runs and reports the differences             |
+| [allure-config-manage](.apm/skills/allure-config-manage/SKILL.md)        | `/allure-config`           | Shows and changes the config of the package, and creates it              |
+| [allure-common](.apm/skills/allure-common/SKILL.md)                      |                            | Shared script code. Not a task; the agent never invokes it               |
+
+The package instruction
+[allure-results-compare](.apm/instructions/allure-results-compare.instructions.md) applies
+to a plain request: the agent takes the answer from the script, shows it as printed, and
+does not parse Allure files itself.
+
+## What a comparison holds
+
+The comparison measures the similarity of the two testcase sets with the Jaccard index.
+Below `THRESHOLD` the sets are too different: the report says `UNRELATED`, the comparison
+is not meaningful, and the script exits with status 2. Above it, the report says
+`COMPARABLE` and holds the differences. The step names of the report are normalized:
+values that differ from run to run are masked, so a comparison of two green runs shows
+only what the test itself changed.
+
+Each comparison writes its folder into `OUTPUT_DIR`, named after the two runs, the earlier
+one first:
+
+```text
+<OUTPUT_DIR>/Compare_2026-12-14-01-30-28-vs-2026-12-15-01-27-18/
+├── report.md                            the report, as the script prints it
+├── diff.json                            the differences, for the agent and for scripts
+├── snapshot_2026-12-14-01-30-28.json    the snapshot of run A
+└── snapshot_2026-12-15-01-27-18.json    the snapshot of run B
+```
+
+A snapshot holds the testcase set of the run, keyed by the `fullName` of each testcase,
+with its status, duration, and normalized steps, and the first failed step of a testcase
+with its message. A comparison reads no Allure report and needs no Allure installation.
+
+## Settings
+
+The package keeps its settings in one file, `.allure-results-compare/config.json`, in the
+folder in which the package is installed. A script looks for it from the working directory
+up. `/allure-config` creates the file when there is none.
+
+```json
+{
+  "RESULTS_DIR": "C:/allure/Opensearch/Results",
+  "OUTPUT_DIR": "D:/allure-compare",
+  "THRESHOLD": 0.7
+}
+```
+
+| Key           | Holds                                                                                    |
+| ------------- | ---------------------------------------------------------------------------------------- |
+| `RESULTS_DIR` | The results tree: the folder with the runs `YYYY-MM-DD/HH-MM-SS`.                        |
+| `OUTPUT_DIR`  | The folder that receives the snapshots and the reports of a comparison.                  |
+| `THRESHOLD`   | The Jaccard similarity below which two testcase sets count as unrelated. Default: 0.7.   |
+
+The scripts read the results tree from `RESULTS_DIR`, or from `--dir` of the command. When
+`OUTPUT_DIR` is not set, a comparison fails with `output_dir_missing`: the agent asks you
+for the folder, sets it with `/allure-config`, and runs the comparison again. The results
+may be a local folder, as it is today; a results tree on a remote service comes later, and
+the output stays apart from it either way, because the results are most often on a remote
+service and the folder of a comparison travels with neither.
+
+## Check the package
+
+```bash
+python agent-packages/allure-results-compare/tests/selftest.py
+```
+
+The self-test writes a synthetic results tree into a temporary folder, runs the scripts
+against it, and checks the list of the runs, the creation and the change of the config,
+the comparison of identical runs, the report of one failed testcase with its failed step,
+the rejection of unrelated testcase sets, the contents of the comparison folder, and the
+errors: a missing output folder, an unknown run, and a run that matches several. It does
+not test how the agent reads a request.

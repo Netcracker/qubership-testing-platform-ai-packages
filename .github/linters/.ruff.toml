@@ -1,0 +1,10 @@
+# The ruff settings of this repository. This file wins over the built-in template of
+# super-linter and over the common one of netcracker/.github, which has no ruff file.
+# The scripts run on the standard library of Python 3.9, so the target version is 3.9:
+# a suggestion that only a newer Python solves is not an error here.
+cache-dir = "/tmp/.ruff_cache"
+line-length = 120
+target-version = "py39"
+
+[lint]
+ignore = ["E203"]

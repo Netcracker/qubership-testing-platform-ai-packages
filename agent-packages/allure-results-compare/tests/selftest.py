@@ -1,0 +1,372 @@
+"""Self-test of the scripts of the allure-results-compare package.
+
+Run: python tests/selftest.py
+
+It writes a synthetic results tree into a temporary folder, runs list_results.py,
+manage_config.py, and compare_results.py against it, and checks the output and the
+comparison folder: the table of the runs, the date filter, the creation and the change of
+the config, the comparison of identical runs, the report of one failed testcase with its
+failed step and message, the rejection of unrelated testcase sets, the contents of the
+comparison folder, and the errors: a missing output folder, a missing run, a run that
+matches several, and a wrong threshold. How the agent reads a request is not tested.
+
+Requires Python 3.9 or later.
+"""
+
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+import uuid
+from pathlib import Path
+
+sys.dont_write_bytecode = True  # keep __pycache__ out of the package
+PACKAGE = Path(__file__).resolve().parents[1]
+SKILLS = PACKAGE / ".apm" / "skills"
+LIST_SCRIPT = SKILLS / "allure-results-list" / "scripts" / "list_results.py"
+CONFIG_SCRIPT = SKILLS / "allure-config-manage" / "scripts" / "manage_config.py"
+COMPARE_SCRIPT = SKILLS / "allure-results-compare" / "scripts" / "compare_results.py"
+
+DAY_1, TIME_1 = "2027-01-01", "01-00-00"
+DAY_2, TIME_2 = "2027-01-02", "01-00-00"
+DAY_3, TIME_3 = "2027-01-03", "01-00-00"
+DAY_4, TIME_4 = "2027-01-04", "01-00-00"
+RUN_1, RUN_2, RUN_3, RUN_4 = (
+    f"{DAY_1}/{TIME_1}",
+    f"{DAY_2}/{TIME_2}",
+    f"{DAY_3}/{TIME_3}",
+    f"{DAY_4}/{TIME_4}",
+)
+
+DYNAMIC_STEP = "Prepare ${db} = backup-test-%s"
+
+
+def step(name, status="passed", children=None, message=None):
+    """Return one step of a testcase, with children and an optional failure message."""
+    entry = {"name": name, "status": status, "steps": children or []}
+    if message:
+        entry["statusDetails"] = {"message": message}
+    return entry
+
+
+def result(full_name, display_name, status, steps, message=None):
+    """Return one Allure result file content, as the runner writes it."""
+    entry = {
+        "uuid": str(uuid.uuid4()),
+        "name": display_name,
+        "fullName": full_name,
+        "historyId": uuid.uuid4().hex,
+        "testCaseId": uuid.uuid4().hex,
+        "status": status,
+        "start": 1797299152402,
+        "stop": 1797299152419,
+        "steps": steps,
+    }
+    if message:
+        entry["statusDetails"] = {"message": message}
+    return entry
+
+
+def base_tests(token, failed=False):
+    """Return 20 testcases; the seventh fails in a nested step when failed is true."""
+    tests = []
+    for index in range(1, 21):
+        full_name = f"Tests.Suite.Test {index:02d}"
+        steps = [
+            step(DYNAMIC_STEP % token, children=[step("RequestsLibrary.POST On Session")]),
+            step(f"Do Work {index}"),
+            step(f"Verify Result {index}"),
+        ]
+        if failed and index == 7:
+            steps = [
+                step(DYNAMIC_STEP % token, children=[step("RequestsLibrary.POST On Session")]),
+                step(
+                    "Connect To Database",
+                    children=[
+                        step("RequestsLibrary.POST On Session", status="failed", message="expected 200, got 500")
+                    ],
+                ),
+            ]
+            tests.append((full_name, f"Test {index:02d}", "failed", steps, "expected 200, got 500"))
+        else:
+            tests.append((full_name, f"Test {index:02d}", "passed", steps, None))
+    return tests
+
+
+def renamed_tests(token):
+    """Return the base testcases with 12 of them renamed, so the sets become unrelated."""
+    tests = []
+    for index, (full_name, display_name, status, steps, message) in enumerate(base_tests(token)):
+        if index < 12:
+            full_name, display_name = f"Tests.Suite.Renamed {index:02d}", f"Renamed {index:02d}"
+        tests.append((full_name, display_name, status, steps, message))
+    return tests
+
+
+class Harness(unittest.TestCase):
+    """A results tree in a temporary folder, and one script run per call."""
+
+    def setUp(self):
+        self.workspace = Path(tempfile.mkdtemp(prefix="allure-compare-selftest-"))
+        self.results = self.workspace / "Results"
+        self.output = self.workspace / "out"
+        # The oldest run holds renamed testcases, so that a comparison with it is unrelated.
+        self.write_run(DAY_1, TIME_1, renamed_tests("aaaaaaaaaaaa"))
+        self.write_run(DAY_2, TIME_2, base_tests("bbbbbbbbbbbb"))
+        self.write_run(DAY_3, TIME_3, base_tests("cccccccccccc", failed=True))
+        self.write_run(DAY_4, TIME_4, base_tests("dddddddddddd"))
+
+    def tearDown(self):
+        shutil.rmtree(self.workspace, ignore_errors=True)
+
+    def write_run(self, day, time_dir, tests):
+        """Write the *-result.json files of one run into the results tree."""
+        folder = self.results / day / time_dir / "allure-results"
+        folder.mkdir(parents=True, exist_ok=True)
+        for full_name, display_name, status, steps, message in tests:
+            content = result(full_name, display_name, status, steps, message)
+            (folder / f"{content['uuid']}-result.json").write_text(
+                json.dumps(content, ensure_ascii=False), encoding="utf-8"
+            )
+
+    def run_script(self, script, *arguments):
+        """Run one script from the workspace, and return (code, stdout, stderr)."""
+        process = subprocess.run(
+            [sys.executable, str(script), *arguments],
+            cwd=self.workspace,
+            capture_output=True,
+            check=False,
+            text=True,
+            encoding="utf-8",
+        )
+        return process.returncode, process.stdout, process.stderr
+
+    def configure(self, **values):
+        """Set the keys of the config in one call of manage_config.py."""
+        arguments = []
+        for key, value in values.items():
+            arguments += ["--set", f"{key}={value}"]
+        code, _, stderr = self.run_script(CONFIG_SCRIPT, *arguments)
+        self.assertEqual(code, 0, stderr)
+        return self.workspace / ".allure-results-compare" / "config.json"
+
+    def compare(self, *arguments):
+        """Run compare_results.py, and return (code, stdout, stderr)."""
+        return self.run_script(COMPARE_SCRIPT, *arguments)
+
+    def compare_folder(self, run_a, run_b):
+        """Return the comparison folder of two runs."""
+        slug_a, slug_b = run_a.replace("/", "-"), run_b.replace("/", "-")
+        return self.output / f"Compare_{slug_a}-vs-{slug_b}"
+
+    def read_json(self, path):
+        """Read one JSON file of the comparison folder."""
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    def assert_error(self, code, stdout, stderr, error):
+        """Assert that one run of a script failed with the error code."""
+        self.assertEqual(code, 1, stdout)
+        payload = json.loads(stderr)
+        self.assertEqual(payload["error"], error, payload)
+
+
+class TestList(Harness):
+    """The list of the runs."""
+
+    def test_lists_every_run_with_counts(self):
+        """Every run is one row, with its counts and pass rate."""
+        code, output, _ = self.run_script(LIST_SCRIPT, f"--dir={self.results}")
+        self.assertEqual(code, 0)
+        self.assertIn(f"| `{RUN_1}` | 20 | 20 | 0 | 0 | 0 | 100.0 |", output)
+        self.assertIn(f"| `{RUN_2}` | 20 | 20 | 0 | 0 | 0 | 100.0 |", output)
+        self.assertIn(f"| `{RUN_3}` | 20 | 19 | 1 | 0 | 0 | 95.0 |", output)
+        self.assertIn("4 run(s)", output)
+
+    def test_filters_by_date(self):
+        """A filter keeps the runs whose id contains the text."""
+        code, output, _ = self.run_script(LIST_SCRIPT, f"--dir={self.results}", "--date=2027-01-02")
+        self.assertEqual(code, 0)
+        self.assertIn(f"`{RUN_2}`", output)
+        self.assertNotIn(f"`{RUN_1}`", output)
+        self.assertNotIn(f"`{RUN_3}`", output)
+
+    def test_reports_no_match(self):
+        """A filter that matches no run is reported, and the exit code stays 0."""
+        code, output, _ = self.run_script(LIST_SCRIPT, f"--dir={self.results}", "--date=nothing")
+        self.assertEqual(code, 0)
+        self.assertIn("No run matches", output)
+
+    def test_reads_the_results_dir_from_the_config(self):
+        """Without --dir the script reads RESULTS_DIR of the config."""
+        self.configure(RESULTS_DIR=str(self.results))
+        code, output, _ = self.run_script(LIST_SCRIPT)
+        self.assertEqual(code, 0)
+        self.assertIn(f"`{RUN_1}`", output)
+
+
+class TestConfig(Harness):
+    """The creation and the change of the config."""
+
+    def test_creates_the_config_when_there_is_none(self):
+        """A missing config is created in the working directory, with the defaults."""
+        code, output, _ = self.run_script(CONFIG_SCRIPT)
+        self.assertEqual(code, 0)
+        self.assertIn("Created", output)
+        self.assertIn("| `RESULTS_DIR` | not set |", output)
+        self.assertIn("| `THRESHOLD` | `0.7` |", output)
+        self.assertTrue((self.workspace / ".allure-results-compare" / "config.json").is_file())
+
+    def test_sets_and_removes_a_value(self):
+        """A set value is written, and an empty value removes the key again."""
+        self.run_script(CONFIG_SCRIPT, "--set", f"RESULTS_DIR={self.results}")
+        code, output, _ = self.run_script(CONFIG_SCRIPT, "--set", f"OUTPUT_DIR={self.output}", "--set", "THRESHOLD=0.8")
+        self.assertEqual(code, 0)
+        self.assertIn("`RESULTS_DIR`", output)
+        self.assertIn("| `THRESHOLD` | `0.8` |", output)
+        code, output, _ = self.run_script(CONFIG_SCRIPT, "--set", "OUTPUT_DIR=")
+        self.assertEqual(code, 0)
+        self.assertIn("| `OUTPUT_DIR` | not set |", output)
+
+    def test_rejects_a_wrong_threshold(self):
+        """A threshold outside 0 to 1 is refused, and the config keeps its value."""
+        self.run_script(CONFIG_SCRIPT)
+        self.assert_error(*self.run_script(CONFIG_SCRIPT, "--set", "THRESHOLD=5"), "invalid_value")
+        _, output, _ = self.run_script(CONFIG_SCRIPT)
+        self.assertIn("| `THRESHOLD` | `0.7` |", output)
+
+    def test_rejects_an_unknown_key(self):
+        """A key that the config does not hold is refused, and nothing is written."""
+        self.run_script(CONFIG_SCRIPT)
+        self.assert_error(*self.run_script(CONFIG_SCRIPT, "--set", "GITLAB_URL=x"), "unknown_key")
+
+
+class TestCompare(Harness):
+    """The comparison of two runs."""
+
+    def test_compares_the_two_newest_runs(self):
+        """Without run ids the script compares the two newest runs."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
+        code, output, _ = self.compare()
+        self.assertEqual(code, 0, output)
+        self.assertIn("COMPARABLE", output)
+        self.assertIn(f"Compare_{RUN_3.replace('/', '-')}-vs-{RUN_4.replace('/', '-')}", output)
+
+    def test_compares_a_run_with_the_one_before_it(self):
+        """With --run only, the other run is the one right before it."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
+        code, output, _ = self.compare(f"--run={RUN_4}")
+        self.assertEqual(code, 0)
+        self.assertIn(f"- Run A (earlier): **{RUN_3}**", output)
+        self.assertIn(f"- Run B (later): **{RUN_4}**", output)
+
+    def test_compares_two_named_runs_in_any_order(self):
+        """Of two named runs, the earlier one becomes run A."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
+        code, output, _ = self.compare(f"--run={RUN_4}", f"--vs={RUN_2}")
+        self.assertEqual(code, 0)
+        self.assertIn(f"- Run A (earlier): **{RUN_2}**", output)
+        self.assertIn(f"- Run B (later): **{RUN_4}**", output)
+
+    def test_finds_a_run_by_a_part_of_the_id(self):
+        """A part of an id names the run when it is unique."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
+        code, output, _ = self.compare("--run=2027-01-04")
+        self.assertEqual(code, 0)
+        self.assertIn(f"- Run B (later): **{RUN_4}**", output)
+
+    def test_reports_one_failed_testcase_with_its_step(self):
+        """A testcase that failed is reported with its failed step and message."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
+        code, output, _ = self.compare(f"--run={RUN_3}")
+        self.assertEqual(code, 0)
+        self.assertIn("| `Tests.Suite.Test 07` | passed | failed |", output)
+        self.assertIn("Connect To Database", output)
+        self.assertIn("expected 200, got 500", output)
+        data = self.read_json(self.compare_folder(RUN_2, RUN_3) / "diff.json")
+        self.assertEqual(len(data["status_changes"]), 1)
+        self.assertEqual(data["status_changes"][0]["testcase"], "Tests.Suite.Test 07")
+        # The failed testcase stops at another step, and the masked steps of the
+        # common testcases stay equal.
+        self.assertEqual([diff["testcase"] for diff in data["step_diffs"]], ["Tests.Suite.Test 07"])
+
+    def test_writes_the_comparison_folder(self):
+        """The folder holds the report, the diff, and the two snapshots."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
+        self.compare(f"--run={RUN_3}")
+        folder = self.compare_folder(RUN_2, RUN_3)
+        for name in (
+            "report.md",
+            "diff.json",
+            f"snapshot_{RUN_2.replace('/', '-')}.json",
+            f"snapshot_{RUN_3.replace('/', '-')}.json",
+        ):
+            self.assertTrue((folder / name).is_file(), name)
+        snapshot = self.read_json(folder / f"snapshot_{RUN_2.replace('/', '-')}.json")
+        self.assertEqual(snapshot["run_id"], RUN_2)
+        self.assertEqual(len(snapshot["testcases"]), 20)
+        report = (folder / "report.md").read_text(encoding="utf-8")
+        self.assertIn("COMPARABLE", report)
+
+    def test_rejects_unrelated_testcase_sets(self):
+        """Below the threshold the verdict is UNRELATED, with exit code 2."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
+        code, output, _ = self.compare(f"--run={RUN_2}")  # the oldest run holds renamed testcases
+        self.assertEqual(code, 2, output)
+        self.assertIn("UNRELATED", output)
+        data = self.read_json(self.compare_folder(RUN_1, RUN_2) / "diff.json")
+        self.assertTrue(data["unrelated"])
+        self.assertLess(data["set_similarity"], data["threshold"])
+        self.assertTrue((self.compare_folder(RUN_1, RUN_2) / "report.md").is_file())
+
+    def test_takes_the_threshold_from_the_options_and_the_config(self):
+        """The option wins over the config, and an empty config key restores 0.7."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
+        code, _, _ = self.compare(f"--run={RUN_2}", "--threshold=0.1")
+        self.assertEqual(code, 0)  # the option of 0.1 lets the unrelated pair through
+        self.run_script(CONFIG_SCRIPT, "--set", "THRESHOLD=0.2")
+        code, _, _ = self.compare(f"--run={RUN_2}")
+        self.assertEqual(code, 0)  # the config of 0.2 lets it through too
+        self.run_script(CONFIG_SCRIPT, "--set", "THRESHOLD=")
+        code, _, _ = self.compare(f"--run={RUN_2}")
+        self.assertEqual(code, 2)  # the default of 0.7 rejects the same pair
+
+    def test_fails_without_an_output_folder(self):
+        """Without OUTPUT_DIR the script asks for the folder by failing."""
+        self.configure(RESULTS_DIR=str(self.results))
+        self.assert_error(*self.compare(f"--run={RUN_2}"), "output_dir_missing")
+
+    def test_fails_without_a_results_dir(self):
+        """Without RESULTS_DIR the script says where the folder goes."""
+        self.run_script(CONFIG_SCRIPT)
+        self.assert_error(*self.compare(f"--run={RUN_2}", f"--output={self.output}"), "results_dir_missing")
+
+    def test_fails_on_an_unknown_run(self):
+        """A run spec that matches nothing is an error."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
+        self.assert_error(*self.compare("--run=nothing"), "run_not_found")
+
+    def test_fails_on_an_ambiguous_run(self):
+        """A run spec that matches several runs is an error."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
+        self.assert_error(*self.compare("--run=01-00-00"), "ambiguous_run")
+
+    def test_fails_on_the_oldest_run_without_a_previous_one(self):
+        """The oldest run has no previous run to compare with."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
+        self.assert_error(*self.compare(f"--run={RUN_1}"), "no_previous_run")
+
+    def test_fails_when_both_options_name_one_run(self):
+        """The two runs of a comparison must differ."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
+        self.assert_error(*self.compare(f"--run={RUN_2}", f"--vs={RUN_2}"), "same_run")
+
+    def test_fails_when_vs_comes_without_run(self):
+        """--vs without --run is a wrong command line."""
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output))
+        self.assert_error(*self.compare(f"--vs={RUN_2}"), "bad_argument")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
