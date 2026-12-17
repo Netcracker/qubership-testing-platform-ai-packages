@@ -54,8 +54,10 @@ the environment and the file differ, and the result has "links":
 env_config_unresolved has "templates" too, each with "link", "missing", or "problem".
 "found" is there only when the search is on. "reached" is the last step that worked:
 start, downstream_pipeline, job, run_id, or runner_log; the identifiers are searched in
-the runner log only. A search that stopped adds "stopped" (timeout, errors, or duplicate_jobs)
-and "message" to "discovery". When the search is off, "discovery" is
+the runner log only. A search that stopped adds "stopped" (timeout, errors, duplicate_jobs, or
+runner_log_missing) and "message" to "discovery". When the value group of RUN_ID_PATTERN can capture
+the characters that follow the run ID, "discovery" carries "warning" in the plan and in every result.
+When the search is off, "discovery" is
 {"enabled": false, "message": "..."} in every result, so that a result without "found"
 does not read as "nothing was found".
 
@@ -361,12 +363,14 @@ class Reporter:
                 state += f"; stopped: {discovery['stopped']}"
             if discovery.get("message"):
                 state += f"; {discovery['message']}"
-            return state
-        state = "searched"
-        if discovery.get("stopped"):
-            state += f"; stopped: {discovery['stopped']}; results may be incomplete"
-            if discovery.get("message"):
-                state += f" ({discovery['message']})"
+        else:
+            state = "searched"
+            if discovery.get("stopped"):
+                state += f"; stopped: {discovery['stopped']}; results may be incomplete"
+                if discovery.get("message"):
+                    state += f" ({discovery['message']})"
+        if discovery.get("warning"):
+            state += f"; {discovery['warning']}"
         return state
 
     def _runner_value(self, discovery):
@@ -538,6 +542,8 @@ def describe_discovery(settings, links):
     if settings is None:
         return SEARCH_OFF
     plan = {"enabled": True, "searches": list(settings.business), "timeout_seconds": settings.timeout}
+    if settings.warning:
+        plan["warning"] = settings.warning
     return {**plan, "links": links.plan()} if links else plan
 
 

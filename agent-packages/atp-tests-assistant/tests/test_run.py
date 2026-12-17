@@ -399,6 +399,17 @@ class DiscoveryCase(RunScriptCase):
         out, _ = self.result()
         self.assertEqual(out["discovery"], {"enabled": True, "searches": ["customerId"], "timeout_seconds": 420.0})
 
+    def test_the_plan_warns_about_an_unbounded_run_id_pattern(self):
+        """A pattern whose value group can capture the terminator adds warning to the plan."""
+        self.discovery(RUN_ID_PATTERN=r"Run submitted: id=(?P<value>\S+)")
+        out, _ = self.result()
+        warning = out["discovery"]["warning"]
+        self.assertIn("RUN_ID_PATTERN", warning)
+        self.assertIn("can capture the characters", warning)
+        self.gitlab.reset(statuses=["running"])
+        error = self.error_of("--yes", "--interval", "0.05", "--timeout", "0.3")
+        self.assertIn("warning", error["discovery"])
+
     def test_patterns_without_the_url_leave_the_search_off(self):
         """A config that holds the patterns and an empty ORCHESTRATOR_URL runs without the search."""
         self.discovery(ORCHESTRATOR_URL="")
@@ -540,6 +551,26 @@ class DiscoveryCase(RunScriptCase):
         self.assertEqual(out["discovery"]["run_id"], RUN_ID)
         self.assertEqual(self.orchestrator.requests[0], f"/atp3/api/v1/runs/{RUN_ID}/logs?tail_lines=5000")
         self.assertEqual(out["found"], {"customerId": [FIRST_ID]})
+
+    def test_a_captured_terminator_is_diagnosed(self):
+        """A run ID that carries a comma is reported, and long 404s stop the search naming the pattern.
+
+        A pattern such as (?P<value>[^ ]+) swallows the comma that follows the run ID, so the
+        runner log is never reached; the search stops instead of running to the pipeline end.
+        """
+        self.discovery(RUN_ID_PATTERN=r"Run submitted: id=(?P<value>[^ ]+)")
+        self.chain(statuses=["running"] * 30 + ["success"], trace=[(200, JOB_LOG)])
+        self.orchestrator.reset(log=[(404, "")])
+        out, text = self.result("--yes", "--interval", "0.1")
+        discovery = out["discovery"]
+        self.assertEqual(discovery["reached"], "run_id")
+        self.assertEqual(discovery["stopped"], "runner_log_missing")
+        self.assertIn("RUN_ID_PATTERN", discovery["message"])
+        self.assertIn("ends with ','", text)
+        self.assertEqual(out["found"], {"customerId": []})
+        self.assertTrue(out["succeeded"])
+        state_file = (self.project / ".atp-assistant" / "last-run.md").read_text(encoding="utf-8")
+        self.assertIn("not bounded", state_file)
 
 
 def environment_configuration(url="http://crm.test:1234/"):

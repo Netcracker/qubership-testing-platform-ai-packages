@@ -44,6 +44,11 @@ def serve_runner_log(_url, _run_id):
     return RUNNER_LOG
 
 
+def raise_404(_url, _run_id):
+    """Raise the SourceError of a 404 answer, as fetch_runner_log does for a missing run."""
+    raise scout_module().SourceError("the orchestrator answered HTTP 404", 404)
+
+
 class FakeGitLab:  # pylint: disable=too-few-public-methods
     """Answer canned paths; record every call."""
 
@@ -191,6 +196,20 @@ class ScoutFallbackCase(unittest.TestCase):
         self.assertIsNone(scout.state.run_id)
         self.assertNotIn("/jobs/222/trace", fake.calls)
         self.assertNotIn("/jobs/223/trace", fake.calls)
+
+    def test_persistent_404_of_the_runner_log_stops_the_search(self):
+        """Eight 404 answers in a row after the run was found stop the search naming the pattern."""
+        self.ids.fetch_runner_log = raise_404
+        fake = FakeGitLab(bridge_routes())
+        lines = []
+        scout = self.ids.Scout(self.SETTINGS, 999, fake, lines.append)
+        for _ in range(9):
+            scout.advance()
+        self.assertEqual(scout.state.run_id, RUN_ID)
+        self.assertEqual(scout.state.stopped, "runner_log_missing")
+        self.assertIn("RUN_ID_PATTERN", scout.state.message)
+        self.assertEqual(scout.state.found["customerId"], [])
+        self.assertNotIn("customerId: ", "".join(lines))
 
     def test_the_timeout_stops_only_the_search_for_the_run(self):
         """A timeout that has passed stops a search without a run, and not a search with one."""
