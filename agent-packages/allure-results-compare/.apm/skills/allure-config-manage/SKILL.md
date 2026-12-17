@@ -27,16 +27,24 @@ value for the shell.
 | "set the results folder to X"               | `--set RESULTS_DIR=X`           |
 | "set the output folder to X"                | `--set OUTPUT_DIR=X`            |
 | "set the threshold to 0.8"                  | `--set THRESHOLD=0.8`           |
+| "the results are on S3 at s3://bucket/x/"   | `--set S3_URL=s3://bucket/x/`   |
+| "set the S3 endpoint to X"                  | `--set S3_ENDPOINT=X`           |
+| "set the S3 region to X"                    | `--set S3_REGION=X`             |
 
-| Key           | Holds                                                                         |
-| ------------- | ----------------------------------------------------------------------------  |
-| `RESULTS_DIR` | The results tree: the folder with the runs `YYYY-MM-DD/HH-MM-SS`.             |
-| `OUTPUT_DIR`  | The folder that receives the snapshots and the reports of a comparison.       |
-| `THRESHOLD`   | The Jaccard similarity below which two testcase sets count as unrelated. 0.7. |
+| Key           | Holds                                                                           |
+| ------------- | ----------------------------------------------------------------------------    |
+| `RESULTS_DIR` | The results tree: the folder with the runs `YYYY-MM-DD/HH-MM-SS`.               |
+| `OUTPUT_DIR`  | The folder that receives the snapshots and the reports of a comparison.         |
+| `THRESHOLD`   | The Jaccard similarity below which two testcase sets count as unrelated. 0.7.   |
+| `S3_URL`      | The results tree on S3: `s3://bucket/prefix/` or `https://host/bucket/prefix/`. |
+| `S3_ENDPOINT` | The endpoint of an S3-compatible store. Default: AWS S3.                        |
+| `S3_REGION`   | The region of the bucket. Default: the environment, else `us-east-1`.           |
 
 Set a folder to what the user gives, and don't complete it: the script doesn't check that
 the folder exists. When the user asks to set the output folder without naming one, ask for
-the folder first; don't pick one yourself.
+the folder first; don't pick one yourself. The credentials for S3 are not a part of the
+config: they come from the environment (AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY, with
+the optional AWS_SESSION_TOKEN), or from `s3-credentials.json` next to the config.
 
 ## Result
 

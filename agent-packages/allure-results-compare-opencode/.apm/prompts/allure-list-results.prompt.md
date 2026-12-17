@@ -1,6 +1,6 @@
 ---
 description: "List the runs of the results tree, with their testcase counts and pass rate"
-argument-hint: "[date=<text>] [dir=<path>] | help"
+argument-hint: "[date=<text>] [dir=<path>] [source=<url>] [bucket=<text>] [prefix=<text>] [endpoint=<url>] [region=<text>] | help"
 ---
 
 # /allure-list-results
