@@ -72,7 +72,7 @@ def aggregate_of_local(base, run_id):
 
 def aggregate_of_s3(source, run_id):
     """Return the counts of a run on S3, from its snapshot or its email JSON alone."""
-    directory = s3_source.materialize_run(source, run_id, allow_raw=False)
+    directory = s3_source.materialize_counts(source, run_id)
     published, _ = run_snapshot.read_published_snapshot(directory, run_id)
     if published is not None:
         return published.get("aggregate")

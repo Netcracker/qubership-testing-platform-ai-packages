@@ -156,9 +156,10 @@ def load_credentials():
 
     The environment holds the pair in AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY, and
     the optional session token in AWS_SESSION_TOKEN. Without them, the file
-    s3-credentials.json next to the config holds the same under the keys access_key,
-    secret_key, and session_token. Without any credentials, the requests go unsigned,
-    and None comes back.
+    s3-credentials.json next to the config holds the same three, under the keys
+    access_key, secret_key, and session_token, which may also be named the way the
+    environment names them. Without any credentials, the requests go unsigned, and None
+    comes back.
     """
     access = os.environ.get(ENV_ACCESS_KEY, "").strip()
     secret = os.environ.get(ENV_SECRET_KEY, "").strip()
@@ -174,9 +175,9 @@ def load_credentials():
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         common.fail("s3_bad_source", f"Cannot read the credentials file {path}: {exc}")
-    access = (data.get("access_key") or "").strip()
-    secret = (data.get("secret_key") or "").strip()
-    token = (data.get("session_token") or "").strip()
+    access = (data.get("access_key") or data.get(ENV_ACCESS_KEY) or "").strip()
+    secret = (data.get("secret_key") or data.get(ENV_SECRET_KEY) or "").strip()
+    token = (data.get("session_token") or data.get(ENV_SESSION_TOKEN) or "").strip()
     if access and secret:
         return {"access_key": access, "secret_key": secret, "session_token": token}
     common.fail("s3_bad_source", f"The credentials file {path} needs access_key and secret_key.")
@@ -257,18 +258,20 @@ def _hmac(key, message):
     return hmac.new(key, message.encode("utf-8"), hashlib.sha256).digest()
 
 
-def _request(method, url, headers):
-    """Return the body of the response, or fail with an S3 error."""
+def _request(method, url, headers, missing_ok=False):
+    """Return the body of the response, or fail with an S3 error; None when a 404 is welcome."""
     request = urllib.request.Request(url, headers=headers, method=method)
     try:
         with urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT) as response:
             return response.read()
     except urllib.error.HTTPError as exc:
         detail = _error_detail_of(exc)
+        if exc.code == 404:
+            if missing_ok:
+                return None
+            common.fail("s3_not_found", f"S3 has no such bucket or key, for the request {url}: {detail}")
         if exc.code == 403:
             common.fail("s3_access_denied", f"S3 refused the request {url}: {detail}")
-        if exc.code == 404:
-            common.fail("s3_not_found", f"S3 has no such bucket or key, for the request {url}: {detail}")
         common.fail(
             "s3_endpoint_unreachable",
             f"S3 answered the request {url} with the status {exc.code}: {detail}",
@@ -288,30 +291,62 @@ def _error_detail_of(exc):
     return ": ".join(texts.get(name, "") for name in ("Code", "Message") if texts.get(name))
 
 
+def _listing(source, params):
+    """Return (the keys, the common prefixes, the next token) of one page of a listing."""
+    signer = Signer(load_credentials(), source.region)  # a page signs at its own time
+    url = f"{source.endpoint}/{source.bucket}?{_query(params)}"
+    root = _xml_of(_request("GET", url, signer.headers("GET", url)), "listing")
+    keys = [
+        child.text or ""
+        for element in root.iter()
+        if _local_name(element) == "Contents"
+        for child in element
+        if _local_name(child) == "Key"
+    ]
+    prefixes = [
+        child.text or ""
+        for element in root.iter()
+        if _local_name(element) == "CommonPrefixes"
+        for child in element
+        if _local_name(child) == "Prefix"
+    ]
+    truncated = _text_of(root, "IsTruncated").lower() == "true"
+    return keys, prefixes, _text_of(root, "NextContinuationToken") if truncated else ""
+
+
 def list_keys(source, prefix=None):
     """Return the keys under the key prefix, sorted, one listing page at a time."""
     prefix = source.prefix if prefix is None else prefix
-    signer = Signer(load_credentials(), source.region)
     keys, token = [], ""
     for _ in range(MAX_PAGES):
-        params = {"list-type": "2", "prefix": prefix, "max-keys": str(PAGE_SIZE)}
+        page = {"list-type": "2", "prefix": prefix, "max-keys": str(PAGE_SIZE)}
         if token:
-            params["continuation-token"] = token
-        url = f"{source.endpoint}/{source.bucket}?{_query(params)}"
-        root = _xml_of(_request("GET", url, signer.headers("GET", url)), "listing")
-        keys += [
-            child.text or ""
-            for element in root.iter()
-            if _local_name(element) == "Contents"
-            for child in element
-            if _local_name(child) == "Key"
-        ]
-        if _text_of(root, "IsTruncated").lower() != "true":
-            return sorted(keys)
-        token = _text_of(root, "NextContinuationToken")
+            page["continuation-token"] = token
+        page_keys, _, token = _listing(source, page)
+        keys += page_keys
         if not token:
             return sorted(keys)
     common.fail("s3_too_many_pages", f"The listing of {source.display()} holds more than {MAX_PAGES} pages of keys.")
+
+
+def list_folders(source, prefix=None):
+    """Return the sub-folders of the prefix, one level deep, sorted.
+
+    The listing takes a delimiter, so that S3 folds the keys into the names of their
+    folders and never names a file: a tree of thousands of keys costs a page per folder
+    level, not a page per thousand files.
+    """
+    prefix = source.prefix if prefix is None else prefix
+    folders, token = [], ""
+    for _ in range(MAX_PAGES):
+        page = {"list-type": "2", "prefix": prefix, "delimiter": "/", "max-keys": str(PAGE_SIZE)}
+        if token:
+            page["continuation-token"] = token
+        _, page_folders, token = _listing(source, page)
+        folders += page_folders
+        if not token:
+            return sorted(folder.removeprefix(prefix) for folder in folders if folder != prefix)
+    common.fail("s3_too_many_pages", f"The listing of {source.display()} holds more than {MAX_PAGES} pages of folders.")
 
 
 def _query(params):
@@ -344,20 +379,20 @@ def _local_name(element):
 
 
 def discover_runs(source, prefix=None):
-    """Return the run ids of the results tree, sorted from the oldest to the newest."""
+    """Return the run ids of the results tree, sorted from the oldest to the newest.
+
+    The runs are the day folders and the time folders, taken as the folders of the
+    prefix, one listing per day: the names of the files of a run are never asked for.
+    """
     prefix = source.prefix if prefix is None else prefix
-    return run_ids_from_keys(list_keys(source, prefix), prefix)
-
-
-def run_ids_from_keys(keys, prefix):
-    """Return the run ids that the keys hold, as YYYY-MM-DD/HH-MM-SS, sorted."""
-    runs = set()
-    for key in keys:
-        rest = key.removeprefix(prefix)
-        parts = rest.split("/")
-        if len(parts) >= 2 and common.DAY_DIR.match(parts[0]) and common.TIME_DIR.match(parts[1]):
-            runs.add(f"{parts[0]}/{parts[1]}")
-    return sorted(runs)
+    runs = []
+    for day in list_folders(source, prefix):
+        if not common.DAY_DIR.match(day.rstrip("/")):
+            continue
+        for time_dir in list_folders(source, prefix + day):
+            if common.TIME_DIR.match(time_dir.rstrip("/")):
+                runs.append(f"{day.rstrip('/')}/{time_dir.rstrip('/')}")
+    return runs
 
 
 def resolved_source(options, config, override_dir):
@@ -411,7 +446,7 @@ def _source_slug(source):
     return f"{text[:48]}-{digest}"
 
 
-def materialize_run(source, run_id, allow_raw=True, use_published=True):
+def materialize_run(source, run_id, use_published=True):
     """Return the local folder of the Allure results of the run, in the cache.
 
     The published snapshot of the run comes first: when the run holds snapshot.json,
@@ -419,10 +454,9 @@ def materialize_run(source, run_id, allow_raw=True, use_published=True):
     snapshot, the cache receives the raw *-result.json files and the email JSON. With
     use_published off, the published snapshot is ignored, and the raw files come even
     when the run holds one, which is what a caller does after an unusable snapshot.
-    With allow_raw off, the raw files stay on S3 no matter what, which is what the
-    listing of the runs does: the counts come from the snapshot or the email JSON
-    alone, and a run that has neither shows no counts. Nothing is downloaded twice:
-    the files stay in the cache until the user clears it.
+    This is the path of a comparison; the counts of a listing take materialize_counts,
+    which never asks for the raw files. Nothing is downloaded twice: the files stay in
+    the cache until the user clears it.
     """
     day, time_dir = run_id.split("/")
     results_dir = cache_root(source) / day / time_dir / "allure-results"
@@ -442,8 +476,6 @@ def materialize_run(source, run_id, allow_raw=True, use_published=True):
         return results_dir
     if EMAIL_FILE in names:
         _download(source, key_prefix + EMAIL_FILE, results_dir / EMAIL_FILE, signer)
-    if not allow_raw:
-        return results_dir
     wanted = [name for name in names if name.endswith(RESULT_SUFFIX)]
     if not wanted and not (results_dir / EMAIL_FILE).is_file():
         common.fail("s3_not_found", f"The run {run_id} holds no Allure results on {source.display()}.")
@@ -452,15 +484,52 @@ def materialize_run(source, run_id, allow_raw=True, use_published=True):
     return results_dir
 
 
-def _download(source, key, destination, signer):
-    """Download one object of the bucket into the cache folder."""
-    url = f"{source.endpoint}/{source.bucket}/{urllib.parse.quote(key, safe='/')}"
-    data = _request("GET", url, signer.headers("GET", url))
+def materialize_counts(source, run_id):
+    """Return the local folder that holds the counts of the run, in the cache.
+
+    The counts of a listing come from the snapshot of the run, else from its email
+    JSON, and nothing else: the two small files are taken by their exact keys, so a run
+    that holds neither costs no listing at all, and a raw *-result.json file is never
+    downloaded for a listing. The files stay in the cache, so a second call takes
+    nothing from S3.
+    """
+    day, time_dir = run_id.split("/")
+    results_dir = cache_root(source) / day / time_dir / "allure-results"
+    try:
+        results_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        common.fail("cache_unwritable", f"Cannot use the cache folder {results_dir}: {exc}")
+    if (results_dir / SNAPSHOT_FILE).is_file() or (results_dir / EMAIL_FILE).is_file():
+        return results_dir
+    key_prefix = f"{source.prefix}{day}/{time_dir}/allure-results/"
+    signer = Signer(load_credentials(), source.region)
+    for name in (SNAPSHOT_FILE, EMAIL_FILE):
+        url = _object_url(source, key_prefix + name)
+        body = _request("GET", url, signer.headers("GET", url), missing_ok=True)
+        if body is not None:
+            _write_cached(results_dir / name, body)
+            return results_dir
+    return results_dir
+
+
+def _object_url(source, key):
+    """Return the URL of one object of the bucket."""
+    return f"{source.endpoint}/{source.bucket}/{urllib.parse.quote(key, safe='/')}"
+
+
+def _write_cached(destination, body):
+    """Write one downloaded file into the cache folder, or fail with cache_unwritable."""
     try:
         destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_bytes(data)
+        destination.write_bytes(body)
     except OSError as exc:
         common.fail("cache_unwritable", f"Cannot write the cached file {destination}: {exc}")
+
+
+def _download(source, key, destination, signer):
+    """Download one object of the bucket into the cache folder."""
+    url = _object_url(source, key)
+    _write_cached(destination, _request("GET", url, signer.headers("GET", url)))
 
 
 def write_cache_snapshot(results_dir, snapshot):

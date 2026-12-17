@@ -59,7 +59,8 @@ local tree even when the config names S3, and a source together with `dir=` is a
 The scripts need the credentials of the bucket. They read them from the environment, from
 `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` with the optional `AWS_SESSION_TOKEN`, or
 from `.allure-results-compare/s3-credentials.json` next to the config, which holds the
-same three under the keys `access_key`, `secret_key`, and `session_token`. Without any
+same three under the keys `access_key`, `secret_key`, and `session_token`, or under the
+same names the environment uses. Without any
 credentials the requests go unsigned, which suits a public bucket. The scripts never print
 credentials.
 

@@ -54,6 +54,25 @@ RUN_3 = "2027-01-03/03-00-00"
 RUN_NONE = "2027-01-04/04-00-00"
 
 
+def _items_of(store, prefix, delimiter):
+    """Return the (item, is_folder) entries of a listing; a delimiter folds the keys into folders."""
+    keys = sorted(key for key in store if key.startswith(prefix))
+    if not delimiter:
+        return [(key, False) for key in keys]
+    folders, flat = set(), []
+    for key in keys:
+        rest = key.removeprefix(prefix)
+        cut = rest.find(delimiter)
+        if cut == -1:
+            flat.append(key)
+        else:
+            folders.add(prefix + rest[: cut + 1])
+    items = [(item, True) for item in sorted(folders) if item != prefix]
+    items += [(key, False) for key in flat]
+    items.sort()
+    return items
+
+
 def start_s3(store, bucket, page_size=1000, status=200):
     """Start a fake S3 endpoint that serves the store, and return (endpoint, server, handler)."""
 
@@ -78,16 +97,23 @@ def start_s3(store, bucket, page_size=1000, status=200):
                 self._object(parts.path)
 
         def _list(self, query):
-            """Return one page of the keys under the prefix of the query."""
-            keys = sorted(key for key in Handler.store if key.startswith(query.get("prefix", "")))
+            """Return one page of the listing: the keys, or the folders when a delimiter is set."""
+            items = _items_of(Handler.store, query.get("prefix", ""), query.get("delimiter"))
             start = int(query["continuation-token"]) if query.get("continuation-token") else 0
             stop = start + Handler.page_size
-            page = keys[start:stop]
-            truncated = stop < len(keys)
-            items = "".join(f"<Contents><Key>{escape(key)}</Key></Contents>" for key in page)
-            marker = f"<NextContinuationToken>{start + Handler.page_size}</NextContinuationToken>" if truncated else ""
+            page = items[start:stop]
+            truncated = stop < len(items)
+            contents = "".join(
+                f"<Contents><Key>{escape(key)}</Key></Contents>" for key, is_folder in page if not is_folder
+            )
+            prefixes = "".join(
+                f"<CommonPrefixes><Prefix>{escape(item)}</Prefix></CommonPrefixes>"
+                for item, is_folder in page
+                if is_folder
+            )
+            marker = f"<NextContinuationToken>{stop}</NextContinuationToken>" if truncated else ""
             body = (
-                f"{XML_HEAD}<ListBucketResult {XMLNS}>{items}"
+                f"{XML_HEAD}<ListBucketResult {XMLNS}>{contents}{prefixes}"
                 f"<IsTruncated>{str(truncated).lower()}</IsTruncated>{marker}</ListBucketResult>"
             )
             self._respond(200, body)
@@ -226,6 +252,22 @@ class TestS3Source(S3Test):
         self.assertEqual(credentials["secret_key"], "file-sk")
         self.assertEqual(credentials.get("session_token"), "")
 
+    def test_credentials_file_accepts_the_aws_names(self):
+        """A file that names the keys the way the environment names them holds the pair too."""
+        here = Path.cwd()
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        self.addCleanup(os.chdir, here)
+        os.chdir(folder)
+        path = Path(folder) / common.CONFIG_DIR / s3_source.CREDENTIALS_FILE
+        path.parent.mkdir()
+        path.write_text(
+            json.dumps({"AWS_ACCESS_KEY_ID": "aws-ak", "AWS_SECRET_ACCESS_KEY": "aws-sk"}), encoding="utf-8"
+        )
+        credentials = s3_source.load_credentials()
+        self.assertEqual(credentials["access_key"], "aws-ak")
+        self.assertEqual(credentials["secret_key"], "aws-sk")
+
     def test_without_credentials_the_credentials_are_none(self):
         """No environment and no file means unsigned requests, and None comes back."""
         self.assertIsNone(s3_source.load_credentials())
@@ -320,13 +362,18 @@ class TestS3Server(S3Test):
         self.assertEqual(len(self.handler.requests), after_first)
         self.assertTrue((directory / s3_source.SNAPSHOT_FILE).is_file())
 
-    def test_the_listing_never_takes_the_raw_files(self):
-        """With allow_raw off, the counts come from the snapshot or the email JSON alone."""
-        directory = s3_source.materialize_run(self.source, RUN_1, allow_raw=False)
+    def test_the_counts_cost_two_direct_gets(self):
+        """The counts of a listing come from the two exact keys, with no listing and no raw file."""
+        directory = s3_source.materialize_counts(self.source, RUN_1)
         self.assertEqual(sorted(path.name for path in directory.iterdir()), [s3_source.EMAIL_FILE])
-        directory = s3_source.materialize_run(self.source, RUN_2, allow_raw=False)
-        self.assertEqual(list(directory.iterdir()), [])
+        self.assertFalse(any("list-type" in request["query"] for request in self.handler.requests))
         self.assertFalse(any(request["path"].endswith(s3_source.RESULT_SUFFIX) for request in self.handler.requests))
+        directory = s3_source.materialize_counts(self.source, RUN_2)
+        self.assertEqual(list(directory.iterdir()), [])
+        self.assertEqual(len(self.handler.requests), 4)  # two runs, at most two GETs each
+        after = len(self.handler.requests)
+        s3_source.materialize_counts(self.source, RUN_1)
+        self.assertEqual(len(self.handler.requests), after)  # the cached file stops the requests
 
     def test_prunes_the_raw_files(self):
         """After the snapshot is written, the pruning leaves the snapshot and the email JSON."""
