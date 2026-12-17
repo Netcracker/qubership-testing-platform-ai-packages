@@ -1,0 +1,9 @@
+<deployment>
+  <service name="api" replicas="2">
+    <env key="LOG_LEVEL">info</env>
+  </service>
+  <service name="web" replicas="1">
+    <env key="PORT">8080</env>
+  </service>
+  <service name="worker" replicas="4"/>
+</deployment>

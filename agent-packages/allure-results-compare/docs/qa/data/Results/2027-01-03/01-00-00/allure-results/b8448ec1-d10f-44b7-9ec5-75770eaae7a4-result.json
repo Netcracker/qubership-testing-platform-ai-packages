@@ -1,0 +1,40 @@
+{
+  "uuid": "b8448ec1-d10f-44b7-9ec5-75770eaae7a4",
+  "name": "Test 07",
+  "fullName": "Tests.Suite.Test 07",
+  "historyId": "529043ddbc894471a8be7ee37a08231c",
+  "testCaseId": "c1c6ad57593f49c28a35c8cf0d906f67",
+  "status": "failed",
+  "start": 1797299152402,
+  "stop": 1797299152419,
+  "steps": [
+    {
+      "name": "Prepare ${db} = backup-test-cccccccccccc",
+      "status": "passed",
+      "steps": [
+        {
+          "name": "RequestsLibrary.POST On Session",
+          "status": "passed",
+          "steps": []
+        }
+      ]
+    },
+    {
+      "name": "Connect To Database",
+      "status": "passed",
+      "steps": [
+        {
+          "name": "RequestsLibrary.POST On Session",
+          "status": "failed",
+          "steps": [],
+          "statusDetails": {
+            "message": "expected 200, got 500"
+          }
+        }
+      ]
+    }
+  ],
+  "statusDetails": {
+    "message": "expected 200, got 500"
+  }
+}
