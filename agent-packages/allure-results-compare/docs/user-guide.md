@@ -44,6 +44,7 @@ folder.
 | `S3_URL`      | The results tree on S3: `s3://bucket/prefix/` or `https://host/bucket/prefix/`.         | When every request gives `source=`, or the tree is local.  |
 | `S3_ENDPOINT` | The endpoint of an S3-compatible store, such as MinIO.                                  | For AWS S3.                                                |
 | `S3_REGION`   | The region of the bucket.                                                               | For `us-east-1`, or when the environment names the region. |
+| `PAGE_SIZE`   | The runs of one page of the list; 0 shows every run.                                    | It returns to 25.                                          |
 
 The results tree holds one folder per run, `YYYY-MM-DD/HH-MM-SS`, and each run holds its
 Allure results in `allure-results`, the `*-result.json` files. The email JSON of a run,
@@ -69,16 +70,21 @@ credentials.
 ```text
 /allure-list-results
 /allure-list-results date=2026-12
+/allure-list-results page=2
 /allure-list-results source=s3://allure-results/Opensearch/
 ```
 
 The table holds one row per run: the ID, the testcase counts, and the pass rate. The runs
-come sorted from the oldest to the newest. The two newest ones are the pair that a
-comparison takes by default.
+come sorted from the newest to the oldest, one page at a time: 25 runs on a page by
+default. `page=` picks the page, `page-size=` changes the size, `page-size=0` shows every
+run, and `PAGE_SIZE` of the config holds the default size. The footer names the page and
+the way to the next one. The two newest runs of the tree are the pair that a comparison
+takes by default.
 
-On S3 the counts of a run come from its published snapshot or its email JSON alone: the
-raw `*-result.json` files are never downloaded for a listing, and a run without either
-shows `-`. The header names the source it listed.
+On S3 the counts of a page come from the published snapshot or the email JSON of that
+page's runs alone, and they are fetched only after the page is picked: the raw
+`*-result.json` files are never downloaded for a listing, and a run without either shows
+`-`. The header names the source it listed.
 
 ## Compare two runs
 

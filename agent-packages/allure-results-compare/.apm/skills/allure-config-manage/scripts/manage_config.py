@@ -40,6 +40,7 @@ KEYS = (
     common.S3_URL,
     common.S3_ENDPOINT,
     common.S3_REGION,
+    common.PAGE_SIZE,
 )
 MEANING = {
     common.RESULTS_DIR: "the results tree: the folder with the runs YYYY-MM-DD/HH-MM-SS",
@@ -48,6 +49,7 @@ MEANING = {
     common.S3_URL: "the results tree on S3, as s3://bucket/prefix/ or https://host/bucket/prefix/",
     common.S3_ENDPOINT: "the endpoint of an S3-compatible store; default: AWS S3",
     common.S3_REGION: "the region of the bucket; default: the environment, else us-east-1",
+    common.PAGE_SIZE: "the runs of one page of the list; 0 shows every run; default: 25",
 }
 
 
@@ -81,6 +83,10 @@ def check_value(key, value):
         if not 0 < number < 1:
             return None, f"'{key}' must be a number between 0 and 1, not '{value}'"
         return number, ""
+    if key == common.PAGE_SIZE and value:
+        if not value.isdigit() or int(value) < 1:
+            return None, f"'{key}' must be a whole number of 1 or more, not '{value}'"
+        return int(value), ""
     return value, _check_s3_value(key, value)
 
 

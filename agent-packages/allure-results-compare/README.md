@@ -2,8 +2,8 @@
 
 Skills that work with the Allure results of test runs: they list the runs of a results
 tree and compare the results of two runs. The results tree is a local folder, or a prefix
-on S3. One skill lists every run of the tree, by day
-and time, with its testcase counts and pass rate. A second compares the results of two
+on S3. One skill lists the runs of the tree, newest first, one page at a time, with its
+testcase counts and pass rate. A second compares the results of two
 runs — by default the two newest ones — and reports what changed: the testcases added and
 removed, the testcases that changed their status with their first failed step and its
 message, the deltas of the counts, and the step-level differences. A third shows and
@@ -80,6 +80,7 @@ up. `/allure-config` creates the file when there is none.
 | `S3_URL`      | The results tree on S3: `s3://bucket/prefix/` or `https://host/bucket/prefix/`.          |
 | `S3_ENDPOINT` | The endpoint of an S3-compatible store. Default: AWS S3.                                 |
 | `S3_REGION`   | The region of the bucket. Default: the environment, else `us-east-1`.                    |
+| `PAGE_SIZE`   | The runs of one page of the list; 0 shows every run. Default: 25.                        |
 
 The scripts read the results tree from `RESULTS_DIR`, or from `--dir` of the command, or
 from S3: the `S3_` keys of the config, or the `source=`, `bucket=`, `prefix=`, `endpoint=`,

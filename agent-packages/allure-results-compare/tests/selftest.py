@@ -184,13 +184,58 @@ class TestList(Harness):
     """The list of the runs."""
 
     def test_lists_every_run_with_counts(self):
-        """Every run is one row, with its counts and pass rate."""
+        """Every run is one row, with its counts and pass rate, newest first."""
         code, output, _ = self.run_script(LIST_SCRIPT, f"--dir={self.results}")
         self.assertEqual(code, 0)
         self.assertIn(f"| `{RUN_1}` | 20 | 20 | 0 | 0 | 0 | 100.0 |", output)
         self.assertIn(f"| `{RUN_2}` | 20 | 20 | 0 | 0 | 0 | 100.0 |", output)
         self.assertIn(f"| `{RUN_3}` | 20 | 19 | 1 | 0 | 0 | 95.0 |", output)
-        self.assertIn("4 run(s)", output)
+        self.assertIn("4 run(s) in the tree, newest first", output)
+        self.assertLess(output.index(f"`{RUN_4}`"), output.index(f"`{RUN_1}`"))
+
+    def test_the_newest_run_comes_first(self):
+        """The table opens with the newest run of the tree."""
+        code, output, _ = self.run_script(LIST_SCRIPT, f"--dir={self.results}")
+        self.assertEqual(code, 0)
+        rows = [line for line in output.splitlines() if line.startswith("| `20")]
+        self.assertEqual(rows[0].split("`")[1], RUN_4)
+
+    def test_the_list_is_paged(self):
+        """A page holds the newest runs of the tree, and the footer names the way to the next one."""
+        code, output, _ = self.run_script(LIST_SCRIPT, f"--dir={self.results}", "--page-size=2")
+        self.assertEqual(code, 0)
+        self.assertIn(f"| `{RUN_4}` | 20 | 20 | 0 | 0 | 0 | 100.0 |", output)
+        self.assertIn(f"| `{RUN_3}` | 20 | 19 | 1 | 0 | 0 | 95.0 |", output)
+        self.assertNotIn(f"`{RUN_1}`", output)
+        self.assertIn("Page 1 of 2 (2 runs on a page). The next page: page=2.", output)
+        code, output, _ = self.run_script(LIST_SCRIPT, f"--dir={self.results}", "--page=2", "--page-size=2")
+        self.assertEqual(code, 0)
+        self.assertIn(f"| `{RUN_2}` | 20 | 20 | 0 | 0 | 0 | 100.0 |", output)
+        self.assertIn(f"| `{RUN_1}` | 20 | 20 | 0 | 0 | 0 | 100.0 |", output)
+        self.assertIn("Page 2 of 2 (2 runs on a page). This is the last page.", output)
+
+    def test_a_page_beyond_the_end_is_reported(self):
+        """A page past the last one is reported, and the exit code stays 0."""
+        code, output, _ = self.run_script(LIST_SCRIPT, f"--dir={self.results}", "--page=3", "--page-size=2")
+        self.assertEqual(code, 0)
+        self.assertIn("Page 3 is beyond the end: the tree holds 2 pages of 2 runs.", output)
+
+    def test_a_page_of_zero_shows_every_run(self):
+        """A page size of 0 shows the whole tree on one page, without the paging line."""
+        code, output, _ = self.run_script(LIST_SCRIPT, f"--dir={self.results}", "--page-size=0")
+        self.assertEqual(code, 0)
+        self.assertIn(f"`{RUN_1}`", output)
+        self.assertIn(f"`{RUN_4}`", output)
+        self.assertNotIn("Page 1 of", output)
+
+    def test_the_page_size_comes_from_the_config(self):
+        """PAGE_SIZE of the config holds the size of a page, when no option names one."""
+        self.configure(RESULTS_DIR=str(self.results), PAGE_SIZE=3)
+        code, output, _ = self.run_script(LIST_SCRIPT)
+        self.assertEqual(code, 0)
+        self.assertIn(f"`{RUN_2}`", output)
+        self.assertNotIn(f"`{RUN_1}`", output)
+        self.assertIn("Page 1 of 2 (3 runs on a page).", output)
 
     def test_filters_by_date(self):
         """A filter keeps the runs whose id contains the text."""
@@ -226,16 +271,29 @@ class TestConfig(Harness):
         self.assertIn("| `THRESHOLD` | `0.7` |", output)
         self.assertTrue((self.workspace / ".allure-results-compare" / "config.json").is_file())
 
+    def test_rejects_a_wrong_page_size(self):
+        """A page size that is no whole number of 1 or more is refused, and the config keeps its value."""
+        self.run_script(CONFIG_SCRIPT)
+        self.assert_error(*self.run_script(CONFIG_SCRIPT, "--set", "PAGE_SIZE=abc"), "invalid_value")
+        self.assert_error(*self.run_script(CONFIG_SCRIPT, "--set", "PAGE_SIZE=0"), "invalid_value")
+        self.assert_error(*self.run_script(CONFIG_SCRIPT, "--set", "PAGE_SIZE=-2"), "invalid_value")
+        _, output, _ = self.run_script(CONFIG_SCRIPT)
+        self.assertIn("| `PAGE_SIZE` | not set |", output)
+
     def test_sets_and_removes_a_value(self):
         """A set value is written, and an empty value removes the key again."""
         self.run_script(CONFIG_SCRIPT, "--set", f"RESULTS_DIR={self.results}")
-        code, output, _ = self.run_script(CONFIG_SCRIPT, "--set", f"OUTPUT_DIR={self.output}", "--set", "THRESHOLD=0.8")
+        code, output, _ = self.run_script(
+            CONFIG_SCRIPT, "--set", f"OUTPUT_DIR={self.output}", "--set", "THRESHOLD=0.8", "--set", "PAGE_SIZE=10"
+        )
         self.assertEqual(code, 0)
         self.assertIn("`RESULTS_DIR`", output)
         self.assertIn("| `THRESHOLD` | `0.8` |", output)
+        self.assertIn("| `PAGE_SIZE` | `10` |", output)
         code, output, _ = self.run_script(CONFIG_SCRIPT, "--set", "OUTPUT_DIR=")
         self.assertEqual(code, 0)
         self.assertIn("| `OUTPUT_DIR` | not set |", output)
+        self.assertIn("| `PAGE_SIZE` | `10` |", output)
 
     def test_rejects_a_wrong_threshold(self):
         """A threshold outside 0 to 1 is refused, and the config keeps its value."""
@@ -454,6 +512,24 @@ class TestS3(Harness):
         """A local folder and an S3 source on one command line are an error."""
         url, _ = self.endpoint(self.store_of_tree())
         self.assert_error(*self.run_script(LIST_SCRIPT, f"--dir={self.results}", f"--source={url}"), "s3_bad_source")
+
+    def test_the_counts_come_only_for_the_page(self):
+        """A page of the list fetches the counts of its runs alone: the page comes before the downloads."""
+        store = self.store_of_tree()
+        email = json.dumps({"test_results": {"total_count": 20, "passed_count": 20, "pass_rate": 100.0}})
+        for run in (RUN_3, RUN_4):
+            store[f"{self.prefix}{run}/allure-results/{s3_source.EMAIL_FILE}"] = email.encode("utf-8")
+        url, handler = self.endpoint(store)
+        code, output, _ = self.run_script(LIST_SCRIPT, f"--source={url}", "--page-size=2")
+        self.assertEqual(code, 0, output)
+        self.assertIn(f"| `{RUN_4}` | 20 | 20 | - | - | - | 100.0 |", output)
+        fetched = [
+            request["path"]
+            for request in handler.requests
+            if request["path"].endswith(f"allure-results/{s3_source.EMAIL_FILE}")
+        ]
+        self.assertTrue(fetched, "the two newest runs should have their counts fetched")
+        self.assertFalse(any(f"{RUN_1}/" in path or f"{RUN_2}/" in path for path in fetched))
 
     def test_compares_two_runs_of_s3_through_the_raw_files(self):
         """Runs without a published snapshot come from their raw files, and the cache keeps the snapshots only."""

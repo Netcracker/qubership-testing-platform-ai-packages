@@ -39,6 +39,7 @@ value for the shell.
 | `S3_URL`      | The results tree on S3: `s3://bucket/prefix/` or `https://host/bucket/prefix/`. |
 | `S3_ENDPOINT` | The endpoint of an S3-compatible store. Default: AWS S3.                        |
 | `S3_REGION`   | The region of the bucket. Default: the environment, else `us-east-1`.           |
+| `PAGE_SIZE`   | The runs of one page of the list; 0 shows every run. Default: 25.               |
 
 Set a folder to what the user gives, and don't complete it: the script doesn't check that
 the folder exists. When the user asks to set the output folder without naming one, ask for

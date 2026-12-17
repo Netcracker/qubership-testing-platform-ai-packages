@@ -31,7 +31,9 @@ THRESHOLD = "THRESHOLD"
 S3_URL = "S3_URL"
 S3_ENDPOINT = "S3_ENDPOINT"
 S3_REGION = "S3_REGION"
+PAGE_SIZE = "PAGE_SIZE"
 DEFAULT_THRESHOLD = 0.7
+DEFAULT_PAGE_SIZE = 25
 
 TEMPLATE = {
     RESULTS_DIR: "",
@@ -40,6 +42,7 @@ TEMPLATE = {
     S3_URL: "",
     S3_ENDPOINT: "",
     S3_REGION: "",
+    PAGE_SIZE: "",
 }
 
 DAY_DIR = re.compile(r"^\d{4}-\d{2}-\d{2}$")
