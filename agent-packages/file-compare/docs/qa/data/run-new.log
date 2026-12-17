@@ -1,0 +1,5 @@
+2026-12-16 10:00:01 INFO  Starting service
+2026-12-16 10:00:02     INFO  Loading config from /etc/app/config.yaml
+2026-12-16 10:00:03 WARN  Cache miss for key user-42
+2026-12-16 10:00:04 INFO  Listening on port 8081
+2026-12-16 10:00:05 INFO  Warmup complete

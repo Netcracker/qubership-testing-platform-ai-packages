@@ -1,0 +1,33 @@
+{
+  "uuid": "d741a6d6-5a9f-43be-bec8-f70abfebbe22",
+  "name": "Test 07",
+  "fullName": "Tests.Suite.Test 07",
+  "historyId": "fe3076f2565c40f59f0c3e94d6349fd1",
+  "testCaseId": "d811f46128834da1acf1417459b74f7a",
+  "status": "passed",
+  "start": 1797299152402,
+  "stop": 1797299152419,
+  "steps": [
+    {
+      "name": "Prepare ${db} = backup-test-bbbbbbbbbbbb",
+      "status": "passed",
+      "steps": [
+        {
+          "name": "RequestsLibrary.POST On Session",
+          "status": "passed",
+          "steps": []
+        }
+      ]
+    },
+    {
+      "name": "Do Work 7",
+      "status": "passed",
+      "steps": []
+    },
+    {
+      "name": "Verify Result 7",
+      "status": "passed",
+      "steps": []
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+<deployment>
+  <service name="web" replicas="1">
+    <env key="PORT">8080</env>
+  </service>
+  <service name="api" replicas="3">
+    <env key="LOG_LEVEL">info</env>
+  </service>
+  <service name="db" replicas="1">
+    <env key="STORAGE">ssd</env>
+  </service>
+</deployment>

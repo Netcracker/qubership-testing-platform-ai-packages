@@ -1,0 +1,10 @@
+{
+  "test_results": {
+    "total_count": 10,
+    "passed_count": 10,
+    "failed_count": 0,
+    "broken_count": 0,
+    "skipped_count": 0,
+    "pass_rate": 100.0
+  }
+}
