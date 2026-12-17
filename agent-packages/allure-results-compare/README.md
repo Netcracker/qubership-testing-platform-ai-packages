@@ -80,6 +80,8 @@ up. `/allure-config` creates the file when there is none.
 | `S3_URL`      | The results tree on S3: `s3://bucket/prefix/` or `https://host/bucket/prefix/`.          |
 | `S3_ENDPOINT` | The endpoint of an S3-compatible store. Default: AWS S3.                                 |
 | `S3_REGION`   | The region of the bucket. Default: the environment, else `us-east-1`.                    |
+| `SOURCE`      | The current source of the runs: `local` or `s3`. Empty: the one source the config holds. |
+| `PAGE_SIZE`   | The runs of one page of the list; 0 shows every run. Default: 25.                        |
 | `PAGE_SIZE`   | The runs of one page of the list; 0 shows every run. Default: 25.                        |
 
 The scripts read the results tree from `RESULTS_DIR`, or from `--dir` of the command, or

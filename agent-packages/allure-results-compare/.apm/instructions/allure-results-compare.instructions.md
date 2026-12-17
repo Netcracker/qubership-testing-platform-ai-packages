@@ -16,8 +16,10 @@ carries the user's explicit arguments and follows its own page.
   happen to have open.
 - **A slow run is announced.** A script that reads S3 takes up to a minute to list a
   tree, and a minute or two to compare two runs. Before you run one, tell the user what
-  it will do and how long it takes. The progress lines the script prints on stderr are
-  for the log; the user sees your announcement, and then the result.
+  it will do and how long it takes, and name the source: S3 when the config holds
+  `S3_URL` and the request names no local folder, the local tree otherwise. The progress
+  lines the script prints on stderr are for the log; the user sees your announcement,
+  and then the result.
 - **The output folder comes from the user.** A comparison writes its snapshots and reports
   into `OUTPUT_DIR`. When the config does not hold it, ask the user for the folder, set it
   with allure-config-manage, and run the comparison again. Don't pick a folder yourself.
@@ -34,7 +36,10 @@ carries the user's explicit arguments and follows its own page.
 - **The results may be on S3.** When the request names a bucket, an S3 URL, or the results
   on S3, give the source to the script: `source=`, or `bucket=` with `prefix=`. Don't
   download or read Allure files from S3 yourself, and don't copy runs to a local folder for
-  the scripts. The scripts hold what they download in a cache under the system temporary
+  the scripts. When the config holds both `RESULTS_DIR` and `S3_URL` and the request names
+  neither, the scripts refuse to pick: ask the user which source to read, and offer to
+  empty one of the keys with allure-config-manage. The scripts hold what they download in
+  a cache under the system temporary
   directory, and clear nothing on their own: when the user asks to clear the cache, delete
   the folder `<temp>/allure-results-compare/cache` and say so.
 - **The config goes through its script.** Show and change `.allure-results-compare/

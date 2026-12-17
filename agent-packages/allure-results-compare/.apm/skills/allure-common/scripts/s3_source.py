@@ -415,14 +415,43 @@ def resolved_source(options, config, override_dir):
     Options holds the source options of the script by the names of OPTIONS, config the
     same under the S3_ keys. An explicit local folder of `override_dir` wins over the
     source of the config; an explicit source together with a local folder is an error.
+
+    Without an explicit source, the current one is SOURCE of the config: `s3` reads
+    S3_URL, `local` reads RESULTS_DIR. When SOURCE is empty, the one source the config
+    holds is the current one; when the config holds both and names no current source,
+    the script refuses to pick, and the user says which one to read.
     """
-    source = resolve_source(options, config)
-    if source is None:
-        return None
-    if not override_dir:
-        return source
     if options.get("source") or options.get("bucket"):
-        common.fail("s3_bad_source", "Give either a local folder (--dir) or an S3 source, not both.")
+        if override_dir:
+            common.fail("s3_bad_source", "Give either a local folder (--dir) or an S3 source, not both.")
+        return resolve_source(options, config)
+    if override_dir:
+        return None
+    source_setting = (config.get(common.SOURCE) or "").strip().lower()
+    s3_url = (config.get(common.S3_URL) or "").strip()
+    results_dir = (config.get(common.RESULTS_DIR) or "").strip()
+    if source_setting and source_setting not in ("local", "s3"):
+        common.fail(
+            "bad_argument",
+            f"SOURCE must be 'local' or 's3', not '{source_setting}'. Set it with /allure-config.",
+        )
+    if source_setting == "s3":
+        if not s3_url:
+            common.fail(
+                "s3_bad_source", "SOURCE=s3, but S3_URL of the config is empty. Set S3_URL with /allure-config."
+            )
+        return resolve_source({"source": s3_url}, config)
+    if source_setting == "local":
+        return None
+    if results_dir and s3_url:
+        common.fail(
+            "source_ambiguous",
+            "The config holds both RESULTS_DIR and S3_URL, and SOURCE names no current one. "
+            "Say which source to read: pass source= for S3 or dir= for the local tree, "
+            "or set SOURCE=local or SOURCE=s3 with /allure-config.",
+        )
+    if s3_url:
+        return resolve_source({"source": s3_url}, config)
     return None
 
 

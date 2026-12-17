@@ -28,8 +28,9 @@ Quote each value for the shell.
 On S3 the script lists the folders of the tree and then fetches the counts of the page's
 runs, and this takes up to a minute over the network, and seconds when the counts are
 already in the cache. Before you run the script, tell the user what it will do and how
-long it takes. The script prints its progress on stderr as it goes; the error, when one
-comes, is the last line there.
+long it takes, and name the source it will read: S3 or the local tree, by `SOURCE` of
+the config, or by the one source it holds. The script prints its progress on stderr as
+it goes; the error, when one comes, is the last line there.
 
 ## Map the request to options
 
@@ -47,7 +48,11 @@ comes, is the last line there.
 
 A filter is a text that the run ID contains, such as `--date 2026-12`. Pass it as the user
 wrote it. An explicit `--dir` reads a local tree even when the config names S3; a source
-together with `--dir` is an error.
+together with `--dir` is an error. When the config holds both `RESULTS_DIR` and `S3_URL`
+and the request names neither, the script stops with `source_ambiguous`: ask the user
+which source to read, pass it with `dir=` or `source=`, and offer to set `SOURCE=local`
+or `SOURCE=s3` with /allure-config, so that the question is settled for the next
+requests too.
 
 ## Result
 
@@ -59,12 +64,13 @@ the pair that a comparison takes by default; when the user asks what changed, fo
 allure-results-compare. An error comes as one JSON object on stderr with exit status
 1; report its `message` and the remedy it names.
 
-| Result                                      | Say                                                                                                |
-| -----------------------------------------   | --------------------------------------------------------------------                               |
-| The table of runs                           | Show it as printed.                                                                                |
-| `No run matches ...`                        | Say that nothing matched. Offer to list every run without the filter.                              |
-| `The results tree holds no runs yet.`       | Say so, and name the folder the message shows.                                                     |
-| `results_dir_missing`                       | Set `RESULTS_DIR` with allure-config-manage, or give `--dir`.                                      |
-| `config_missing`                            | Run /allure-config to create the config.                                                           |
-| `s3_access_denied`                          | Say that S3 refused the request, and check the credentials with the user.                          |
-| `s3_not_found` or `s3_endpoint_unreachable` | Name the source the message shows, and check the URL, the endpoint, and the network with the user. |
+| Result                                      | Say                                                                                                  |
+| -----------------------------------------   | --------------------------------------------------------------------                                 |
+| The table of runs                           | Show it as printed.                                                                                  |
+| `No run matches ...`                        | Say that nothing matched. Offer to list every run without the filter.                                |
+| `The results tree holds no runs yet.`       | Say so, and name the folder the message shows.                                                       |
+| `results_dir_missing`                       | Set `RESULTS_DIR` with allure-config-manage, or give `--dir`.                                        |
+| `config_missing`                            | Run /allure-config to create the config.                                                             |
+| `source_ambiguous`                          | The config holds both sources. Ask which one to read, and offer to set `SOURCE` with /allure-config. |
+| `s3_access_denied`                          | Say that S3 refused the request, and check the credentials with the user.                            |
+| `s3_not_found` or `s3_endpoint_unreachable` | Name the source the message shows, and check the URL, the endpoint, and the network with the user.   |

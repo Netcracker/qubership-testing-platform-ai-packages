@@ -30,16 +30,23 @@ value for the shell.
 | "the results are on S3 at s3://bucket/x/"   | `--set S3_URL=s3://bucket/x/`   |
 | "set the S3 endpoint to X"                  | `--set S3_ENDPOINT=X`           |
 | "set the S3 region to X"                    | `--set S3_REGION=X`             |
+| "now work with the local tree"              | `--set SOURCE=local`            |
+| "switch to S3"                              | `--set SOURCE=s3`               |
 
-| Key           | Holds                                                                           |
-| ------------- | ----------------------------------------------------------------------------    |
-| `RESULTS_DIR` | The results tree: the folder with the runs `YYYY-MM-DD/HH-MM-SS`.               |
-| `OUTPUT_DIR`  | The folder that receives the snapshots and the reports of a comparison.         |
-| `THRESHOLD`   | The Jaccard similarity below which two testcase sets count as unrelated. 0.7.   |
-| `S3_URL`      | The results tree on S3: `s3://bucket/prefix/` or `https://host/bucket/prefix/`. |
-| `S3_ENDPOINT` | The endpoint of an S3-compatible store. Default: AWS S3.                        |
-| `S3_REGION`   | The region of the bucket. Default: the environment, else `us-east-1`.           |
-| `PAGE_SIZE`   | The runs of one page of the list; 0 shows every run. Default: 25.               |
+| Key           | Holds                                                                                    |
+| ------------- | --------------------------------------------------------------------------------         |
+| `RESULTS_DIR` | The results tree: the folder with the runs `YYYY-MM-DD/HH-MM-SS`.                        |
+| `OUTPUT_DIR`  | The folder that receives the snapshots and the reports of a comparison.                  |
+| `THRESHOLD`   | The Jaccard similarity below which two testcase sets count as unrelated. 0.7.            |
+| `S3_URL`      | The results tree on S3: `s3://bucket/prefix/` or `https://host/bucket/prefix/`.          |
+| `S3_ENDPOINT` | The endpoint of an S3-compatible store. Default: AWS S3.                                 |
+| `S3_REGION`   | The region of the bucket. Default: the environment, else `us-east-1`.                    |
+| `SOURCE`      | The current source of the runs: `local` or `s3`. Empty: the one source the config holds. |
+| `PAGE_SIZE`   | The runs of one page of the list; 0 shows every run. Default: 25.                        |
+
+Both sources may sit in the config at once, and `SOURCE` says which one the scripts read
+by default. When the config holds both and `SOURCE` is empty, a script stops with
+`source_ambiguous`, and you ask the user which source to read.
 
 Set a folder to what the user gives, and don't complete it: the script doesn't check that
 the folder exists. When the user asks to set the output folder without naming one, ask for

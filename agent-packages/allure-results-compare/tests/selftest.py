@@ -280,6 +280,17 @@ class TestConfig(Harness):
         _, output, _ = self.run_script(CONFIG_SCRIPT)
         self.assertIn("| `PAGE_SIZE` | not set |", output)
 
+    def test_rejects_a_wrong_source(self):
+        """SOURCE accepts only local and s3, and an empty value removes it."""
+        self.run_script(CONFIG_SCRIPT)
+        self.assert_error(*self.run_script(CONFIG_SCRIPT, "--set", "SOURCE=git"), "invalid_value")
+        code, output, _ = self.run_script(CONFIG_SCRIPT, "--set", "SOURCE=s3")
+        self.assertEqual(code, 0)
+        self.assertIn("| `SOURCE` | `s3` |", output)
+        code, output, _ = self.run_script(CONFIG_SCRIPT, "--set", "SOURCE=")
+        self.assertEqual(code, 0)
+        self.assertIn("| `SOURCE` | not set |", output)
+
     def test_sets_and_removes_a_value(self):
         """A set value is written, and an empty value removes the key again."""
         self.run_script(CONFIG_SCRIPT, "--set", f"RESULTS_DIR={self.results}")
@@ -532,6 +543,29 @@ class TestS3(Harness):
         ]
         self.assertTrue(fetched, "the two newest runs should have their counts fetched")
         self.assertFalse(any(f"{RUN_1}/" in path or f"{RUN_2}/" in path for path in fetched))
+
+    def test_a_config_with_both_sources_asks_for_the_source(self):
+        """RESULTS_DIR and S3_URL together need the current source named: the script refuses to pick."""
+        url, _ = self.endpoint(self.store_of_tree())
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output), S3_URL=url)
+        self.assert_error(*self.run_script(LIST_SCRIPT), "source_ambiguous")
+        self.assert_error(*self.compare(f"--run={RUN_4}"), "source_ambiguous")
+        code, output, _ = self.run_script(LIST_SCRIPT, f"--source={url}")
+        self.assertEqual(code, 0, output)
+        code, output, _ = self.run_script(LIST_SCRIPT, f"--dir={self.results}")
+        self.assertEqual(code, 0, output)
+
+    def test_the_current_source_comes_from_the_config(self):
+        """SOURCE of the config picks between the two sources without an explicit one in the request."""
+        url, _ = self.endpoint(self.store_of_tree())
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output), S3_URL=url, SOURCE="s3")
+        code, output, _ = self.run_script(LIST_SCRIPT)
+        self.assertEqual(code, 0, output)
+        self.assertIn("s3://", output)
+        self.configure(SOURCE="local")
+        code, output, _ = self.run_script(LIST_SCRIPT)
+        self.assertEqual(code, 0, output)
+        self.assertNotIn("s3://", output)
 
     def test_compares_two_runs_of_s3_through_the_raw_files(self):
         """Runs without a published snapshot come from their raw files, and the cache keeps the snapshots only."""

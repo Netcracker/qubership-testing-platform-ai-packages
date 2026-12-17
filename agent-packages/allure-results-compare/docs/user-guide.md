@@ -44,6 +44,7 @@ folder.
 | `S3_URL`      | The results tree on S3: `s3://bucket/prefix/` or `https://host/bucket/prefix/`.         | When every request gives `source=`, or the tree is local.  |
 | `S3_ENDPOINT` | The endpoint of an S3-compatible store, such as MinIO.                                  | For AWS S3.                                                |
 | `S3_REGION`   | The region of the bucket.                                                               | For `us-east-1`, or when the environment names the region. |
+| `SOURCE`      | The current source of the runs: `local` or `s3`.                                        | When the config holds one source, or the request names it. |
 | `PAGE_SIZE`   | The runs of one page of the list; 0 shows every run.                                    | It returns to 25.                                          |
 
 The results tree holds one folder per run, `YYYY-MM-DD/HH-MM-SS`, and each run holds its
@@ -54,7 +55,11 @@ counts of the list faster; without it the script counts the result files.
 The tree may also live on S3, in the same layout: the key prefix holds the run folders,
 and each run holds its results in `allure-results/` under it. Name the source with
 `S3_URL` in the config, or with `source=` in a request, or with `bucket=` and `prefix=`;
-`endpoint=` and `region=` fill in the store that is not AWS S3. An explicit `dir=` reads a
+`endpoint=` and `region=` fill in the store that is not AWS S3. Both sources may sit in
+the config at once, and `SOURCE` says which one is current: `local` or `s3`. When
+`SOURCE` is empty, the one source the config holds is the current one; with both sources
+and an empty `SOURCE` a script stops with `source_ambiguous`: name the source in the
+request, or set `SOURCE` with `/allure-config`. An explicit `dir=` reads a
 local tree even when the config names S3, and a source together with `dir=` is an error.
 
 The scripts need the credentials of the bucket. They read them from the environment, from
@@ -163,28 +168,29 @@ The scripts report an error as one JSON object on stderr, with exit status 1. Th
 progress of a run goes to stderr as well, and the error is its last line. The agent
 reports the `message` and the remedy.
 
-| Error                     | When                                                                                          | Remedy                                                                                 |
-| ------------------------  | --------------------------------------------------------------------------------              | ------------------------------------------------------------------------------         |
-| `config_missing`          | There is no `.allure-results-compare/config.json` from the working directory up.              | Run `/allure-config`, or give `dir=`.                                                  |
-| `config_unreadable`       | The config holds no JSON object, or cannot be read.                                           | Fix or recreate the config with `/allure-config`.                                      |
-| `config_unwritable`       | The config cannot be written.                                                                 | Check the permissions of the folder.                                                   |
-| `results_dir_missing`     | `RESULTS_DIR` is empty, or the folder does not exist.                                         | Set it with `/allure-config`, or give `dir=`.                                          |
-| `output_dir_missing`      | `OUTPUT_DIR` is empty and no `output=` was given.                                             | Name the folder to the agent; it sets it with `/allure-config`.                        |
-| `output_dir_unwritable`   | The output folder cannot be created or written.                                               | Check the permissions, or set another folder.                                          |
-| `run_not_found`           | No run matches the ID or the part of an ID.                                                   | List the runs with `/allure-list-results`, and give the full ID.                       |
-| `ambiguous_run`           | The text matches several runs.                                                                | Give the full ID, `YYYY-MM-DD/HH-MM-SS`.                                               |
-| `no_previous_run`         | `run=` names the oldest run, and there is none before it.                                     | Give `vs=` with another run.                                                           |
-| `run_results_missing`     | The run holds no `*-result.json` files.                                                       | Check that the run finished and the results are in `allure-results`.                   |
-| `same_run`                | `run=` and `vs=` name the same run.                                                           | Give two different runs.                                                               |
-| `bad_argument`            | The command line is wrong, for example `vs=` without `run=`.                                  | Correct the command.                                                                   |
-| `unknown_key`             | `/allure-config` was given a key that the config doesn't hold.                                | Use `RESULTS_DIR`, `OUTPUT_DIR`, `THRESHOLD`, `S3_URL`, `S3_ENDPOINT`, or `S3_REGION`. |
-| `invalid_value`           | A value is wrong, for example a `THRESHOLD` outside 0 to 1, or an `S3_URL` that is no URL.    | Correct the value. Nothing was changed.                                                |
-| `s3_bad_source`           | The source is not a URL the scripts read, or a local folder was given together with a source. | Correct `source=`, or the `S3_URL` of the config.                                      |
-| `s3_endpoint_unreachable` | The endpoint did not answer, or answered without the listing of S3.                           | Check the URL, the endpoint, and the network.                                          |
-| `s3_access_denied`        | S3 refused the request.                                                                       | Check the credentials of the bucket.                                                   |
-| `s3_not_found`            | S3 has no such bucket, prefix, key, or run.                                                   | Check the source, and list the runs.                                                   |
-| `s3_too_many_pages`       | The listing of the source holds more than 500 pages of keys.                                  | Narrow the prefix of the source.                                                       |
-| `cache_unwritable`        | The cache under the system temporary directory cannot be used.                                | Check the free space and the permissions of the temp folder.                           |
+| Error                     | When                                                                                                          | Remedy                                                                                                        |
+| ------------------------  | --------------------------------------------------------------------------------                              | ------------------------------------------------------------------------------                                |
+| `config_missing`          | There is no `.allure-results-compare/config.json` from the working directory up.                              | Run `/allure-config`, or give `dir=`.                                                                         |
+| `config_unreadable`       | The config holds no JSON object, or cannot be read.                                                           | Fix or recreate the config with `/allure-config`.                                                             |
+| `config_unwritable`       | The config cannot be written.                                                                                 | Check the permissions of the folder.                                                                          |
+| `results_dir_missing`     | `RESULTS_DIR` is empty, or the folder does not exist.                                                         | Set it with `/allure-config`, or give `dir=`.                                                                 |
+| `output_dir_missing`      | `OUTPUT_DIR` is empty and no `output=` was given.                                                             | Name the folder to the agent; it sets it with `/allure-config`.                                               |
+| `output_dir_unwritable`   | The output folder cannot be created or written.                                                               | Check the permissions, or set another folder.                                                                 |
+| `run_not_found`           | No run matches the ID or the part of an ID.                                                                   | List the runs with `/allure-list-results`, and give the full ID.                                              |
+| `ambiguous_run`           | The text matches several runs.                                                                                | Give the full ID, `YYYY-MM-DD/HH-MM-SS`.                                                                      |
+| `no_previous_run`         | `run=` names the oldest run, and there is none before it.                                                     | Give `vs=` with another run.                                                                                  |
+| `run_results_missing`     | The run holds no `*-result.json` files.                                                                       | Check that the run finished and the results are in `allure-results`.                                          |
+| `same_run`                | `run=` and `vs=` name the same run.                                                                           | Give two different runs.                                                                                      |
+| `bad_argument`            | The command line is wrong, for example `vs=` without `run=`.                                                  | Correct the command.                                                                                          |
+| `unknown_key`             | `/allure-config` was given a key that the config doesn't hold.                                                | Use `RESULTS_DIR`, `OUTPUT_DIR`, `THRESHOLD`, `S3_URL`, `S3_ENDPOINT`, `S3_REGION`, `SOURCE`, or `PAGE_SIZE`. |
+| `invalid_value`           | A value is wrong, for example a `THRESHOLD` outside 0 to 1, or an `S3_URL` that is no URL.                    | Correct the value. Nothing was changed.                                                                       |
+| `source_ambiguous`        | The config holds both `RESULTS_DIR` and `S3_URL`, and neither the request nor `SOURCE` names the current one. | Say which source to read, or set `SOURCE=local` or `SOURCE=s3` with `/allure-config`.                         |
+| `s3_bad_source`           | The source is not a URL the scripts read, or a local folder was given together with a source.                 | Correct `source=`, or the `S3_URL` of the config.                                                             |
+| `s3_endpoint_unreachable` | The endpoint did not answer, or answered without the listing of S3.                                           | Check the URL, the endpoint, and the network.                                                                 |
+| `s3_access_denied`        | S3 refused the request.                                                                                       | Check the credentials of the bucket.                                                                          |
+| `s3_not_found`            | S3 has no such bucket, prefix, key, or run.                                                                   | Check the source, and list the runs.                                                                          |
+| `s3_too_many_pages`       | The listing of the source holds more than 500 pages of keys.                                                  | Narrow the prefix of the source.                                                                              |
+| `cache_unwritable`        | The cache under the system temporary directory cannot be used.                                                | Check the free space and the permissions of the temp folder.                                                  |
 
 ## Check the package
 

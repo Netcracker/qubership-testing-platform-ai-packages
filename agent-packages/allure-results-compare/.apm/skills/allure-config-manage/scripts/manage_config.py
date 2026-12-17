@@ -40,6 +40,7 @@ KEYS = (
     common.S3_URL,
     common.S3_ENDPOINT,
     common.S3_REGION,
+    common.SOURCE,
     common.PAGE_SIZE,
 )
 MEANING = {
@@ -49,6 +50,7 @@ MEANING = {
     common.S3_URL: "the results tree on S3, as s3://bucket/prefix/ or https://host/bucket/prefix/",
     common.S3_ENDPOINT: "the endpoint of an S3-compatible store; default: AWS S3",
     common.S3_REGION: "the region of the bucket; default: the environment, else us-east-1",
+    common.SOURCE: "the current source of the runs: local or s3; empty means the one source the config holds",
     common.PAGE_SIZE: "the runs of one page of the list; 0 shows every run; default: 25",
 }
 
@@ -83,10 +85,19 @@ def check_value(key, value):
         if not 0 < number < 1:
             return None, f"'{key}' must be a number between 0 and 1, not '{value}'"
         return number, ""
+    return _check_setting_value(key, value)
+
+
+def _check_setting_value(key, value):
+    """Return (the value to store, "") or (None, the problem) for PAGE_SIZE or SOURCE."""
     if key == common.PAGE_SIZE and value:
         if not value.isdigit() or int(value) < 1:
             return None, f"'{key}' must be a whole number of 1 or more, not '{value}'"
         return int(value), ""
+    if key == common.SOURCE and value:
+        if value.lower() not in ("local", "s3"):
+            return None, f"'{key}' must be 'local' or 's3', not '{value}'"
+        return value.lower(), ""
     return value, _check_s3_value(key, value)
 
 

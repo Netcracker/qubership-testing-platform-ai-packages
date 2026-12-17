@@ -26,8 +26,9 @@ Quote each value for the shell.
 
 On S3 the script lists the folders of the tree and downloads the files of the two runs,
 and this takes a minute or two over the network. Before you run the script, tell the
-user what it will do and how long it takes. The script prints its progress on stderr as
-it goes; the error, when one comes, is the last line there.
+user what it will do and how long it takes, and name the source it will read: S3 or the
+local tree, by `SOURCE` of the config, or by the one source it holds. The script prints
+its progress on stderr as it goes; the error, when one comes, is the last line there.
 
 The script prints the report in Markdown. Show it to the user exactly as it is, the whole
 report included: don't shorten, reformat, or summarize it unless the user asks. You may add
@@ -55,7 +56,10 @@ A run is named by its ID `YYYY-MM-DD/HH-MM-SS`; a part of an ID finds the run wh
 unique. Pass the ID as the user wrote it. Of two named runs, the script makes the earlier
 one run A and the later one run B, whatever the order of the arguments. An explicit `--dir`
 reads a local tree even when the config names S3; a source together with `--dir` is an
-error.
+error. When the config holds both `RESULTS_DIR` and `S3_URL` and the request names
+neither, the script stops with `source_ambiguous`: ask the user which source to read,
+pass it with `dir=` or `source=`, and offer to set `SOURCE=local` or `SOURCE=s3` with
+/allure-config, so that the question is settled for the next requests too.
 
 ## How the comparison works
 
