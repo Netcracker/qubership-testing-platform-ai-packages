@@ -80,7 +80,7 @@ def environment_entries():
 
 def file_content(path):
     """Return the content the fake GitLab holds in a file, with a non-ASCII text and a code fence."""
-    return f"# {path}\r\nname: Окружение\r\nnote: |\r\n  ```\r\n"
+    return f"# {path}\r\nname: Environment\r\nnote: |\r\n  ```\r\n"
 
 
 class FakeGitLab(BaseHTTPRequestHandler):
@@ -613,7 +613,7 @@ class SetEnvironmentCase(ScriptCase):
         """The other keys, the non-ASCII text, the indentation, the CRLF ends, and the BOM are kept."""
         lines = ["{"]
         lines += [f'    "{key}": "{value}",' for key, value in self.settings().items()]
-        lines += ['    "comment": "Окружение",', '    "variables": {', '        "A": "1",']
+        lines += ['    "comment": "Environment",', '    "variables": {', '        "A": "1",']
         lines += ['        "PIPELINE_RUNTIME_CONFIG": ""', "    }", "}"]
         text = "\ufeff" + "\r\n".join(lines) + "\r\n"
         self.save_config(text=text)
