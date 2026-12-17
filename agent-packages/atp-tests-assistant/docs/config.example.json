@@ -1,0 +1,33 @@
+{
+  "GITLAB_URL": "",
+  "GITLAB_PROJECT_ID": "",
+  "GITLAB_REF": "main",
+  "RUN_TESTS_CONFIRM": true,
+  "GITLAB_TOKEN_ENV": "GITLAB_TOKEN",
+  "TESTS_FOLDER": "TestGeneration/tests/TestScenario",
+  "ENV_CONFIGURATION_FOLDER": "TestGeneration/environment-configuration",
+  "LOCAL_ROOT_FOLDER": "",
+  "ORCHESTRATOR_URL": "",
+  "DOWNSTREAM_STAGE": "1. Run ATP3 tests",
+  "RUN_ID_PATTERN": "Run submitted: id=(?P<value>[0-9a-f-]{36})",
+  "BUSINESS_ID_PATTERNS": {
+    "customerId": "^customerId:[ \\t]*(?P<value>\\d+)[ \\t]*$"
+  },
+  "DISCOVERY_TIMEOUT": 420,
+  "DISCOVERY_INTERVAL": 5,
+  "DISCOVERY_SLOW_INTERVAL": 15,
+  "BUSINESS_IDS_AS_LINKS": false,
+  "BUSINESS_ID_LINK_TEMPLATES": [
+    "get_property('crm','HTTP','url')/ncobject.jsp?id=$ID"
+  ],
+  "variables": {
+    "ATP_TESTS_GIT_REPO_URL": "",
+    "ATP_TESTS_GIT_REPO_BRANCH": "main",
+    "PIPELINE_RUNTIME_CONFIG": "",
+    "EXECUTION_TYPE": "test",
+    "EXECUTION_NAME": "",
+    "ENABLE_JIRA_INTEGRATION": "false",
+    "SEND_WEBEX_NOTIFICATION": "false",
+    "EXTRA_VARS": ""
+  }
+}
