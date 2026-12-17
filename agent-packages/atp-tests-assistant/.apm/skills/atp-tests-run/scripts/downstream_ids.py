@@ -277,7 +277,8 @@ def _group_body(source):
     close = _close_of_group(source, start)
     if close is None:
         return None
-    return source[start + prefix : close]
+    first = start + prefix
+    return source[first:close]
 
 
 def _class_takes_terminator(class_text):
@@ -315,13 +316,15 @@ def _takes_terminator(body):
     char = body[end - 1]
     if char == ")":
         opening = _open_of_group(body, end - 1)
-        return opening is not None and _takes_terminator(body[opening + 1 : end - 1])
+        # the slice reads only when opening is not None, so the fallback values never reach it
+        first, last = (opening + 1, end - 1) if opening is not None else (0, 0)
+        return opening is not None and _takes_terminator(body[first:last])
     if char == "]":
         opening = body.rfind("[", 0, end)
-        if opening < 0 or (opening > 0 and body[opening - 1] == "\\"):
-            return False
-        return _class_takes_terminator(body[opening:end])
-    return body[end - 2 : end] in ("\\S", "\\W", "\\D") or char == "."
+        escaped = opening > 0 and body[opening - 1] == "\\"
+        return opening >= 0 and not escaped and _class_takes_terminator(body[opening:end])
+    first = end - 2
+    return body[first:end] in ("\\S", "\\W", "\\D") or char == "."
 
 
 def run_id_pattern_warning(source):

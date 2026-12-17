@@ -209,7 +209,7 @@ until `DISCOVERY_TIMEOUT` ends the search without identifiers. The sample above 
 so no character that follows it can get into the value.
 
 A pattern that can capture the terminator, such as `(?P<value>\S+)`, is named in `discovery.warning` of the plan and
-of the result. At run time, a run ID that ends with a punctuation character is reported in the progress output when it
+of the result. At runtime, a run ID that ends with a punctuation character is reported in the progress output when it
 is found, and eight answers of 404 for the runner log in a row after the run was found stop the search with
 `runner_log_missing` in `discovery.stopped`: the likeliest cause is a `RUN_ID_PATTERN` that captured such a character.
 
