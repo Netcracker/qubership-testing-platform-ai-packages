@@ -27,5 +27,11 @@ carries the user's explicit arguments and follows its own page.
 - **The steps differ between green runs.** The step-level differences of the report are
   informational: values that differ from run to run and branches that the environment
   takes show up there. Don't report them as problems unless the user asks.
+- **The results may be on S3.** When the request names a bucket, an S3 URL, or the results
+  on S3, give the source to the script: `source=`, or `bucket=` with `prefix=`. Don't
+  download or read Allure files from S3 yourself, and don't copy runs to a local folder for
+  the scripts. The scripts hold what they download in a cache under the system temporary
+  directory, and clear nothing on their own: when the user asks to clear the cache, delete
+  the folder `<temp>/allure-results-compare/cache` and say so.
 - **The config goes through its script.** Show and change `.allure-results-compare/
   config.json` with allure-config-manage, and change only what the user asked to change.

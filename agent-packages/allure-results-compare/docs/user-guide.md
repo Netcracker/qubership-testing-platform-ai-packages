@@ -31,31 +31,53 @@ folder.
 {
   "RESULTS_DIR": "C:/allure/Opensearch/Results",
   "OUTPUT_DIR": "D:/allure-compare",
-  "THRESHOLD": 0.7
+  "THRESHOLD": 0.7,
+  "S3_URL": "s3://allure-results/Opensearch/"
 }
 ```
 
-| Key           | Holds                                                                                   | When it can stay empty                        |
-| ------------- | --------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `RESULTS_DIR` | The results tree, the folder with the runs `YYYY-MM-DD/HH-MM-SS`.                       | When every request gives `dir=`.              |
-| `OUTPUT_DIR`  | The folder that receives the snapshots and the reports of a comparison.                 | Until the first comparison; the agent asks.   |
-| `THRESHOLD`   | The Jaccard similarity below which two testcase sets count as unrelated.                | It returns to 0.7.                            |
+| Key           | Holds                                                                                   | When it can stay empty                                     |
+| ------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------   |
+| `RESULTS_DIR` | The results tree, the folder with the runs `YYYY-MM-DD/HH-MM-SS`.                       | When every request gives `dir=`, or the tree is on S3.     |
+| `OUTPUT_DIR`  | The folder that receives the snapshots and the reports of a comparison.                 | Until the first comparison; the agent asks.                |
+| `THRESHOLD`   | The Jaccard similarity below which two testcase sets count as unrelated.                | It returns to 0.7.                                         |
+| `S3_URL`      | The results tree on S3: `s3://bucket/prefix/` or `https://host/bucket/prefix/`.         | When every request gives `source=`, or the tree is local.  |
+| `S3_ENDPOINT` | The endpoint of an S3-compatible store, such as MinIO.                                  | For AWS S3.                                                |
+| `S3_REGION`   | The region of the bucket.                                                               | For `us-east-1`, or when the environment names the region. |
 
 The results tree holds one folder per run, `YYYY-MM-DD/HH-MM-SS`, and each run holds its
 Allure results in `allure-results`, the `*-result.json` files. The email JSON of a run,
 `email-notification-results-generated.json`, is read when it is there, and gives the
 counts of the list faster; without it the script counts the result files.
 
+The tree may also live on S3, in the same layout: the key prefix holds the run folders,
+and each run holds its results in `allure-results/` under it. Name the source with
+`S3_URL` in the config, or with `source=` in a request, or with `bucket=` and `prefix=`;
+`endpoint=` and `region=` fill in the store that is not AWS S3. An explicit `dir=` reads a
+local tree even when the config names S3, and a source together with `dir=` is an error.
+
+The scripts need the credentials of the bucket. They read them from the environment, from
+`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` with the optional `AWS_SESSION_TOKEN`, or
+from `.allure-results-compare/s3-credentials.json` next to the config, which holds the
+same three under the keys `access_key`, `secret_key`, and `session_token`. Without any
+credentials the requests go unsigned, which suits a public bucket. The scripts never print
+credentials.
+
 ## List the runs
 
 ```text
 /allure-list-results
 /allure-list-results date=2026-12
+/allure-list-results source=s3://allure-results/Opensearch/
 ```
 
 The table holds one row per run: the ID, the testcase counts, and the pass rate. The runs
 come sorted from the oldest to the newest. The two newest ones are the pair that a
 comparison takes by default.
+
+On S3 the counts of a run come from its published snapshot or its email JSON alone: the
+raw `*-result.json` files are never downloaded for a listing, and a run without either
+shows `-`. The header names the source it listed.
 
 ## Compare two runs
 
@@ -63,11 +85,17 @@ comparison takes by default.
 /allure-compare-results
 /allure-compare-results run=2026-12-15
 /allure-compare-results run=2026-12-14/01-30-28 vs=2026-12-15/01-27-18
+/allure-compare-results run=2026-12-15 source=s3://allure-results/Opensearch/
 ```
 
 Without arguments the command compares the two newest runs. With `run=` only, it compares
 that run with the one before it. With `run=` and `vs=`, it compares the two, whichever
 order you name them in: the earlier one becomes run A.
+
+On S3 a run with a published `snapshot.json` compares by the snapshots alone, and no raw
+file leaves the bucket. A run without one takes the raw files of that run alone, and the
+published snapshot must name the run and hold the counts of its testcases: when it does
+not, the report says so in a note, and the raw files are used.
 
 The first comparison asks for the output folder: give an absolute path to an existing or a
 creatable folder, and the agent sets `OUTPUT_DIR` with `/allure-config` and runs the
@@ -110,27 +138,43 @@ The snapshots hold the testcase set of each run with its statuses and steps, so 
 is a record of the comparison that survives the rotation of the results. A comparison
 never writes into the results tree, and reads no Allure report.
 
+## The cache of S3 runs
+
+The files that the scripts take from S3 stay in a cache under the system temporary
+directory, `<temp>/allure-results-compare/cache/`, one folder per source, with a
+`source.txt` that names the source. A run in the cache holds its snapshot and its email
+JSON: the raw `*-result.json` files of a run are deleted as soon as its snapshot is built,
+and the snapshots stay, so a second comparison of the same runs downloads nothing. The
+cache holds only small files and grows slowly. When you want it empty, ask the agent to
+clear it: it deletes the cache folder and says so.
+
 ## Errors
 
 The scripts report an error as one JSON object on stderr, with exit status 1. The agent
 reports the `message` and the remedy.
 
-| Error                    | When                                                                             | Remedy                                                                         |
-| ------------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `config_missing`         | There is no `.allure-results-compare/config.json` from the working directory up. | Run `/allure-config`, or give `dir=`.                                          |
-| `config_unreadable`      | The config holds no JSON object, or cannot be read.                              | Fix or recreate the config with `/allure-config`.                              |
-| `config_unwritable`      | The config cannot be written.                                                    | Check the permissions of the folder.                                           |
-| `results_dir_missing`    | `RESULTS_DIR` is empty, or the folder does not exist.                            | Set it with `/allure-config`, or give `dir=`.                                  |
-| `output_dir_missing`     | `OUTPUT_DIR` is empty and no `output=` was given.                                | Name the folder to the agent; it sets it with `/allure-config`.                |
-| `output_dir_unwritable`  | The output folder cannot be created or written.                                  | Check the permissions, or set another folder.                                  |
-| `run_not_found`          | No run matches the ID or the part of an ID.                                      | List the runs with `/allure-list-results`, and give the full ID.               |
-| `ambiguous_run`          | The text matches several runs.                                                   | Give the full ID, `YYYY-MM-DD/HH-MM-SS`.                                       |
-| `no_previous_run`        | `run=` names the oldest run, and there is none before it.                        | Give `vs=` with another run.                                                   |
-| `run_results_missing`    | The run holds no `*-result.json` files.                                          | Check that the run finished and the results are in `allure-results`.           |
-| `same_run`               | `run=` and `vs=` name the same run.                                              | Give two different runs.                                                       |
-| `bad_argument`           | The command line is wrong, for example `vs=` without `run=`.                     | Correct the command.                                                           |
-| `unknown_key`            | `/allure-config` was given a key that the config doesn't hold.                   | Use `RESULTS_DIR`, `OUTPUT_DIR`, or `THRESHOLD`.                               |
-| `invalid_value`          | A value is wrong, for example a `THRESHOLD` outside 0 to 1.                      | Correct the value. Nothing was changed.                                        |
+| Error                     | When                                                                                          | Remedy                                                                                 |
+| ------------------------  | --------------------------------------------------------------------------------              | ------------------------------------------------------------------------------         |
+| `config_missing`          | There is no `.allure-results-compare/config.json` from the working directory up.              | Run `/allure-config`, or give `dir=`.                                                  |
+| `config_unreadable`       | The config holds no JSON object, or cannot be read.                                           | Fix or recreate the config with `/allure-config`.                                      |
+| `config_unwritable`       | The config cannot be written.                                                                 | Check the permissions of the folder.                                                   |
+| `results_dir_missing`     | `RESULTS_DIR` is empty, or the folder does not exist.                                         | Set it with `/allure-config`, or give `dir=`.                                          |
+| `output_dir_missing`      | `OUTPUT_DIR` is empty and no `output=` was given.                                             | Name the folder to the agent; it sets it with `/allure-config`.                        |
+| `output_dir_unwritable`   | The output folder cannot be created or written.                                               | Check the permissions, or set another folder.                                          |
+| `run_not_found`           | No run matches the ID or the part of an ID.                                                   | List the runs with `/allure-list-results`, and give the full ID.                       |
+| `ambiguous_run`           | The text matches several runs.                                                                | Give the full ID, `YYYY-MM-DD/HH-MM-SS`.                                               |
+| `no_previous_run`         | `run=` names the oldest run, and there is none before it.                                     | Give `vs=` with another run.                                                           |
+| `run_results_missing`     | The run holds no `*-result.json` files.                                                       | Check that the run finished and the results are in `allure-results`.                   |
+| `same_run`                | `run=` and `vs=` name the same run.                                                           | Give two different runs.                                                               |
+| `bad_argument`            | The command line is wrong, for example `vs=` without `run=`.                                  | Correct the command.                                                                   |
+| `unknown_key`             | `/allure-config` was given a key that the config doesn't hold.                                | Use `RESULTS_DIR`, `OUTPUT_DIR`, `THRESHOLD`, `S3_URL`, `S3_ENDPOINT`, or `S3_REGION`. |
+| `invalid_value`           | A value is wrong, for example a `THRESHOLD` outside 0 to 1, or an `S3_URL` that is no URL.    | Correct the value. Nothing was changed.                                                |
+| `s3_bad_source`           | The source is not a URL the scripts read, or a local folder was given together with a source. | Correct `source=`, or the `S3_URL` of the config.                                      |
+| `s3_endpoint_unreachable` | The endpoint did not answer, or answered without the listing of S3.                           | Check the URL, the endpoint, and the network.                                          |
+| `s3_access_denied`        | S3 refused the request.                                                                       | Check the credentials of the bucket.                                                   |
+| `s3_not_found`            | S3 has no such bucket, prefix, key, or run.                                                   | Check the source, and list the runs.                                                   |
+| `s3_too_many_pages`       | The listing of the source holds more than 500 pages of keys.                                  | Narrow the prefix of the source.                                                       |
+| `cache_unwritable`        | The cache under the system temporary directory cannot be used.                                | Check the free space and the permissions of the temp folder.                           |
 
 ## Check the package
 
@@ -139,4 +183,5 @@ python agent-packages/allure-results-compare/tests/selftest.py
 ```
 
 The self-test writes a synthetic results tree into a temporary folder and runs the scripts
-against it. It does not touch your results and does not need Allure.
+against it, and checks the S3 source against a fake S3 endpoint. It does not touch your
+results and does not need Allure.
