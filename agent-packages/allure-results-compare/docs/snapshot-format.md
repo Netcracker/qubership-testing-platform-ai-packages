@@ -43,7 +43,7 @@ package never takes it for a result.
 
 The key of an entry is the `fullName` of the result, else its `name`, else `<unnamed>`.
 Two results that share a key hold one entry: the later one wins, in the order of the
-sorted file names. The `total` of the aggregate counts the results, and the testcases
+sorted filenames. The `total` of the aggregate counts the results, and the testcases
 hold unique keys, so the total can exceed the number of entries but never falls behind
 it.
 
@@ -80,7 +80,7 @@ The normalized name hides the values that differ from run to run, so that a comp
 two green runs reports only what the test itself changed:
 
 1. Every word of `a-z`, `0-9` alone, 12 characters or longer, becomes `{id}`: a random
-   token, a build id, a session id.
+   token, a build ID, a session ID.
 2. Then every run of digits becomes `#`: a counter, a date, a row number.
 3. An empty name or a missing name becomes `<unnamed>`.
 

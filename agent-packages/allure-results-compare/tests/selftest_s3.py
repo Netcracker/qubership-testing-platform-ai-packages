@@ -81,8 +81,9 @@ def start_s3(store, bucket, page_size=1000, status=200):
             """Return one page of the keys under the prefix of the query."""
             keys = sorted(key for key in Handler.store if key.startswith(query.get("prefix", "")))
             start = int(query["continuation-token"]) if query.get("continuation-token") else 0
-            page = keys[start : start + Handler.page_size]
-            truncated = start + Handler.page_size < len(keys)
+            stop = start + Handler.page_size
+            page = keys[start:stop]
+            truncated = stop < len(keys)
             items = "".join(f"<Contents><Key>{escape(key)}</Key></Contents>" for key in page)
             marker = f"<NextContinuationToken>{start + Handler.page_size}</NextContinuationToken>" if truncated else ""
             body = (
@@ -94,7 +95,7 @@ def start_s3(store, bucket, page_size=1000, status=200):
         def _object(self, path):
             """Return the object of the key in the path, or a NoSuchKey error."""
             mark = f"/{Handler.bucket}/"
-            key = urllib.parse.unquote(path[len(mark) :]) if path.startswith(mark) else ""
+            key = urllib.parse.unquote(path.removeprefix(mark)) if path.startswith(mark) else ""
             if key in Handler.store:
                 self._respond(200, Handler.store[key])
             else:

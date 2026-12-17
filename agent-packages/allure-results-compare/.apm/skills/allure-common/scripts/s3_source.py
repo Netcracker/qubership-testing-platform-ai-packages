@@ -433,7 +433,7 @@ def materialize_run(source, run_id, allow_raw=True, use_published=True):
     if use_published and (results_dir / SNAPSHOT_FILE).is_file():
         return results_dir
     key_prefix = f"{source.prefix}{day}/{time_dir}/allure-results/"
-    names = [key[len(key_prefix) :] for key in list_keys(source, key_prefix) if key.startswith(key_prefix)]
+    names = [key.removeprefix(key_prefix) for key in list_keys(source, key_prefix) if key.startswith(key_prefix)]
     signer = Signer(load_credentials(), source.region)
     if use_published and SNAPSHOT_FILE in names:
         _download(source, key_prefix + SNAPSHOT_FILE, results_dir / SNAPSHOT_FILE, signer)

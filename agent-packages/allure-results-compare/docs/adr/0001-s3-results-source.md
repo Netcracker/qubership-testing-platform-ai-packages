@@ -61,7 +61,7 @@ file as the primary form of a run on S3.
    (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`), with a fallback file
    `.allure-results-compare/s3-credentials.json`. Without credentials the scripts try anonymous
    access, so a public bucket works. The scripts never print credentials.
-4. **Source specification.** The user names the source either as a URL
+4. **Source specification.** The source is given either as a URL
    (`s3://bucket/prefix/` or `https://host/bucket/prefix/`) or as parts (`bucket`, `prefix`,
    `endpoint`, `region`). The config holds defaults (`S3_URL`, `S3_ENDPOINT`, `S3_REGION`), the
    command arguments override them; arguments win over config, config wins over built-in defaults.
