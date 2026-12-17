@@ -179,7 +179,7 @@ keys can stay in the config. It needs the downstream pipeline to be in the proje
 | Key                       | Holds                                                                                           |
 | ------------------------- | ----------------------------------------------------------------------------------------------- |
 | `ORCHESTRATOR_URL`        | Base URL of the test orchestrator, `http://` or `https://`. The script sends it no credentials. |
-| `DOWNSTREAM_STAGE`        | The stage of the downstream pipeline whose first job logs the run ID.                           |
+| `DOWNSTREAM_STAGE`        | The name of the job of the downstream pipeline whose log holds the run ID.                      |
 | `RUN_ID_PATTERN`          | A regular expression that finds the run ID in the log of that job.                              |
 | `BUSINESS_ID_PATTERNS`    | An object: the name of an identifier, and a regular expression for it in the runner log.        |
 | `DISCOVERY_TIMEOUT`       | Optional. Seconds during which the script looks for the run; `420`.                             |
@@ -203,8 +203,14 @@ distinct value is reported once. A value that is empty, longer than 200 characte
 because a log is not trusted. A pattern that does not compile, or has no group, is refused as `invalid_pattern` before
 the pipeline starts.
 
-The script takes the first job of `DOWNSTREAM_STAGE` of the downstream pipeline and reads the run ID from the log of
-that job. As soon as it has the run ID, it prints
+`RUN_ID_PATTERN` has to stop before the characters that follow the run ID in the log, such as a comma or whitespace:
+the value goes into the URL of the runner log, and a captured comma or space makes that request fail on every round,
+until `DISCOVERY_TIMEOUT` ends the search without identifiers. The sample above matches the fixed length of the UUID,
+so no character that follows it can get into the value.
+
+The script reads the run ID from the log of the one job of the downstream pipeline that `DOWNSTREAM_STAGE` names. More
+than one job of that name stops the search with `duplicate_jobs` in `discovery.stopped`: give the jobs unique names, or
+set `DOWNSTREAM_STAGE` to the name of one of them. As soon as the script has the run ID, it prints
 `RUNNER <url>`, the runner log of the run, and the result holds the same URL in `discovery.runner_log_url` and the ID
 in `discovery.run_id`. It then reads the last 5000 lines of
 `<ORCHESTRATOR_URL>/atp3/api/v1/runs/<run ID>/logs?tail_lines=5000` on every round, because the identifiers appear one
@@ -227,9 +233,10 @@ runner log was not reached, so nothing was searched; and the runner log was read
 are none.
 
 The search never stops the wait for the pipeline. It ends by itself when no run is found within `DISCOVERY_TIMEOUT`
-seconds, or after five failed requests in a row, and the result then says why in `discovery.stopped` and
-`discovery.message`. It needs the agent to read the output of the script while it runs. A tool that shows the output
-only at the end gets the identifiers at the end.
+seconds, after five failed requests in a row, or when the downstream pipeline has more than one job of the name of
+`DOWNSTREAM_STAGE`, and the result then says why in `discovery.stopped` and `discovery.message`. It needs the agent to
+read the output of the script while it runs. A tool that shows the output only at the end gets the identifiers at the
+end.
 
 ### Links to the business identifiers
 

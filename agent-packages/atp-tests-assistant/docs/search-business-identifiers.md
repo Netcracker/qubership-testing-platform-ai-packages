@@ -17,7 +17,7 @@ Every setting of the search is a top-level key of `.atp-assistant/config.json`:
 | Key | Used at |
 | --- | --- |
 | `ORCHESTRATOR_URL` | The switch. Without it the search is off, whatever the other keys hold. |
-| `DOWNSTREAM_STAGE` | Step 2 of the chain: the stage whose first job logs the run ID. |
+| `DOWNSTREAM_STAGE` | Step 2 of the chain: the name of the job whose log holds the run ID. |
 | `RUN_ID_PATTERN` | Step 3 of the chain: the run ID in the log of that job. |
 | `BUSINESS_ID_PATTERNS` | Step 4 of the chain: the identifiers in the log of the runner. |
 | `DISCOVERY_TIMEOUT`, `DISCOVERY_INTERVAL`, `DISCOVERY_SLOW_INTERVAL` | The clocks of the search; `DISCOVERY_TIMEOUT` bounds only the search for the run. |
@@ -34,8 +34,9 @@ The search follows a chain of three sources, and each of them has to work for th
 
 1. The pipeline of the project `GITLAB_PROJECT_ID` starts a downstream pipeline. A bridge job of the pipeline names
    it. The downstream pipeline can be in the same project or in another project that the token can read.
-2. The downstream pipeline has a job in the stage `DOWNSTREAM_STAGE`, and the log of that job holds the run ID of the
-   test run in the orchestrator. `RUN_ID_PATTERN` takes it.
+2. The downstream pipeline has one job named `DOWNSTREAM_STAGE`, and the log of that job holds the run ID of the test
+   run in the orchestrator. `RUN_ID_PATTERN` takes it. More than one job of that name stops the search with
+   `duplicate_jobs`, so the identifiers never depend on which of the same-named jobs is read.
 3. The orchestrator at `ORCHESTRATOR_URL` serves the log of the runner for that run ID, and `BUSINESS_ID_PATTERNS`
    find the identifiers in it. The script sends the orchestrator no credentials.
 
@@ -143,16 +144,16 @@ reported as `discovery.reached`, the last step that worked:
 | Step | Request | Setting it uses | Progress line | `reached` |
 | --- | --- | --- | --- | --- |
 | 1. The bridge | `GET /api/v4/projects/<project>/pipelines/<pipeline id>/bridges?per_page=100` | — | `Downstream pipeline <id> found` | `downstream_pipeline` |
-| 2. The job | `GET /api/v4/projects/<downstream project>/pipelines/<downstream id>/jobs?per_page=100` | `DOWNSTREAM_STAGE` | `Job '<name>' of stage '<stage>' found` | `job` |
+| 2. The job | `GET /api/v4/projects/<downstream project>/pipelines/<downstream id>/jobs?per_page=100` | `DOWNSTREAM_STAGE` | `Job '<name>' of the downstream pipeline found` | `job` |
 | 3. The run ID | `GET /api/v4/projects/<downstream project>/jobs/<job id>/trace` | `RUN_ID_PATTERN` | `Run <id> found in the job log`, then `RUNNER <url>` | `run_id` |
 | 4. The runner log | `GET <ORCHESTRATOR_URL>/atp3/api/v1/runs/<run id>/logs?tail_lines=5000` | `BUSINESS_ID_PATTERNS` | `FOUND <name>=<value>` for each new value, and `LINK <name>=<value> <url>` | `runner_log` |
 
 Step 1 takes the first bridge job whose `downstream_pipeline` holds an `id`. When no bridge job names a downstream
 pipeline, the fallbacks of step 1 run instead, at most once every 30 seconds, and the progress line says how the child
 was found: `Downstream pipeline <id> found (ref downstream/<pipeline ID>, no bridge job)` or
-`Downstream pipeline <id> found (URL in the log of a job, no bridge job)`. Step 2 takes the job with the
-lowest `id` among the jobs of the stage. Step 3 takes the first run ID that `RUN_ID_PATTERN` finds in the log of the
-job, and it prints the URL of the runner log with it:
+`Downstream pipeline <id> found (URL in the log of a job, no bridge job)`. Step 2 takes the one job named
+`DOWNSTREAM_STAGE`; more than one job of that name stops the search with `duplicate_jobs`. Step 3 takes the first run
+ID that `RUN_ID_PATTERN` finds in the log of the job, and it prints the URL of the runner log with it:
 `<ORCHESTRATOR_URL>/atp3/api/v1/runs/<run id>/logs?tail_lines=5000`, with the run ID quoted as one path segment.
 Step 4 reads the last 5000 lines of the runner log on every round, because the identifiers appear one by one while
 the test cases run.
@@ -184,9 +185,10 @@ The search ends in one of three ways, and `discovery` of the result says which o
   `links` beside it when they are on. The identifiers are also in the live report `.atp-assistant/last-run.md`,
   rewritten after every progress line.
 - **The search stopped by itself.** `discovery.stopped` is `timeout` when no run was found within `DISCOVERY_TIMEOUT`
-  seconds from the start of the pipeline, or `errors` after five failed requests in a row, and `discovery.message`
-  says why. Once the run is found, the search runs until the pipeline ends, and `stopped` stays empty. One more round
-  runs after the pipeline ends, unless the search stopped with errors. The result says that it may be incomplete.
+  seconds from the start of the pipeline, `errors` after five failed requests in a row, or `duplicate_jobs` when the
+  downstream pipeline has more than one job of the name `DOWNSTREAM_STAGE`, and `discovery.message` says why. Once the
+  run is found, the search runs until the pipeline ends, and `stopped` stays empty. One more round runs after the
+  pipeline ends, unless the search stopped with errors. The result says that it may be incomplete.
 - **The search was never on.** `ORCHESTRATOR_URL` is not set. Every result carries `{"enabled": false, "message": ...}`,
   and the message is the literal text
   `No search for business identifiers: ORCHESTRATOR_URL is not set in .atp-assistant/config.json.`, so that a result
@@ -203,8 +205,9 @@ for the identifiers to reach the user:
 2. The downstream pipeline has to be visible to the token, and a bridge job of the pipeline has to name it, or one of
    the fallbacks has to find it: the ref `downstream/<pipeline ID>` that holds the child, or the URL of the child in
    the log of a job.
-3. The stage `DOWNSTREAM_STAGE` has to name the stage whose job logs the run ID, and `RUN_ID_PATTERN` has to match
-   the text of that log.
+3. `DOWNSTREAM_STAGE` has to name the one job whose log holds the run ID, and `RUN_ID_PATTERN` has to match the text
+   of that log and stop before the characters that follow the run ID in it, such as a comma or whitespace: the script
+   puts the value into the URL of the runner log, and a captured comma or space makes that request fail on every round.
 4. The orchestrator at `ORCHESTRATOR_URL` has to serve the log of the run without credentials, and the identifiers
    have to appear in the last 5000 lines of that log before the pipeline ends.
 5. The user has to get the `FOUND` reports while the run continues. The agent sends them as soon as it reads them;

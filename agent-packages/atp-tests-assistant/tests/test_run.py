@@ -30,14 +30,14 @@ VARIABLES = {
     "ENABLE_JIRA_INTEGRATION": False,
     "SEND_WEBEX_NOTIFICATION": "true",
 }
-STAGE = "1. Run ATP3 tests"
+JOB_NAME = "1. Run ATP3 tests"  # the config key DOWNSTREAM_STAGE holds the name of one job
 RUN_ID = "bed125d0-ba78-4b20-872b-a845c3560032"
 JOB_LOG = f"[INFO] Run submitted: id={RUN_ID}, phase=Pending\n"
 BRIDGE = {"name": "run", "downstream_pipeline": {"id": 43, "project_id": 7}}
 STAGE_JOBS = [
-    {"id": 502, "name": "second", "stage": STAGE},
-    {"id": 400, "name": "other stage", "stage": "2. Report"},
-    {"id": 501, "name": "first", "stage": STAGE},
+    {"id": 300, "name": "prepare", "stage": "1. Run ATP3 tests"},
+    {"id": 400, "name": "report", "stage": "2. Report"},
+    {"id": 501, "name": JOB_NAME, "stage": "1. Run ATP3 tests"},
 ]
 FIRST_ID = "9177834604613948718"
 LOG_ONE = f"######## createBca ########\ncustomerId: {FIRST_ID}\nname: x\n"
@@ -381,7 +381,7 @@ class DiscoveryCase(RunScriptCase):
         """Write a config with the search on, at a fast pace; a keyword replaces a key."""
         keys = {
             "ORCHESTRATOR_URL": self.orchestrator.url,
-            "DOWNSTREAM_STAGE": STAGE,
+            "DOWNSTREAM_STAGE": JOB_NAME,
             "RUN_ID_PATTERN": r"Run submitted: id=(?P<value>[^,\s]+)",
             "BUSINESS_ID_PATTERNS": {"customerId": r"^customerId:[ \t]*(?P<value>\d+)[ \t]*$"},
             "DISCOVERY_INTERVAL": 0.05,
@@ -452,6 +452,22 @@ class DiscoveryCase(RunScriptCase):
         traces = [path for _, path, _, _ in self.gitlab.requests if path.endswith("/trace")]
         self.assertTrue(traces[0].endswith("/jobs/501/trace"), traces[0])
 
+    def test_several_jobs_of_the_name_stop_the_search(self):
+        """Two jobs named as DOWNSTREAM_STAGE says stop the search instead of picking one of them."""
+        self.discovery()
+        duplicate = STAGE_JOBS + [{"id": 700, "name": JOB_NAME, "stage": "1. Run ATP3 tests"}]
+        self.chain(statuses=["running"] * 6 + ["success"], jobs=[duplicate])
+        out, text = self.result("--yes", "--interval", "0.1")
+        self.assertTrue(out["succeeded"])
+        discovery = out["discovery"]
+        self.assertEqual(discovery["reached"], "downstream_pipeline")
+        self.assertEqual(discovery["stopped"], "duplicate_jobs")
+        self.assertIn(f"2 jobs named '{JOB_NAME}'", discovery["message"])
+        self.assertEqual(out["found"], {"customerId": []})
+        self.assertNotIn("Job '", text)
+        traces = [path for _, path, _, _ in self.gitlab.requests if path.endswith("/trace")]
+        self.assertEqual(traces, [])
+
     def test_a_failing_search_does_not_stop_the_wait(self):
         """Errors of the orchestrator and a missing downstream pipeline end the search only."""
         self.discovery()
@@ -511,6 +527,20 @@ class DiscoveryCase(RunScriptCase):
         self.assertEqual(out["discovery"]["runner_log_url"], expected_url)
         self.assertEqual(text.count(f"RUNNER {expected_url}"), 1)
 
+    def test_the_sample_pattern_leaves_the_comma_after_the_run_id_out(self):
+        """The pattern of the config sample takes the UUID and not the comma that follows it.
+
+        A pattern such as (?P<value>\\S+) captures the comma, and the request for the
+        runner log then fails every round until DISCOVERY_TIMEOUT.
+        """
+        self.discovery(RUN_ID_PATTERN=r"Run submitted: id=(?P<value>[0-9a-f-]{36})")
+        self.chain(statuses=["running"] * 4 + ["success"], trace=[(200, JOB_LOG)])
+        self.orchestrator.reset(log=[(200, LOG_ONE)])
+        out, _ = self.result("--yes", "--interval", "0.1")
+        self.assertEqual(out["discovery"]["run_id"], RUN_ID)
+        self.assertEqual(self.orchestrator.requests[0], f"/atp3/api/v1/runs/{RUN_ID}/logs?tail_lines=5000")
+        self.assertEqual(out["found"], {"customerId": [FIRST_ID]})
+
 
 def environment_configuration(url="http://crm.test:1234/"):
     """Return the text of an environment configuration with one system, crm."""
@@ -525,7 +555,7 @@ class LinkCase(RunScriptCase):
         """Write a config with the search and the links on; templates replaces the default."""
         keys = {
             "ORCHESTRATOR_URL": self.orchestrator.url,
-            "DOWNSTREAM_STAGE": STAGE,
+            "DOWNSTREAM_STAGE": JOB_NAME,
             "RUN_ID_PATTERN": r"Run submitted: id=(?P<value>[^,\s]+)",
             "BUSINESS_ID_PATTERNS": {"customerId": r"^customerId:[ \t]*(?P<value>.+)$"},
             "DISCOVERY_INTERVAL": 0.05,

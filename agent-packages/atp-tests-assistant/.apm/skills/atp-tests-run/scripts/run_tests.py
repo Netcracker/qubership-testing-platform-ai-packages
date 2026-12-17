@@ -54,8 +54,8 @@ the environment and the file differ, and the result has "links":
 env_config_unresolved has "templates" too, each with "link", "missing", or "problem".
 "found" is there only when the search is on. "reached" is the last step that worked:
 start, downstream_pipeline, job, run_id, or runner_log; the identifiers are searched in
-the runner log only. A search that stopped adds "stopped" (timeout or errors) and
-"message" to "discovery". When the search is off, "discovery" is
+the runner log only. A search that stopped adds "stopped" (timeout, errors, or duplicate_jobs)
+and "message" to "discovery". When the search is off, "discovery" is
 {"enabled": false, "message": "..."} in every result, so that a result without "found"
 does not read as "nothing was found".
 

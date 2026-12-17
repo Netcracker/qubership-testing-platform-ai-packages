@@ -63,7 +63,7 @@ class FakeGitLab:  # pylint: disable=too-few-public-methods
 def child_routes(child_id):
     """Return the routes of one child pipeline: its object, its jobs, and the job log."""
     return {
-        f"/pipelines/{child_id}/jobs?per_page=100": [{"id": 222, "name": "tests", "stage": "1. Run tests"}],
+        f"/pipelines/{child_id}/jobs?per_page=100": [{"id": 222, "name": "1. Run tests", "stage": "1. Run tests"}],
         f"/pipelines/{child_id}": {"id": child_id, "project_id": 123},
         "/jobs/222/trace": f"2026-01-15 Run submitted: id={RUN_ID}\nwaiting for runner\n",
     }
@@ -106,8 +106,8 @@ class ScoutFallbackCase(unittest.TestCase):
         patterns = cls.ids.business_ids
         cls.SETTINGS = cls.ids.Settings(
             orchestrator_url="https://orch.example",
-            stage="1. Run tests",
-            run_id=patterns.compile_pattern("RUN_ID_PATTERN", r"Run submitted: id=(?P<value>\S+)"),
+            job_name="1. Run tests",
+            run_id=patterns.compile_pattern("RUN_ID_PATTERN", r"Run submitted: id=(?P<value>[^,\s]+)"),
             business=patterns.compile_patterns({"customerId": r"^customerId:[ \t]*(?P<value>\d+)[ \t]*$"}),
             timeout=900.0,
             interval=5.0,
@@ -176,6 +176,21 @@ class ScoutFallbackCase(unittest.TestCase):
         self.assertEqual(scout.state.reached, "start")
         self.assertEqual(scout.state.found["customerId"], [])
         self.assertEqual(fake.calls.count(REF_QUERY), 1, fake.calls)
+
+    def test_two_jobs_of_the_name_stop_the_search(self):
+        """A pipeline with two jobs named as the setting says stops the search, without a run."""
+        routes = bridge_routes()
+        routes[f"/pipelines/{CHILD['id']}/jobs?per_page=100"] = [
+            {"id": 222, "name": "1. Run tests", "stage": "1. Run tests"},
+            {"id": 223, "name": "1. Run tests", "stage": "1. Run tests"},
+        ]
+        scout, fake, _ = self.run_scout(routes)
+        self.assertEqual(scout.state.reached, "downstream_pipeline")
+        self.assertEqual(scout.state.stopped, "duplicate_jobs")
+        self.assertIn("2 jobs named '1. Run tests'", scout.state.message)
+        self.assertIsNone(scout.state.run_id)
+        self.assertNotIn("/jobs/222/trace", fake.calls)
+        self.assertNotIn("/jobs/223/trace", fake.calls)
 
     def test_the_timeout_stops_only_the_search_for_the_run(self):
         """A timeout that has passed stops a search without a run, and not a search with one."""
