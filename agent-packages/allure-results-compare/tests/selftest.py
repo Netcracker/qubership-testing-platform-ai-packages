@@ -8,7 +8,8 @@ comparison folder: the table of the runs, the date filter, the creation and the 
 the config, the comparison of identical runs, the report of one failed testcase with its
 failed step and message, the rejection of unrelated testcase sets, the contents of the
 comparison folder, and the errors: a missing output folder, a missing run, a run that
-matches several, and a wrong threshold. How the agent reads a request is not tested.
+matches several, and a wrong threshold. The module selftest_s3 checks the S3 source
+against a fake S3 endpoint. How the agent reads a request is not tested.
 
 Requires Python 3.9 or later.
 """
@@ -21,6 +22,8 @@ import tempfile
 import unittest
 import uuid
 from pathlib import Path
+
+import selftest_s3
 
 sys.dont_write_bytecode = True  # keep __pycache__ out of the package
 PACKAGE = Path(__file__).resolve().parents[1]
@@ -369,4 +372,8 @@ class TestCompare(Harness):
 
 
 if __name__ == "__main__":
-    unittest.main(verbosity=2)
+    loader = unittest.defaultTestLoader
+    suite = unittest.TestSuite()
+    suite.addTests(loader.loadTestsFromModule(sys.modules[__name__]))
+    suite.addTests(loader.loadTestsFromModule(selftest_s3))
+    unittest.TextTestRunner(verbosity=2).run(suite)
