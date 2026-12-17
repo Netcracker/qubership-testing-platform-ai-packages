@@ -1,0 +1,160 @@
+"""Rate-plan international voice rows + ER (rate-plan-intl-voice-pulse-v1)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from openpyxl import load_workbook
+
+from ddrs_compose.er_rate_plan_common import (
+    HEADERS,
+    is_active,
+    normalise_er,
+    normalize_b,
+    rows_of,
+    today_utc_ms,
+    txt,
+)
+
+DEFAULT_GROUPS = [
+    "Pakistan",
+    "India",
+    "Bangladesh",
+    "Sudan",
+    "Egypt",
+    "Jordan",
+    "Syria",
+    "Yemen",
+    "Nepal",
+    "Philippines",
+]
+
+@dataclass
+class IntlVoiceParams:
+    source_country: str = "Saudi Arabia"
+    a_party: str = "SA.Zain"
+    usage_type: str = "International Voice"
+    event_type: str = "Voice"
+    direction: str = "MO"
+    scaling_units_divisor: int = 30
+    costing_rule_match: str = "Voice International - Pulse"
+    rate_plan: str = "Voice Charges"
+    event_class: str = "MO Usage"
+    groups: tuple[str, ...] = tuple(DEFAULT_GROUPS)
+    msisdn: str = "966581107891"
+    imsi: str = "420047526877970"
+    account: str = "2001563282"
+    tc_id_prefix: str = "INT_VMO_"
+
+
+def build_intl_voice_rows(catalog_path: Path, params: IntlVoiceParams | None = None) -> list[list[Any]]:
+    p = params or IntlVoiceParams()
+    wb = load_workbook(catalog_path, read_only=True, data_only=True)
+    try:
+        costcode = rows_of(wb, "Costcode")
+        xref = rows_of(wb, "CrossReferrence")
+        rating_el = rows_of(wb, "RatingElement")
+        costing = rows_of(wb, "Costingrules")
+    finally:
+        wb.close()
+
+    want = {g.lower() for g in p.groups}
+    today_ms = today_utc_ms()
+
+    band_by_group: dict[str, str] = {}
+    for r in xref[1:]:
+        if txt(r[0]).lower() != p.source_country.lower():
+            continue
+        dst = txt(r[1])
+        if dst.lower() not in want:
+            continue
+        if not txt(r[2]):
+            continue
+        if len(r) > 4 and not is_active(r[4], today_ms):
+            continue
+        band_by_group[dst] = txt(r[2])
+
+    pulse = 60
+    for r in costing[1:]:
+        if p.costing_rule_match.lower() in txt(r[0]).lower():
+            if len(r) > 5:
+                n = int(float(txt(r[5]) or "0"))
+                if n > 0:
+                    pulse = n
+            break
+
+    rate_by_band: dict[str, str] = {}
+    for r in rating_el[1:]:
+        band = txt(r[0])
+        if not band:
+            continue
+        if p.rate_plan.lower() not in txt(r[18] if len(r) > 18 else "").lower():
+            continue
+        if txt(r[1]).lower() != p.event_class.lower():
+            continue
+        if len(r) > 3 and not is_active(r[3], today_ms):
+            continue
+        rate = txt(r[7])
+        if rate:
+            rate_by_band[band] = normalise_er(
+                rate, pulse=pulse, scaling_units_divisor=p.scaling_units_divisor
+            )
+
+    codes_by_group: dict[str, list[tuple[str, str]]] = {}
+    for r in costcode[1:]:
+        grp = txt(r[5])
+        if grp.lower() not in want:
+            continue
+        if len(r) > 8 and txt(r[8]) and "non-roaming" not in txt(r[8]).lower():
+            continue
+        code = txt(r[1])
+        if not code:
+            continue
+        if len(r) > 3 and not is_active(r[3], today_ms):
+            continue
+        codes_by_group.setdefault(grp, []).append((code, txt(r[0])))
+
+    rows: list[list[Any]] = []
+    row_id = 0
+    tc_seq = 0
+    for g in p.groups:
+        codes = sorted(codes_by_group.get(g, []), key=lambda x: x[0])
+        band = band_by_group.get(g, "")
+        rate = rate_by_band.get(band, "")
+        for code, _name in codes:
+            b_val = normalize_b(code)
+            if not b_val:
+                # Alphanumeric intl group codes (e.g. MARM3, MACCT) are valid
+                # rate-plan identifiers but not valid Diameter party numbers.
+                continue
+            row_id += 1
+            tc_seq += 1
+            rows.append(
+                [
+                    str(row_id),
+                    f"{p.tc_id_prefix}{tc_seq:03d}",
+                    p.msisdn,
+                    p.imsi,
+                    p.account,
+                    p.usage_type,
+                    p.event_type,
+                    p.direction,
+                    "",
+                    p.a_party,
+                    b_val,
+                    str(pulse),
+                    "",
+                    "",
+                    "",
+                    "",
+                    rate,
+                    "",
+                    "",
+                    "",
+                ]
+            )
+    if not rows:
+        raise ValueError("no rows built from rate plan")
+    return [HEADERS, *rows]

@@ -1,0 +1,60 @@
+from pathlib import Path
+
+import pytest
+from openpyxl import Workbook
+
+from ddrs_compose.er_profiles import ErProfileError, ProfileContext, build_rows, registered
+
+
+def test_registry_lists_built_ins() -> None:
+    names = registered()
+    for expected in ("rate-plan-intl-voice-pulse-v1", "qa-catalog-section", "matrix-fill"):
+        assert expected in names
+
+
+def test_unknown_strategy_raises() -> None:
+    with pytest.raises(ErProfileError):
+        build_rows({"type": "no-such-strategy"}, ProfileContext(repo_root=Path.cwd()))
+
+
+def test_matrix_fill_passthrough() -> None:
+    header = ["ID", "TC ID", "EVENT COST ER"]
+    data = ["1", "ZAIN_001", "0.5"]
+    rows = build_rows(
+        {"type": "matrix-fill", "rows": [header, data]},
+        ProfileContext(repo_root=Path.cwd()),
+    )
+    assert rows[0] == header
+    assert rows[1] == data
+
+
+def test_qa_catalog_section_via_registry(tmp_path: Path) -> None:
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "National Rates"
+    ws.append(["", "Data"])
+    ws.append(["", "ZAIN_DATA_001", "", "Data", "", "10", "SA.Zain", "", "", "1048576", "", "0.5"])
+    cat = tmp_path / "cat.xlsx"
+    wb.save(cat)
+    rows = build_rows(
+        {
+            "type": "qa-catalog-section",
+            "catalog_workbook": str(cat),
+            "sheet": "National Rates",
+            "section_header": "Data",
+            "columns": {"tc_id": 1, "event_type": 3, "rg": 5, "a": 6, "duration": 9, "price": 11},
+            "usage_type": "Data",
+            "direction": "",
+        },
+        ProfileContext(repo_root=tmp_path),
+    )
+    assert rows[1][1] == "ZAIN_DATA_001"
+    assert rows[1][5] == "Data"
+
+
+def test_qa_catalog_section_requires_catalog(tmp_path: Path) -> None:
+    with pytest.raises(ErProfileError):
+        build_rows(
+            {"type": "qa-catalog-section"},
+            ProfileContext(repo_root=tmp_path),
+        )

@@ -1,9 +1,11 @@
 ---
 name: ddrs-run-local
-description: Run a DDRS bulk workbook locally with tools/ddrs/ddrs.pyz (or tests-ddrs/run-bulk-usage.bat) against the Seagull binary on the QA machine. Covers finding the Seagull path (ddrs-local.json, SEAGULL_BINARY, ../Seagull/seagull.exe), validate and dry-run before sending, the real run, reading TC STATUS and ERROR DESC, and the console requirement of Seagull on Windows. Triggers on "run ddrs", "run workbook", "local bulk run", "run-bulk-usage", "ddrs.pyz run", "Fatal: Keyboard".
+description: "DEPRECATED: use ddrs-run-bulk-workbook. Run DDRS bulk locally via ddrs.pyz."
 ---
 
-# Run a DDRS bulk workbook locally
+# Run a DDRS bulk workbook locally (deprecated)
+
+**Use [ddrs-run-bulk-workbook](../ddrs-run-bulk-workbook/SKILL.md)** — sandbox-first paths under `ddrs-bulk-usage/tests-ddrs/input/`.
 
 Work from the test repository root (the folder above `tools/ddrs/ddrs.pyz`). The runner is the
 `ddrs.pyz` archive. Do not check whether the archive is current: that is the user's responsibility.

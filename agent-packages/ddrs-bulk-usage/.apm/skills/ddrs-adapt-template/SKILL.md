@@ -11,9 +11,20 @@ files before the user confirms the table of proposed changes.
 
 Work from the test repository root (the folder that holds `tools/ddrs/ddrs.pyz`).
 
+## Sandbox vs canonical
+
+| Phase | Family folder |
+|-------|----------------|
+| Greenfield / `family-propose` drafts | `ddrs-bulk-usage/tests-ddrs/shared-ddrs/bulk/<family>/` |
+| After promote | `tests-ddrs/shared-ddrs/bulk/<family>/` |
+
+Read existing OCS-adapted tpl from **canonical** when brownfield. **Write** edits to **sandbox** unless the user asks to promote or patch canonical directly.
+
+See `ddrs-bulk-usage/tests-ddrs/design/adapt-template-handoff.md` after `family-propose --write-skeletons`.
+
 ## Inputs
 
-1. The family to adapt: a folder `tests-ddrs/shared-ddrs/bulk/<family>/` with `family.json`,
+1. The family to adapt: a folder `tests-ddrs/shared-ddrs/bulk/<family>/` (or sandbox path above) with `family.json`,
    `scenario.xml.tpl`, `conf.client.xml.tpl`, and optionally `dictionary.xml`. Read `family.json` first:
    `kind` (voice, data, sms), `mt`, and the variants with their `usage_types` and `values`.
 2. The reference: a Seagull log or a Wireshark export of one successful usage in the project's system

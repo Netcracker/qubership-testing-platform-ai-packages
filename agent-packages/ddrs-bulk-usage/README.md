@@ -1,60 +1,88 @@
 # ddrs-bulk-usage
 
-Skills for QA engineers of a project that received the DDRS bulk usage template. The template is the folder
-`tests-ddrs/shared-ddrs/bulk` of the test repository: Seagull scenario templates for voice, data, and SMS usages. The
-test runner sends one usage for each row of an `xlsx` workbook through Seagull and compares the cost that ECA reports
-with the expected cost.
+Skills and compose tools for DDRS bulk usage workbooks (schema v2) and local runs via `tools/ddrs/ddrs.pyz`.
 
-The skills do not run the template scenarios of the `seagull-diameter-scenarios` package. They work on the bulk template
-and its workbook.
+**Design:** [docs/AGENT-DESIGN.md](docs/AGENT-DESIGN.md) (§3.5 agent workspace).  
+**User guide (commands, filters, I/O, Seagull/OCS adapt):** [docs/USER-GUIDE.md](docs/USER-GUIDE.md) (Russian).  
+**Module overview (Mermaid, data sources, QA checkpoints):** [docs/MODULE-OVERVIEW.md](docs/MODULE-OVERVIEW.md) (Russian).
 
-## Skills
+## Agent workspace (test repository)
 
-| Skill                                                                | Purpose                                                                                                                                              |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [ddrs-adapt-template](.apm/skills/ddrs-adapt-template/SKILL.md)       | Compares a captured successful usage of the project's OCS with the template, and proposes AVPs to add, change, or (optionally) remove                |
-| [ddrs-build-workbook](.apm/skills/ddrs-build-workbook/SKILL.md)       | Reads free test data from ATP-TDM and a test matrix, and writes the input workbook (schema v2) with `CALLING NUMBER`, `IMSI`, and `ACCOUNT NUMBER`    |
-| [ddrs-run-local](.apm/skills/ddrs-run-local/SKILL.md)                 | Validates the workbook, makes a dry run, then runs it with `tools/ddrs/ddrs.pyz` against the local Seagull, and explains the result                  |
+Generated files go to a **sandbox**, not canonical `tests-ddrs/`:
 
-Each skill is plain-language: the agent picks it from a request such as "adapt the template to our OCS", "build a
-workbook from TDM", or "run the workbook".
+```text
+ddrs-bulk-usage/
+  handoff.md
+  compose-manifest.json
+  tests-ddrs/
+    design/
+    input/
+    shared-ddrs/
+ddrs-bulk-usage/temp/          # scratch (recommended .gitignore)
+tests-ddrs/                    # canonical — read brownfield; promote when approved
+```
 
-## What the skills expect
+Suggested `.gitignore` lines in the test repo:
 
-The skills work from the root of the project's test repository and use these paths:
+```gitignore
+ddrs-bulk-usage/temp/
+ddrs-bulk-usage/tests-ddrs/input/*.result.xlsx
+ddrs-bulk-usage/tests-ddrs/input/ddrs-results/
+**/ddrs-local.json
+```
 
-- `tests-ddrs/shared-ddrs/bulk/<family>/`: `family.json`, `scenario.xml.tpl`, `conf.client.xml.tpl`, and optionally
-  `dictionary.xml`.
-- `tests-ddrs/shared-ddrs/ddrs-profile.json`: the bulk profile.
-- `tools/ddrs/ddrs.pyz`: the DDRS local tool. The skills do not check whether it is current. Update it yourself.
-- `environment-configuration/environment-configuration-template-hardcode.json`: the local endpoint values for
-  `ddrs-run-local`.
-- `tests-ddrs/ddrs-local.json`: the path of Seagull on your machine, for example `{"seagull": "C:\\Seagull\\seagull.exe"}`.
-  Add `**/ddrs-local.json` to `.gitignore`.
-- `tests-ddrs/shared-ddrs/tdm-mapping.json`: which TDM column holds which workbook column. The `ddrs-build-workbook`
-  skill writes it after you confirm the mapping.
-- `.tdm-assistant/config.json`: the TDM address and the project, environment, and system. The TDM skills write it.
+## Slash commands (user)
 
-## Install
+After `apm install`, use in chat:
 
-The package depends on `tdm-test-data-assistant` for the TDM calls. APM installs both. Run `apm install` in the folder
-in which you start your agent:
+| Command | Purpose |
+| ------- | ------- |
+| **`/ddrs-compose-bulk-workbook`** | From `Rate_plan_Configuration_*.xlsx` → discover → compose input xlsx into sandbox (no upfront `ddrs-project.json`) |
+| **`/ddrs-adapt-template`** | Adapt `shared-ddrs/bulk/<family>/` Seagull templates to your OCS (reference log → AVP diff) |
+| **`/ddrs-run-bulk-workbook`** | Validate, dry-run, local run |
+
+Prompt sources: `.apm/prompts/*.prompt.md` → deployed to `.claude/commands/` and/or `.cursor/commands/` in the test repo.
+
+## Skills (agent)
+
+| Skill | Purpose |
+| ----- | ------- |
+| [**ddrs-compose-bulk-workbook**](.apm/skills/ddrs-compose-bulk-workbook/SKILL.md) | Workflow behind `/ddrs-compose-bulk-workbook` |
+| [ddrs-bulk-rating-scope](.apm/skills/ddrs-bulk-rating-scope/SKILL.md) | Scope / QA intent rules — **used inside** `/ddrs-compose-bulk-workbook` (not a separate slash command) |
+| [**ddrs-run-bulk-workbook**](.apm/skills/ddrs-run-bulk-workbook/SKILL.md) | Workflow behind `/ddrs-run-bulk-workbook` |
+| [ddrs-adapt-template](.apm/skills/ddrs-adapt-template/SKILL.md) | Adapt bulk templates to OCS (sandbox or canonical) |
+| ~~ddrs-build-workbook~~ | Deprecated → compose matrix branch |
+| ~~ddrs-run-local~~ | Deprecated → run-bulk-workbook |
+
+## Compose tools (Python)
+
+[tools/compose/README.md](tools/compose/README.md) — `python -m ddrs_compose` with repo gate, intl voice compose, suite/family discovery, workbook diff.
+
+**Compiled plan** (output of `discover-suites`, not user input): schema [docs/ddrs-project.schema.json](docs/ddrs-project.schema.json), example [docs/ddrs-project.example.json](docs/ddrs-project.example.json).
+
+## Prerequisites (test repo)
+
+- `tools/ddrs/ddrs.pyz`
+- `tests-ddrs/shared-ddrs/bulk/<family>/`
+- `environment-configuration/environment-configuration-template-hardcode.json` for local run
+- `tests-ddrs/ddrs-local.json` for Seagull path (per developer, gitignored)
+
+## Install package
 
 ```bash
 apm install --target claude Netcracker/qubership-testing-platform-ai-packages/agent-packages/ddrs-bulk-usage#main
 ```
 
-Or add it to the `apm.yml` of the test repository:
+Depends on `tdm-test-data-assistant` for optional TDM subscriber data.
 
-```yaml
-dependencies:
-  apm:
-    - Netcracker/qubership-testing-platform-ai-packages/agent-packages/ddrs-bulk-usage#main
-```
+## Promote workflow
+
+1. Review `ddrs-bulk-usage/handoff.md`
+2. `python tools/ddrs/ddrs.pyz validate ddrs-bulk-usage/tests-ddrs/input/<book>.xlsx`
+3. Copy approved files into `tests-ddrs/`
 
 ## Safety
 
-- `ddrs-adapt-template` edits nothing before you confirm the table of changes.
-- `ddrs-build-workbook` never invents `EVENT COST ER`, and occupies TDM rows only after you confirm.
-- `ddrs-run-local` sends real usages to the OCS. It validates and makes a dry run first, and asks before the real run.
-- No skill writes a password or a token to a file, and none prints the content of the environment file.
+- Compose does not invent `EVENT COST ER` without a documented source.
+- No writes to canonical `tests-ddrs/` without user promote/apply.
+- Local run sends real OCS usages after dry-run and confirmation.

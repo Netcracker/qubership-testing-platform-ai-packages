@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "workspace_root": "ddrs-bulk-usage/tests-ddrs",
+  "canonical_root": "tests-ddrs",
+  "workbook": {
+    "default_sheet": "Usages",
+    "subscriber_defaults": {
+      "calling_number": null,
+      "imsi": null,
+      "account_number": null
+    }
+  },
+  "design_sources": {
+    "rate_plan_workbook": "ddrs-bulk-usage/tests-ddrs/design/sources/Rate_plan_Configuration.xlsx",
+    "design_tag": "V5.6",
+    "event_type_definition": null
+  },
+  "suites": [
+    {
+      "id": "voice-intl-mo",
+      "row_identity": "tc_id",
+      "design_filter": {
+        "charge_segment_contains": "Non Roaming",
+        "event_class": "MO Usage",
+        "rate_plan_names": ["Voice Charges"]
+      },
+      "bulk": {
+        "kind": "voice",
+        "mt": false,
+        "usage_types": ["International Voice"],
+        "family_status": "existing"
+      },
+      "er_profile": "international_voice",
+      "workbook": {
+        "output": "ddrs-bulk-usage/tests-ddrs/input/international-voice.xlsx",
+        "on_update_default": "full_replace"
+      }
+    }
+  ],
+  "er_profiles": {
+    "international_voice": {
+      "type": "rate-plan-intl-voice-pulse-v1",
+      "rate_plan_workbook": "$design_sources.rate_plan_workbook",
+      "source_country": "<home market>",
+      "event_class": "MO Usage",
+      "rate_plan": "Voice Charges",
+      "costing_rule_match": "Voice International - Pulse",
+      "scaling_units_divisor": 30,
+      "usage_type": "International Voice",
+      "duration_default_seconds": 60,
+      "groups": []
+    }
+  },
+  "local_run": {
+    "env_file": "environment-configuration/environment-configuration-template-hardcode.json",
+    "seagull_config": "tests-ddrs/ddrs-local.json",
+    "dry_run_required": true
+  }
+}
