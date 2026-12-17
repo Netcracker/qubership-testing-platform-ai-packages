@@ -14,6 +14,10 @@ carries the user's explicit arguments and follows its own page.
 - **Use the script.** Take the list of runs and the comparison from the skill's script.
   Don't parse Allure results or Allure reports yourself, and don't answer from files you
   happen to have open.
+- **A slow run is announced.** A script that reads S3 takes up to a minute to list a
+  tree, and a minute or two to compare two runs. Before you run one, tell the user what
+  it will do and how long it takes. The progress lines the script prints on stderr are
+  for the log; the user sees your announcement, and then the result.
 - **The output folder comes from the user.** A comparison writes its snapshots and reports
   into `OUTPUT_DIR`. When the config does not hold it, ask the user for the folder, set it
   with allure-config-manage, and run the comparison again. Don't pick a folder yourself.

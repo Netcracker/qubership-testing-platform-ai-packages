@@ -187,7 +187,7 @@ class S3Test(unittest.TestCase):
         with self.assertRaises(SystemExit) as raised, contextlib.redirect_stderr(stderr):
             function(*args, **kwargs)
         self.assertEqual(raised.exception.code, 1)
-        return json.loads(stderr.getvalue())
+        return json.loads(stderr.getvalue().strip().splitlines()[-1])
 
 
 class TestS3Source(S3Test):
@@ -339,6 +339,19 @@ class TestS3Server(S3Test):
         self.assertEqual(
             s3_source.discover_runs(self.source),
             ["2027-01-01/01-00-00", "2027-01-02/02-30-00", "2027-01-03/03-00-00"],
+        )
+
+    def test_discovers_many_runs_in_parallel(self):
+        """Thirty days of runs come out sorted, listed against a server that takes concurrent requests."""
+        store = {}
+        for day in range(1, 31):
+            store[f"{PREFIX}2027-01-{day:02d}/09-00-00/allure-results/one-result.json"] = b"{}"
+        endpoint, server, _ = start_s3(store, bucket=self.bucket)
+        self.addCleanup(server.shutdown)
+        source = s3_source.S3Source(self.bucket, PREFIX, endpoint, "us-east-1")
+        self.assertEqual(
+            s3_source.discover_runs(source),
+            [f"2027-01-{day:02d}/09-00-00" for day in range(1, 31)],
         )
 
     def test_materializes_the_raw_files(self):

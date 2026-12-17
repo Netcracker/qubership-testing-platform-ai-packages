@@ -159,7 +159,8 @@ clear it: it deletes the cache folder and says so.
 
 ## Errors
 
-The scripts report an error as one JSON object on stderr, with exit status 1. The agent
+The scripts report an error as one JSON object on stderr, with exit status 1. The
+progress of a run goes to stderr as well, and the error is its last line. The agent
 reports the `message` and the remedy.
 
 | Error                     | When                                                                                          | Remedy                                                                                 |

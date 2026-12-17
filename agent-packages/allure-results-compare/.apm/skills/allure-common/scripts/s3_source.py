@@ -28,11 +28,13 @@ An error is one JSON object on stderr, `{"ok": false, "error": "<code>",
 Python 3.9+, standard library only.
 """
 
+import concurrent.futures
 import hashlib
 import hmac
 import json
 import os
 import re
+import sys
 import tempfile
 import urllib.error
 import urllib.parse
@@ -47,6 +49,7 @@ SERVICE = "s3"
 REQUEST_TIMEOUT = 30
 PAGE_SIZE = 1000
 MAX_PAGES = 500
+WORKERS = 8
 SNAPSHOT_FILE = "snapshot.json"
 EMAIL_FILE = "email-notification-results-generated.json"
 RESULT_SUFFIX = "-result.json"
@@ -62,6 +65,11 @@ DEFAULT_REGION = "us-east-1"
 CREDENTIALS_FILE = "s3-credentials.json"
 
 EMPTY_BODY_SHA = hashlib.sha256(b"").hexdigest()
+
+
+def progress(message):
+    """Print one progress line on stderr, so that a run over the network is not silent."""
+    print(f"S3: {message}", file=sys.stderr, flush=True)
 
 
 class S3Source:
@@ -382,16 +390,22 @@ def discover_runs(source, prefix=None):
     """Return the run ids of the results tree, sorted from the oldest to the newest.
 
     The runs are the day folders and the time folders, taken as the folders of the
-    prefix, one listing per day: the names of the files of a run are never asked for.
+    prefix. The days come in one listing, and the time folders of the days are listed
+    in parallel, so a tree of a hundred days costs seconds, not minutes. An error of a
+    listing comes back out of the pool and fails the script the usual way.
     """
     prefix = source.prefix if prefix is None else prefix
-    runs = []
-    for day in list_folders(source, prefix):
-        if not common.DAY_DIR.match(day.rstrip("/")):
-            continue
-        for time_dir in list_folders(source, prefix + day):
-            if common.TIME_DIR.match(time_dir.rstrip("/")):
-                runs.append(f"{day.rstrip('/')}/{time_dir.rstrip('/')}")
+    days = [day for day in list_folders(source, prefix) if common.DAY_DIR.match(day.rstrip("/"))]
+    progress(f"listing the runs of {source.display()}: {len(days)} days of runs...")
+    with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        times = pool.map(list_folders, [source] * len(days), [prefix + day for day in days])
+        runs = [
+            f"{day.rstrip('/')}/{time_dir.rstrip('/')}"
+            for day, day_times in zip(days, times)
+            for time_dir in day_times
+            if common.TIME_DIR.match(time_dir.rstrip("/"))
+        ]
+    progress(f"{len(runs)} runs found.")
     return runs
 
 
@@ -466,6 +480,7 @@ def materialize_run(source, run_id, use_published=True):
         common.fail("cache_unwritable", f"Cannot use the cache folder {results_dir}: {exc}")
     if use_published and (results_dir / SNAPSHOT_FILE).is_file():
         return results_dir
+    progress(f"taking the run {run_id} from {source.display()}...")
     key_prefix = f"{source.prefix}{day}/{time_dir}/allure-results/"
     names = [key.removeprefix(key_prefix) for key in list_keys(source, key_prefix) if key.startswith(key_prefix)]
     signer = Signer(load_credentials(), source.region)
@@ -479,8 +494,13 @@ def materialize_run(source, run_id, use_published=True):
     wanted = [name for name in names if name.endswith(RESULT_SUFFIX)]
     if not wanted and not (results_dir / EMAIL_FILE).is_file():
         common.fail("s3_not_found", f"The run {run_id} holds no Allure results on {source.display()}.")
-    for name in sorted(wanted):
-        _download(source, key_prefix + name, results_dir / name, signer)
+    progress(f"downloading {len(wanted)} files of the run {run_id}...")
+    with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        downloads = [
+            pool.submit(_download, source, key_prefix + name, results_dir / name, signer) for name in sorted(wanted)
+        ]
+        for download in downloads:
+            download.result()
     return results_dir
 
 

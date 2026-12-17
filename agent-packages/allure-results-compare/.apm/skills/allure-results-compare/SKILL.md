@@ -24,6 +24,11 @@ Run the script from the folder in which the package is installed, so that it fin
 `.allure-results-compare/config.json`. If `python` isn't found, try `python3` or `py -3`.
 Quote each value for the shell.
 
+On S3 the script lists the folders of the tree and downloads the files of the two runs,
+and this takes a minute or two over the network. Before you run the script, tell the
+user what it will do and how long it takes. The script prints its progress on stderr as
+it goes; the error, when one comes, is the last line there.
+
 The script prints the report in Markdown. Show it to the user exactly as it is, the whole
 report included: don't shorten, reformat, or summarize it unless the user asks. You may add
 your triage after it, as [Triage the failures](#triage-the-failures) describes. An error

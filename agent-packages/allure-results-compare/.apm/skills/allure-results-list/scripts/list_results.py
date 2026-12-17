@@ -21,6 +21,8 @@ line. Python 3.9+, standard library only.
 """
 
 import argparse
+import concurrent.futures
+import functools
 import glob
 import importlib
 import json
@@ -135,6 +137,16 @@ def footer_lines(total, size, page, pages):
     return lines
 
 
+def counts_of_runs(source, base, run_ids):
+    """Return the counts of the runs of one page, in parallel when they come from S3."""
+    if source is None or len(run_ids) < 2:
+        return [counts_of_run(source, base, run) for run in run_ids]
+    s3_source.progress(f"fetching the counts of {len(run_ids)} runs from S3...")
+    with concurrent.futures.ThreadPoolExecutor(max_workers=s3_source.WORKERS) as pool:
+        counts = list(pool.map(functools.partial(counts_of_run, source, base), run_ids))
+    return counts
+
+
 def main():
     """List the runs of the results tree as a table, one page at a time, newest first."""
     args = parse_arguments()
@@ -156,15 +168,15 @@ def main():
         lines.append(f"Page {args.page} is beyond the end: the tree holds {pages} pages of {size} runs.")
         print("\n".join(lines))
         return 0
+    counts = counts_of_runs(source, base, shown)
     lines += [
         "| Run | Testcases | Passed | Failed | Broken | Skipped | Pass rate |",
         "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
-    for run in shown:
-        counts = counts_of_run(source, base, run)
+    for run, count in zip(shown, counts):
         lines.append(
-            f"| `{run}` | {counts['total']} | {counts['passed']} | {counts['failed']} | {counts['broken']} "
-            f"| {counts['skipped']} | {counts['pass_rate']} |"
+            f"| `{run}` | {count['total']} | {count['passed']} | {count['failed']} | {count['broken']} "
+            f"| {count['skipped']} | {count['pass_rate']} |"
         )
     lines += footer_lines(len(runs), size, page, pages)
     print("\n".join(lines))

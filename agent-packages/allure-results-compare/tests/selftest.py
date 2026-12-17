@@ -176,7 +176,7 @@ class Harness(unittest.TestCase):
     def assert_error(self, code, stdout, stderr, error):
         """Assert that one run of a script failed with the error code."""
         self.assertEqual(code, 1, stdout)
-        payload = json.loads(stderr)
+        payload = json.loads(stderr.strip().splitlines()[-1])
         self.assertEqual(payload["error"], error, payload)
 
 
@@ -484,12 +484,14 @@ class TestS3(Harness):
         )
         store[f"{self.prefix}{RUN_2}/allure-results/{selftest_s3.s3_source.EMAIL_FILE}"] = email.encode("utf-8")
         url, handler = self.endpoint(store)
-        code, output, _ = self.run_script(LIST_SCRIPT, f"--source={url}")
+        code, output, errors = self.run_script(LIST_SCRIPT, f"--source={url}")
         self.assertEqual(code, 0, output)
         self.assertIn(f"Runs of `s3://{self.bucket}/{self.prefix}`", output)
         self.assertIn(f"| `{RUN_2}` | 20 | 20 | 0 | 0 | 0 | 100.0 |", output)
         self.assertIn(f"| `{RUN_3}` | - | - | - | - | - | - |", output)
         self.assertFalse(any(request["path"].endswith("-result.json") for request in handler.requests))
+        self.assertIn("S3: listing the runs", errors)
+        self.assertIn("S3: fetching the counts of 4 runs", errors)
 
     def test_lists_the_runs_from_the_source_of_the_config(self):
         """S3_URL of the config names the source, when no --dir is given."""

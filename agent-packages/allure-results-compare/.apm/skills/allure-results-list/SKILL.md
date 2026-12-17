@@ -25,6 +25,12 @@ Run the script from the folder in which the package is installed, so that it fin
 `.allure-results-compare/config.json`. If `python` isn't found, try `python3` or `py -3`.
 Quote each value for the shell.
 
+On S3 the script lists the folders of the tree and then fetches the counts of the page's
+runs, and this takes up to a minute over the network, and seconds when the counts are
+already in the cache. Before you run the script, tell the user what it will do and how
+long it takes. The script prints its progress on stderr as it goes; the error, when one
+comes, is the last line there.
+
 ## Map the request to options
 
 | User says                                                        | Option                                       |
