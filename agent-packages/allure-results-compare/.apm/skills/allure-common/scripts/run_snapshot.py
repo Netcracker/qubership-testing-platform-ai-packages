@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import allure_common as common
+import s3_source
 
 SCHEMA = "run-snapshot/v1"
 MAX_MESSAGE_LEN = 400
@@ -88,12 +89,16 @@ def compute_aggregate(results):
     return dict(counts, total=total, pass_rate=pass_rate, source="*-result.json")
 
 
-def build_snapshot(base, run_id):
+def build_snapshot(base, run_id, source=None):
     """Return the snapshot of one run of the results tree."""
-    results_dir = common.results_of_run(base, run_id)
+    return snapshot_of_results(common.results_of_run(base, run_id), run_id, source)
+
+
+def snapshot_of_results(results_dir, run_id, source=None):
+    """Return the snapshot of one run from its folder of Allure results."""
     files = sorted(glob.glob(str(results_dir / "*-result.json")))
     if not files:
-        common.fail("run_results_missing", f"The run {run_id} has no *-result.json files under {base}.")
+        common.fail("run_results_missing", f"The run {run_id} has no *-result.json files in {results_dir}.")
     results = [json.loads(Path(file).read_text(encoding="utf-8")) for file in files]
 
     testcases = {}
@@ -113,7 +118,7 @@ def build_snapshot(base, run_id):
         testcases[full_name] = entry
 
     aggregate = read_aggregate(results_dir) or compute_aggregate(results)
-    return {
+    snapshot = {
         "schema": SCHEMA,
         "run_id": run_id,
         "source_dir": str(results_dir),
@@ -121,3 +126,68 @@ def build_snapshot(base, run_id):
         "aggregate": aggregate,
         "testcases": testcases,
     }
+    if source:
+        snapshot["source"] = source
+    return snapshot
+
+
+def read_published_snapshot(results_dir, run_id):
+    """Return (the published snapshot of the run, None), or (None, the reason it is not usable).
+
+    The published snapshot of the run is snapshot.json in the folder of the results,
+    written by the runners at test time. A snapshot that names another run, holds a
+    schema that this package does not know, or counts fewer testcases than it holds,
+    is not usable, and the caller falls back to the raw files.
+    """
+    path = results_dir / s3_source.SNAPSHOT_FILE
+    if not path.is_file():
+        return None, "no published snapshot"
+    snapshot, problem = _published_snapshot_of(path, run_id)
+    return (None, problem) if problem else (snapshot, None)
+
+
+def _published_snapshot_of(path, run_id):
+    """Return (the parsed published snapshot, "") or (None, the problem with it)."""
+    try:
+        snapshot = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return None, f"the published snapshot cannot be read: {exc}"
+    problem = _snapshot_problem_of(snapshot, run_id)
+    return (snapshot, "") if problem is None else (None, problem)
+
+
+def _snapshot_problem_of(snapshot, run_id):
+    """Return the problem with a parsed published snapshot, or None."""
+    if not isinstance(snapshot, dict):
+        return "the published snapshot holds no JSON object"
+    if snapshot.get("schema") != SCHEMA:
+        return f"the schema is {snapshot.get('schema')!r}, not {SCHEMA!r}"
+    if snapshot.get("run_id") != run_id:
+        return f"the run_id {snapshot.get('run_id')!r} does not name the run {run_id}"
+    if not isinstance(snapshot.get("testcases"), dict):
+        return "the testcases of the published snapshot are missing"
+    total = (snapshot.get("aggregate") or {}).get("total")
+    if isinstance(total, int) and total < len(snapshot["testcases"]):
+        return "the aggregate of the published snapshot counts fewer testcases than it holds"
+    return None
+
+
+def snapshot_of_s3_run(source, run_id):
+    """Return (the snapshot of one run of the S3 source, the note of a fallback, or None).
+
+    The published snapshot of the run comes first. When it is missing, the raw files
+    of the run are materialized, the snapshot is built from them, and it takes the
+    place of the published one in the cache, with the raw files deleted after it. A
+    published snapshot that does not pass the check also falls back to the raw files,
+    and the note tells the user about it.
+    """
+    results_dir = s3_source.materialize_run(source, run_id)
+    published, reason = read_published_snapshot(results_dir, run_id)
+    if published is not None:
+        return published, None
+    results_dir = s3_source.materialize_run(source, run_id, use_published=False)
+    snapshot = snapshot_of_results(results_dir, run_id, source=source.display())
+    s3_source.write_cache_snapshot(results_dir, snapshot)
+    s3_source.prune_raw_files(results_dir)
+    note = f"the published snapshot is not usable: {reason}" if reason != "no published snapshot" else None
+    return snapshot, note

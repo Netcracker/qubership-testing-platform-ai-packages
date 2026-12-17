@@ -51,6 +51,8 @@ SNAPSHOT_FILE = "snapshot.json"
 EMAIL_FILE = "email-notification-results-generated.json"
 RESULT_SUFFIX = "-result.json"
 
+OPTIONS = ("source", "bucket", "prefix", "endpoint", "region")
+
 ENV_ACCESS_KEY = "AWS_ACCESS_KEY_ID"
 ENV_SECRET_KEY = "AWS_SECRET_ACCESS_KEY"
 ENV_SESSION_TOKEN = "AWS_SESSION_TOKEN"
@@ -358,6 +360,37 @@ def run_ids_from_keys(keys, prefix):
     return sorted(runs)
 
 
+def resolved_source(options, config, override_dir):
+    """Return the S3 source for a script, or None for the local tree.
+
+    Options holds the source options of the script by the names of OPTIONS, config the
+    same under the S3_ keys. An explicit local folder of `override_dir` wins over the
+    source of the config; an explicit source together with a local folder is an error.
+    """
+    source = resolve_source(options, config)
+    if source is None:
+        return None
+    if not override_dir:
+        return source
+    if options.get("source") or options.get("bucket"):
+        common.fail("s3_bad_source", "Give either a local folder (--dir) or an S3 source, not both.")
+    return None
+
+
+def resolved_runs(options, config, override_dir):
+    """Return (the source or None, the run ids, the place they come from, the local base or None).
+
+    The runs come from the S3 source when there is one, else from the local tree: the
+    results folder of the config or of `override_dir`, and its run folders. The place
+    is what a script shows as the origin of the runs.
+    """
+    source = resolved_source(options, config, override_dir)
+    if source is not None:
+        return source, discover_runs(source), source.display(), None
+    base = common.results_dir(config, override_dir)
+    return None, common.discover_runs(base), override_dir or str(base), base
+
+
 def cache_root(source):
     """Return the cache folder of the source, and mark it with the source URL."""
     root = Path(tempfile.gettempdir()) / "allure-results-compare" / "cache" / _source_slug(source)
@@ -378,16 +411,18 @@ def _source_slug(source):
     return f"{text[:48]}-{digest}"
 
 
-def materialize_run(source, run_id, allow_raw=True):
+def materialize_run(source, run_id, allow_raw=True, use_published=True):
     """Return the local folder of the Allure results of the run, in the cache.
 
     The published snapshot of the run comes first: when the run holds snapshot.json,
     the cache receives the snapshot and the email JSON, and no raw file. Without a
     snapshot, the cache receives the raw *-result.json files and the email JSON. With
-    allow_raw off, the raw files stay on S3 no matter what, which is what the listing
-    of the runs does: the counts come from the snapshot or the email JSON alone, and a
-    run that has neither shows no counts. Nothing is downloaded twice: the files stay
-    in the cache until the user clears it.
+    use_published off, the published snapshot is ignored, and the raw files come even
+    when the run holds one, which is what a caller does after an unusable snapshot.
+    With allow_raw off, the raw files stay on S3 no matter what, which is what the
+    listing of the runs does: the counts come from the snapshot or the email JSON
+    alone, and a run that has neither shows no counts. Nothing is downloaded twice:
+    the files stay in the cache until the user clears it.
     """
     day, time_dir = run_id.split("/")
     results_dir = cache_root(source) / day / time_dir / "allure-results"
@@ -395,12 +430,12 @@ def materialize_run(source, run_id, allow_raw=True):
         results_dir.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
         common.fail("cache_unwritable", f"Cannot use the cache folder {results_dir}: {exc}")
-    if (results_dir / SNAPSHOT_FILE).is_file():
+    if use_published and (results_dir / SNAPSHOT_FILE).is_file():
         return results_dir
     key_prefix = f"{source.prefix}{day}/{time_dir}/allure-results/"
     names = [key[len(key_prefix) :] for key in list_keys(source, key_prefix) if key.startswith(key_prefix)]
     signer = Signer(load_credentials(), source.region)
-    if SNAPSHOT_FILE in names:
+    if use_published and SNAPSHOT_FILE in names:
         _download(source, key_prefix + SNAPSHOT_FILE, results_dir / SNAPSHOT_FILE, signer)
         if EMAIL_FILE in names:
             _download(source, key_prefix + EMAIL_FILE, results_dir / EMAIL_FILE, signer)

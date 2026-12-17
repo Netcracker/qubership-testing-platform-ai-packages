@@ -33,7 +33,14 @@ S3_ENDPOINT = "S3_ENDPOINT"
 S3_REGION = "S3_REGION"
 DEFAULT_THRESHOLD = 0.7
 
-TEMPLATE = {RESULTS_DIR: "", OUTPUT_DIR: "", THRESHOLD: DEFAULT_THRESHOLD}
+TEMPLATE = {
+    RESULTS_DIR: "",
+    OUTPUT_DIR: "",
+    THRESHOLD: DEFAULT_THRESHOLD,
+    S3_URL: "",
+    S3_ENDPOINT: "",
+    S3_REGION: "",
+}
 
 DAY_DIR = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 TIME_DIR = re.compile(r"^\d{2}-\d{2}-\d{2}$")

@@ -6,8 +6,10 @@
 The config is found from the working directory up. When there is none, the script
 creates .allure-results-compare/config.json in the working directory, also before
 --set. The keys are RESULTS_DIR (the results tree, a folder with the runs), OUTPUT_DIR
-(the folder that receives the snapshots and the reports of a comparison), and
-THRESHOLD (the Jaccard similarity below which two testcase sets count as unrelated).
+(the folder that receives the snapshots and the reports of a comparison), THRESHOLD
+(the Jaccard similarity below which two testcase sets count as unrelated), and the S3
+keys S3_URL (the results tree on S3), S3_ENDPOINT (the endpoint of an S3-compatible
+store), and S3_REGION (the region of the bucket).
 
 All values are checked before anything is written, so a wrong one changes nothing. An
 empty value removes an optional setting; only THRESHOLD has a default to return to,
@@ -22,18 +24,30 @@ config_unreadable, config_unwritable. Python 3.9+, standard library only.
 import argparse
 import importlib
 import json
+import re
 import sys
+import urllib.parse
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # keep __pycache__ out of the skill folder
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "allure-common" / "scripts"))
 common = importlib.import_module("allure_common")
 
-KEYS = (common.RESULTS_DIR, common.OUTPUT_DIR, common.THRESHOLD)
+KEYS = (
+    common.RESULTS_DIR,
+    common.OUTPUT_DIR,
+    common.THRESHOLD,
+    common.S3_URL,
+    common.S3_ENDPOINT,
+    common.S3_REGION,
+)
 MEANING = {
     common.RESULTS_DIR: "the results tree: the folder with the runs YYYY-MM-DD/HH-MM-SS",
     common.OUTPUT_DIR: "the folder that receives the snapshots and the reports of a comparison",
     common.THRESHOLD: "the Jaccard similarity below which two testcase sets count as unrelated",
+    common.S3_URL: "the results tree on S3, as s3://bucket/prefix/ or https://host/bucket/prefix/",
+    common.S3_ENDPOINT: "the endpoint of an S3-compatible store; default: AWS S3",
+    common.S3_REGION: "the region of the bucket; default: the environment, else us-east-1",
 }
 
 
@@ -67,7 +81,23 @@ def check_value(key, value):
         if not 0 < number < 1:
             return None, f"'{key}' must be a number between 0 and 1, not '{value}'"
         return number, ""
-    return value, ""
+    return value, _check_s3_value(key, value)
+
+
+def _check_s3_value(key, value):
+    """Return "" when the value of an S3 key is acceptable, else the problem with it."""
+    if key == common.S3_URL and value:
+        parts = urllib.parse.urlparse(value)
+        hold = bool(parts.netloc) if parts.scheme == "s3" else parts.scheme in ("http", "https") and bool(parts.netloc)
+        if not hold:
+            return f"'{key}' must be s3://bucket/prefix/ or https://host/bucket/prefix/, not '{value}'"
+    if key == common.S3_ENDPOINT and value:
+        parts = urllib.parse.urlparse(value)
+        if parts.scheme not in ("http", "https") or not parts.netloc:
+            return f"'{key}' must be an http:// or https:// URL, not '{value}'"
+    if key == common.S3_REGION and value and not re.fullmatch(r"[A-Za-z0-9-]+", value):
+        return f"'{key}' must hold letters, digits, and dashes, not '{value}'"
+    return ""
 
 
 def locate(data, key):
@@ -128,7 +158,13 @@ def describe(config):
         "When `OUTPUT_DIR` is not set, a comparison asks for the folder: the agent asks the "
         "user, and sets it with this command."
     )
-    lines += ["", threshold_note, "", output_note]
+    s3_note = (
+        "When `S3_URL` is set, the runs come from S3, and an explicit `--dir` reads a local "
+        "tree instead. The credentials for S3 come from the environment: AWS_ACCESS_KEY_ID "
+        "and AWS_SECRET_ACCESS_KEY, with the optional AWS_SESSION_TOKEN; without them, "
+        "s3-credentials.json next to this config, else the requests go unsigned."
+    )
+    lines += ["", threshold_note, "", output_note, "", s3_note]
     return lines
 
 
