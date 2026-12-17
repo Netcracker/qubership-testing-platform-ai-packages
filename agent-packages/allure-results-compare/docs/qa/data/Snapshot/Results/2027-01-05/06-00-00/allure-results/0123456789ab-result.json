@@ -1,0 +1,12 @@
+{
+  "uuid": "0123456789ab",
+  "name": "Check Connection",
+  "fullName": "Tests.Database.Check Connection",
+  "historyId": "2b3c4d5e6f70819a",
+  "status": "broken",
+  "start": 1797299152402,
+  "stop": 1797299152410,
+  "statusDetails": {
+    "message": "connection refused after 3 attempts"
+  }
+}

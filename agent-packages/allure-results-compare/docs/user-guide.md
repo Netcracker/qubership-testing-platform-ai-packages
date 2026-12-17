@@ -136,7 +136,9 @@ D:/allure-compare/Compare_2026-12-14-01-30-28-vs-2026-12-15-01-27-18/
 
 The snapshots hold the testcase set of each run with its statuses and steps, so a folder
 is a record of the comparison that survives the rotation of the results. A comparison
-never writes into the results tree, and reads no Allure report.
+never writes into the results tree, and reads no Allure report. The format of a snapshot
+is a contract for the tools that publish it:
+[the snapshot format](snapshot-format.md).
 
 ## The cache of S3 runs
 

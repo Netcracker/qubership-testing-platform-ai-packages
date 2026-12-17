@@ -1,0 +1,10 @@
+{
+  "uuid": "cdef01234567",
+  "name": "Backup Verify",
+  "fullName": "Tests.Database.Backup Verify",
+  "historyId": "3c4d5e6f708192ab",
+  "status": "skipped",
+  "start": 1797299152402,
+  "stop": 1797299152403,
+  "steps": []
+}

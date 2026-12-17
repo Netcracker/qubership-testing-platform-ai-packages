@@ -53,7 +53,9 @@ one first:
 A snapshot holds the testcase set of the run, keyed by the `fullName` of each testcase,
 with its status, duration, and normalized steps, and the first failed step of a testcase
 with its message. On S3 a snapshot also names its source. A comparison reads no Allure
-report and needs no Allure installation.
+report and needs no Allure installation. The format of a snapshot is a contract for the
+tools that publish it, with a golden vector to check an implementation against:
+[the snapshot format](docs/snapshot-format.md).
 
 ## Settings
 

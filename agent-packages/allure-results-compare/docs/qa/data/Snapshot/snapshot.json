@@ -1,0 +1,69 @@
+{
+  "schema": "run-snapshot/v1",
+  "run_id": "2027-01-05/06-00-00",
+  "aggregate": {
+    "total": 4,
+    "passed": 1,
+    "failed": 1,
+    "broken": 1,
+    "skipped": 1,
+    "pass_rate": 25.0,
+    "source": "email-notification-results-generated.json"
+  },
+  "testcases": {
+    "Tests.Database.Check Connection": {
+      "name": "Check Connection",
+      "status": "broken",
+      "duration_ms": 8,
+      "steps": []
+    },
+    "Tests.Database.Connect And Query": {
+      "name": "Connect And Query",
+      "status": "passed",
+      "duration_ms": 28,
+      "steps": [
+        {
+          "n": "Connect To Database backup-test-{id}",
+          "s": "passed",
+          "c": [
+            {
+              "n": "Execute Query # of #-#-#",
+              "s": "passed",
+              "c": []
+            }
+          ]
+        }
+      ]
+    },
+    "Tests.Database.Backup Verify": {
+      "name": "Backup Verify",
+      "status": "skipped",
+      "duration_ms": 1,
+      "steps": []
+    },
+    "Tests.Database.Migrate Schema": {
+      "name": "Migrate Schema",
+      "status": "failed",
+      "duration_ms": 53,
+      "steps": [
+        {
+          "n": "Connect To Database backup-test-{id}",
+          "s": "passed",
+          "c": [
+            {
+              "n": "Apply Migration #",
+              "s": "failed",
+              "c": []
+            }
+          ]
+        }
+      ],
+      "first_failed_step": [
+        "Connect To Database backup-test-f1e2d3c4b5a9",
+        "Apply Migration 007"
+      ],
+      "first_failed_message": "Migration 007 of the schema failed: the statement ALTER TABLE services ADD COLUMN region_id INTEGER REFERENCES regions (id) ON DELETE CASCADE was rolled back after the deadlock detection picked its transaction, and the retry inside the migration runner did not help, because the lock on the table services stayed with the backup job that started at the same minute; the migration was expected to fini"
+    }
+  },
+  "source": "s3://results-bucket/QA/"
+}
