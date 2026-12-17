@@ -1,4 +1,4 @@
 name: ddrs-bulk-usage
-version: 0.1.0
-description: Skills that adapt the DDRS bulk usage templates to a project OCS, build the input workbook from subscriber data and a test matrix, and run the workbook locally with ddrs.pyz.
+version: 0.2.0
+description: Compose DDRS bulk workbooks into ddrs-bulk-usage sandbox, adapt templates, and run locally with ddrs.pyz. Includes tools/compose Python package.
 author: Qubership

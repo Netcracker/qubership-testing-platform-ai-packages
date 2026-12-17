@@ -1,12 +1,13 @@
 ---
 name: ddrs-build-workbook
-description: Build a DDRS bulk input workbook (schema v2, like tests-ddrs/input/data-usage.result.xlsx) from subscriber data the user provides (CALLING NUMBER, IMSI, ACCOUNT NUMBER) and a QA test matrix (USAGE TYPE, DURATION, B, RG, EVENT COST ER, TC ID). Triggers on "build xlsx", "ddrs input workbook", "generate usages.xlsx", "ddrs build workbook".
+description: "DEPRECATED: use ddrs-compose-bulk-workbook (matrix branch). Writes to sandbox ddrs-bulk-usage/tests-ddrs/input/."
 ---
 
-# Build a DDRS input workbook
+# Build a DDRS input workbook (deprecated)
 
-Output: one `.xlsx` in `tests-ddrs/input/` (or a folder the user names), schema v2, with the input columns
-filled and the output columns empty. The runner writes the output columns later.
+**Use [ddrs-compose-bulk-workbook](../ddrs-compose-bulk-workbook/SKILL.md)** branch **matrix**.
+
+Output: one `.xlsx` in `ddrs-bulk-usage/tests-ddrs/input/` (not canonical `tests-ddrs/input/` unless user promotes).
 
 Work from the test repository root (the folder that holds `tools/ddrs/ddrs.pyz` and `tests-ddrs/`).
 
@@ -47,7 +48,7 @@ DURATION | B | RG | EVENT COST ER`. Wait for a yes.
 Create the empty file with the runner (it gives the schema v2 header, 20 columns):
 
 ```bash
-python tools/ddrs/ddrs.pyz xlsx-template tests-ddrs/input/<name>.xlsx
+python tools/ddrs/ddrs.pyz xlsx-template ddrs-bulk-usage/tests-ddrs/input/<name>.xlsx
 ```
 
 Then fill the input columns with openpyxl. Keep the header row as written, leave the output columns
@@ -60,7 +61,7 @@ Only one workbook per run. A workbook is one Allure suite.
 ## Step 4. Validate
 
 ```bash
-python tools/ddrs/ddrs.pyz validate tests-ddrs/input/<name>.xlsx
+python tools/ddrs/ddrs.pyz validate ddrs-bulk-usage/tests-ddrs/input/<name>.xlsx
 ```
 
 `validate` checks the schema, the families of the whole repository, and every row. It prints one line per
