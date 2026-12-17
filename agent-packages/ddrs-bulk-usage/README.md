@@ -3,8 +3,8 @@
 Skills and compose tools for DDRS bulk usage workbooks (schema v2) and local runs via `tools/ddrs/ddrs.pyz`.
 
 **Design:** [docs/AGENT-DESIGN.md](docs/AGENT-DESIGN.md) (§3.5 agent workspace).  
-**User guide (commands, filters, I/O, Seagull/OCS adapt):** [docs/USER-GUIDE.md](docs/USER-GUIDE.md) (Russian).  
-**Module overview (Mermaid, data sources, QA checkpoints):** [docs/MODULE-OVERVIEW.md](docs/MODULE-OVERVIEW.md) (Russian).
+**User guide (commands, filters, I/O, Seagull/OCS adapt):** [docs/USER-GUIDE.md](docs/USER-GUIDE.md).  
+**Module overview (Mermaid, data sources, QA checkpoints):** [docs/MODULE-OVERVIEW.md](docs/MODULE-OVERVIEW.md).
 
 ## Agent workspace (test repository)
 

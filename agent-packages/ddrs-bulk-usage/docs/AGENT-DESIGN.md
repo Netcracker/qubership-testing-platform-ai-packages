@@ -1,230 +1,230 @@
-# Дизайн агента: DDRS bulk workbook (сборка кейсов + локальный прогон)
+# Agent design: DDRS bulk workbook (case assembly + local run)
 
-> **Статус:** v1 — design-in → xlsx-out. **Обязательный вход пользователя:** workbook конфигурации `Rate_plan_Configuration_*.xlsx` (§2.1). **`ddrs-project.json` не вход** — это **скомпилированный план** после `discover-suites` в sandbox (`ddrs-bulk-usage/tests-ddrs/design/`), опционально promote в `tests-ddrs/`. Пайплайн: rate plan → discover → согласование `suites-draft.md` → `compose-suite(s)` → `validate`. ER — **именованная стратегия** в скомпилированном `er_profiles`, не хардкод по папке family.  
-> **Репозиторий пакета:** `agent-packages/ddrs-bulk-usage` в [qubership-testing-platform-ai-packages](https://github.com/Netcracker/qubership-testing-platform-ai-packages).  
-> **Связанные репозитории:** [atp3-ddrs-runner](https://github.com/Netcracker/atp3-ddrs-runner) (`ddrs.pyz`), тестовый репозиторий проекта (например `zain-tests-arco`), legacy bulk в `zain-tests/Seagull/diameter-env/bulk-usage`.
+> **Status:** v1 — design-in → xlsx-out. **Required user input:** configuration workbook `Rate_plan_Configuration_*.xlsx` (§2.1). **`ddrs-project.json` is not input** — it is a **compiled plan** after `discover-suites` in the sandbox (`ddrs-bulk-usage/tests-ddrs/design/`), optionally promoted to `tests-ddrs/`. Pipeline: rate plan → discover → agree on `suites-draft.md` → `compose-suite(s)` → `validate`. ER is a **named strategy** in compiled `er_profiles`, not hardcoded per family folder.  
+> **Package repository:** `agent-packages/ddrs-bulk-usage` in [qubership-testing-platform-ai-packages](https://github.com/Netcracker/qubership-testing-platform-ai-packages).  
+> **Related repositories:** [atp3-ddrs-runner](https://github.com/Netcracker/atp3-ddrs-runner) (`ddrs.pyz`), project test repository (e.g. `zain-tests-arco`), legacy bulk in `zain-tests/Seagull/diameter-env/bulk-usage`.
 
 ---
 
-## 1. Цель и границы
+## 1. Goal and scope
 
-Агент помогает QA-инженеру **собрать входную Excel-книгу bulk-кейсов** для DDRS-раннера, **заполнить ожидаемую стоимость (`EVENT COST ER`)** там, где это возможно из дизайн-артефактов, и **запустить прогон локально** через `tools/ddrs/ddrs.pyz` с конфигурацией окружения из репозитория кейсов.
+The agent helps a QA engineer **assemble the input Excel bulk-case workbook** for the DDRS runner, **fill expected cost (`EVENT COST ER`)** where possible from design artifacts, and **run locally** via `tools/ddrs/ddrs.pyz` with environment configuration from the case repository.
 
-| Требование | Описание |
+| Requirement | Description |
 |------------|----------|
-| Сборка xlsx | Строки = сценарии usage; до прогона пусты колонки результата (`STATUS`, `EVENT COST AR`, `TC STATUS`, …); агент заполняет входные поля, включая `EVENT COST ER` где применимо |
-| Локальный DDRS | `python tools/ddrs/ddrs.pyz` (артефакт из **atp3-ddrs-runner**, лежит в проекте прогона); `--env` → файл из `environment-configuration/` |
-| Специфика проекта | Параметры из **инпутов пользователя** (§2) и из **скомпилированного плана** (§2.1.2 / §7); не зашивается в скиллы |
+| xlsx assembly | Rows = usage scenarios; before run, result columns (`STATUS`, `EVENT COST AR`, `TC STATUS`, …) are empty; the agent fills input fields, including `EVENT COST ER` where applicable |
+| Local DDRS | `python tools/ddrs/ddrs.pyz` (artifact from **atp3-ddrs-runner**, placed in the run project); `--env` → file from `environment-configuration/` |
+| Project specifics | Parameters from **user inputs** (§2) and from the **compiled plan** (§2.1.2 / §7); not baked into skills |
 
-### 1.1 Поверхность агента: две команды
+### 1.1 Agent surface: two commands
 
-В **итоговом** пакете `ddrs-bulk-usage` для QA — **две** пользовательские команды (два скилла). Всё остальное — внутренняя логика или отдельные задачи вне этого пары.
+In the **final** `ddrs-bulk-usage` package for QA there are **two** user-facing commands (two skills). Everything else is internal logic or separate tasks outside this pair.
 
-| # | Скилл / slash | Назначение |
+| # | Skill / slash | Purpose |
 |---|----------------|------------|
-| 1 | **`/ddrs-compose-bulk-workbook`** (`ddrs-compose-bulk-workbook`) | Пользователь вызывает **слэш-команду**; агент пишет input xlsx в sandbox, считает ER по согласованному рецепту, сам запускает **`validate`**. Python CLI `tools/compose` — только для агента, не для пользователя. |
-| 2 | **`/ddrs-run-bulk-workbook`** (`ddrs-run-bulk-workbook`) | Слэш-команда: агент **validate** → dry-run → run `ddrs.pyz` + Seagull после подтверждения; разбор `.result.xlsx` |
+| 1 | **`/ddrs-compose-bulk-workbook`** (`ddrs-compose-bulk-workbook`) | User invokes the **slash command**; the agent writes input xlsx in the sandbox, computes ER per agreed recipe, and runs **`validate`** itself. Python CLI `tools/compose` is for the agent only, not for the user. |
+| 2 | **`/ddrs-run-bulk-workbook`** (`ddrs-run-bulk-workbook`) | Slash command: agent **validate** → dry-run → run `ddrs.pyz` + Seagull after confirmation; parse `.result.xlsx` |
 
-**Сейчас в репозитории:** три скилла (`ddrs-build-workbook`, `ddrs-run-local`, `ddrs-adapt-template`). **Миграция:** объединить сборку в **`ddrs-compose-bulk-workbook`** (матрица + design/rate plan + §2); переименовать run → **`ddrs-run-bulk-workbook`** (поведение без изменений).  
-`ddrs-adapt-template` — **не** третья «команда агента» по bulk workbook; остаётся отдельной задачей подстройки шаблонов OCS (тот же пакет, другой триггер).
+**Current repository:** three skills (`ddrs-build-workbook`, `ddrs-run-local`, `ddrs-adapt-template`). **Migration:** merge assembly into **`ddrs-compose-bulk-workbook`** (matrix + design/rate plan + §2); rename run → **`ddrs-run-bulk-workbook`** (behavior unchanged).  
+`ddrs-adapt-template` is **not** a third “bulk workbook agent command”; it remains a separate task for OCS template tuning (same package, different trigger).
 
-### 1.2 Тексты скиллов: без имён проектов
+### 1.2 Skill text: no project names
 
-В **`SKILL.md`, README пакета, триггерах и примерах команд** агента:
+In **`SKILL.md`, package README, triggers, and command examples** for the agent:
 
-- **Нет** имён операторов, заказчиков, внутренних репозиториев (`Zain`, `zain-tests`, …).
-- **Нет** зашитых стран, каталогов (`Saudi Arabia`, `Zain Rating Catalogue`, …) — только в **инпуте пользователя**, в **скомпилированном плане** (§2.1.2) или **этом дизайн-документе** как reference.
-- Имена профилей ER в скиллах — **нейтральные** (`rate-plan-intl-voice-pulse-v1`, `matrix-er-copy`, …), не `zain-*`.
-- Примеры путей: канон чтения `tests-ddrs/…`; **выходы compose** — `ddrs-bulk-usage/tests-ddrs/…` (§3.5).
+- **No** operator, customer, or internal repository names (`Zain`, `zain-tests`, …).
+- **No** baked-in countries or catalogs (`Saudi Arabia`, `Zain Rating Catalogue`, …) — only in **user input**, in the **compiled plan** (§2.1.2), or **this design document** as reference.
+- ER profile names in skills are **neutral** (`rate-plan-intl-voice-pulse-v1`, `matrix-er-copy`, …), not `zain-*`.
+- Path examples: canonical read `tests-ddrs/…`; **compose outputs** — `ddrs-bulk-usage/tests-ddrs/…` (§3.5).
 
-Конкретика проекта **читается из репозитория тестов**, который открыл пользователь, и из файлов, которые он приложил.
+Project specifics are **read from the test repository** the user opened and from files they attached.
 
-> **Оговорка про `Rating catalog TC's.xlsx`:** в репозитории ATP3 этого файла **может не быть**. Он существовал как **ручной референс и источник вдохновения**: по нему человек набросал примеры кейсов (колонки, TC ID, сочетания B/DURATION/ER), которые затем попали в целевые workbook’и вроде `international-voice.xlsx` / `tests-ddrs/input/*.xlsx`. Агент **не обязан** искать этот каталог в проекте; профили `catalog-section` включаются только если пользователь **явно** указал свой QA-каталог или матрицу с ценами. См. §5.1 и §2.
+> **Note on `Rating catalog TC's.xlsx`:** this file **may be absent** in the ATP3 repository. It existed as a **manual reference and inspiration source**: people sketched example cases from it (columns, TC ID, B/DURATION/ER combinations) that later landed in target workbooks such as `international-voice.xlsx` / `tests-ddrs/input/*.xlsx`. The agent **does not have to** search for this catalog in the project; `catalog-section` profiles are enabled only if the user **explicitly** pointed to their QA catalog or price matrix. See §5.1 and §2.
 
-**Вне скоупа первой реализации (но учтено в дизайне):**
+**Out of scope for the first implementation (but accounted for in design):**
 
-- Обязательное наличие `Rating catalog TC's.xlsx` в тестовом репозитории.
+- Mandatory presence of `Rating catalog TC's.xlsx` in the test repository.
 
-- **Полная** автоматическая материализация `scenario.xml.tpl` и Seagull-шаблонов без OCS (**черновик** `family.json` и каталог сьютов — в скоупе compose/discovery; **адаптация** — `ddrs-adapt-template`).
-- Пакет **seagull-diameter-scenarios** (авторинг одиночных сценариев из записи трафика) — см. §8; он не заменяет bulk DDRS.
-- Legacy-раннер `bulk-runner.js` в `zain-tests` — источник знаний и референс-скриптов, целевой контур — **schema v2 + `ddrs.pyz`**.
-- Обязательный **список кейсов**, **дизайн формулы ER** или скрипты `build-*.js` — см. §2.
+- **Full** automatic materialization of `scenario.xml.tpl` and Seagull templates without OCS (**draft** `family.json` and suite catalog — in compose/discovery scope; **adaptation** — `ddrs-adapt-template`).
+- **seagull-diameter-scenarios** package (authoring single scenarios from traffic capture) — see §8; it does not replace bulk DDRS.
+- Legacy runner `bulk-runner.js` in `zain-tests` — knowledge source and reference scripts; target path — **schema v2 + `ddrs.pyz`**.
+- Mandatory **case list**, **ER formula design**, or `build-*.js` scripts — see §2.
 
 ---
 
-## 2. Инпуты агента (контракт с пользователем)
+## 2. Agent inputs (contract with the user)
 
-Агент и скиллы опираются только на **согласованные входы**. Ниже — что уже есть в ATP3-репозитории, **что пользователь обычно приносит**, что **опционально**, что агент **дозапрашивает и предлагает**, и что **нельзя требовать**.
+The agent and skills rely only on **agreed inputs**. Below: what already exists in the ATP3 repository, **what the user usually brings**, what is **optional**, what the agent **asks and proposes**, and what **must not be required**.
 
-### 2.1 Что пользователь почти всегда даёт (ожидаемый дизайн)
+### 2.1 What the user almost always provides (expected design)
 
-| Инпут | Ожидание | Роль |
+| Input | Expectation | Role |
 |-------|----------|------|
-| **Workbook дизайна тарификации** в духе `Rate_plan_Configuration_*.xlsx` | **Да** — основной артефакт сборки кейсов | Листы Costcode, CrossReferrence, RatingElement, Costingrules и т.д.: **строки** (`B`, band, rate) и **ингредиенты** ER (не готовая колонка ER) |
+| **Rating design workbook** in the spirit of `Rate_plan_Configuration_*.xlsx` | **Yes** — main case-assembly artifact | Sheets Costcode, CrossReferrence, RatingElement, Costingrules, etc.: **rows** (`B`, band, rate) and ER **ingredients** (not a ready-made ER column) |
 
-Пользователь указывает **путь** (в репо, вложение, `tests-ddrs/design/…`). Агент **не** подменяет этот файл и **не** обязан искать его сам по всему диску без указания.
+The user specifies the **path** (in repo, attachment, `tests-ddrs/design/…`). The agent **does not** replace this file and **does not** have to search the whole disk without direction.
 
-Строки workbook для DDRS агент **собирает из** этого дизайна (§2.3); готовый список кейсов от пользователя **не обязателен**.
+Workbook rows for DDRS are **assembled by the agent from** this design (§2.3); a ready-made case list from the user is **not required**.
 
-### 2.1.2 Скомпилированный план (`ddrs-project.json`) — не инпут
+### 2.1.2 Compiled plan (`ddrs-project.json`) — not input
 
-Пользователь **не приносит** `ddrs-project.json` и **не обязан** его знать.
+The user **does not bring** `ddrs-project.json` and **does not have to** know it.
 
-| Этап | Что происходит |
+| Stage | What happens |
 |------|----------------|
-| Вход | Только design workbook (§2.1) + опции §2.4 |
-| `discover-suites --rate-plan …` | Детерминированный **compile**: event types → `suites[]`, `design_filter`, `er_profiles`, пути xlsx, sandbox `family.json` |
-| Артефакт для человека | `suites-draft.md` (таблица сьютов) |
-| Артефакт для compose | `ddrs-bulk-usage/tests-ddrs/design/ddrs-project.json` |
-| Promote (опционально) | Копия плана в `tests-ddrs/ddrs-project.json` после явного «promote» |
+| Input | Only design workbook (§2.1) + §2.4 options |
+| `discover-suites --rate-plan …` | Deterministic **compile**: event types → `suites[]`, `design_filter`, `er_profiles`, xlsx paths, sandbox `family.json` |
+| Human artifact | `suites-draft.md` (suite table) |
+| Compose artifact | `ddrs-bulk-usage/tests-ddrs/design/ddrs-project.json` |
+| Promote (optional) | Copy of plan to `tests-ddrs/ddrs-project.json` after explicit “promote” |
 
-`compose-suite` читает **сначала** sandbox-план (если есть), иначе promote-файл. Без discover compose сообщает: запустите discover с rate plan.
+`compose-suite` reads the **sandbox plan first** (if present), otherwise the promoted file. Without discover, compose reports: run discover with rate plan.
 
-### 2.1.1 Дизайн формулы ER — не обязателен
+### 2.1.1 ER formula design — not mandatory
 
-Отдельного файла «как считать ER» пользователь **может не приложить** (markdown, `ddrs-project.json`, описание в Confluence, …).
+The user **may not attach** a separate “how to compute ER” file (markdown, `ddrs-project.json`, Confluence description, …).
 
-Тогда агент:
+Then the agent:
 
-1. **Сначала** спрашивает, есть ли у команды описание формулы / профиль ER.
-2. Если нет — **предлагает вариант** из **каталога рецептов пакета** (нейтральное имя, см. §6) с **превью ER** на 2–3 строках из переданного rate plan; параметры (`source_country`, divisor, …) — из конфига проекта или вопроса, не из текста скилла.
-3. Ждёт **подтверждения** или правок (в т.ч. `scaling_units_divisor`, если не задан).
-4. **Не** применяет расчёт ER «молча» без согласованного рецепта.
+1. **First** asks whether the team has a formula description / ER profile.
+2. If not — **proposes an option** from the **package recipe catalog** (neutral name, see §6) with **ER preview** on 2–3 rows from the supplied rate plan; parameters (`source_country`, divisor, …) come from project config or questions, not from skill text.
+3. Waits for **confirmation** or edits (including `scaling_units_divisor` if unset).
+4. **Does not** apply ER calculation silently without an agreed recipe.
 
-Если пользователь **всё же** закинул дизайн с формулой — агент следует ему (после проверки на полноту); дублирующий вопрос можно сократить.
+If the user **did** provide design with a formula — the agent follows it (after completeness check); the duplicate question can be shortened.
 
-### 2.2 Уже в тестовом репозитории (контракт DDRS, не «инпут на каждую сборку»)
+### 2.2 Already in the test repository (DDRS contract, not “input every assembly”)
 
-Обычно уже лежат в репо проекта прогона; агент **читает**, не просит «принести с нуля» при каждой задаче:
+Usually already in the run project repo; the agent **reads** them, does not ask to “bring from scratch” on every task:
 
-| Артефакт | Назначение |
+| Artifact | Purpose |
 |----------|------------|
 | `tools/ddrs/ddrs.pyz` | validate, template, run |
-| `tests-ddrs/shared-ddrs/bulk/*` | семейства, `USAGE TYPE`, шаблоны Seagull |
-| `tests-ddrs/shared-ddrs/ddrs-profile.json` | Session-Id, ECA timing (**не** ER) |
-| `environment-configuration/…` | OCS/ECA (локально — hardcode-шаблон) |
-| `tests-ddrs/input/*.xlsx` | готовые workbook’и (опционально — образец формата) |
+| `tests-ddrs/shared-ddrs/bulk/*` | families, `USAGE TYPE`, Seagull templates |
+| `tests-ddrs/shared-ddrs/ddrs-profile.json` | Session-Id, ECA timing (**not** ER) |
+| `environment-configuration/…` | OCS/ECA (locally — hardcode template) |
+| `tests-ddrs/input/*.xlsx` | ready workbooks (optional — format sample) |
 
-### 2.3 Составление кейсов: по умолчанию делает агент
+### 2.3 Case composition: agent does by default
 
-**Строки workbook агент составляет сам** из **rate plan** (§2.1), если пользователь не принёс готовую матрицу. Типичный сценарий (international voice и аналоги):
+**The agent composes workbook rows** from the **rate plan** (§2.1) unless the user brought a ready matrix. Typical scenario (international voice and analogs):
 
-- costcode → префиксы `B`, band, charge rate из design workbook;
-- зарегистрированные **`USAGE TYPE`** в `family.json`;
-- после согласования рецепта ER (§2.1.1): `DURATION` (pulse), `TC ID`, расчёт **ER**.
+- costcode → prefixes `B`, band, charge rate from design workbook;
+- registered **`USAGE TYPE`** in `family.json`;
+- after ER recipe agreement (§2.1.1): `DURATION` (pulse), `TC ID`, **ER** calculation.
 
-Пользователь **не обязан** заранее отдать список кейсов. Ограничения scope — **опциональны** (§2.4).
+The user **does not have to** provide a case list upfront. Scope limits are **optional** (§2.4).
 
-Для записи xlsx нужны **подписчики** (TDM, defaults или вопрос) и **согласованный** способ ER (формула от пользователя или предложение агента).
+Writing xlsx requires **subscribers** (TDM, defaults, or questions) and an **agreed** ER method (user formula or agent proposal).
 
-### 2.4 Пользователь может дать дополнительно (все опциональны)
+### 2.4 User may additionally provide (all optional)
 
-| Инпут | Когда полезен | Что делает агент |
+| Input | When useful | What the agent does |
 |-------|---------------|------------------|
-| **Дизайн / описание формулы ER** | Есть внутренний стандарт команды | Использовать как рецепт; при пробелах — точечные вопросы |
-| **Готовая матрица / xlsx / CSV** со строками (часто уже с `EVENT COST ER`) | Импорт чужого плана | Ветка **`ddrs-compose-bulk-workbook`**: копирует матрицу, без генерации из rate plan |
-| **Явный scope** (страны, префиксы, TC ID, …) | Сузить охват | Фильтрует генерацию из rate plan |
-| **Задача в чате** (scope: страны, префиксы, …) | Уточнение без матрицы | Scope для §2.3 |
-| **Подписчики** | Нет TDM/дефолтов | Запрос или TDM |
-| **Готовый input workbook** | Дополнение | Не затирать output-колонки |
-| **Seagull, env, книга для run** | Локальный прогон | § `ddrs-run-local` |
+| **Design / ER formula description** | Team has internal standard | Use as recipe; targeted questions for gaps |
+| **Ready matrix / xlsx / CSV** with rows (often already with `EVENT COST ER`) | Import someone else's plan | Branch **`ddrs-compose-bulk-workbook`**: copy matrix, no generation from rate plan |
+| **Explicit scope** (countries, prefixes, TC ID, …) | Narrow coverage | Filters generation from rate plan |
+| **Chat task** (scope: countries, prefixes, …) | Refinement without matrix | Scope for §2.3 |
+| **Subscribers** | No TDM/defaults | Ask or TDM |
+| **Ready input workbook** | Augmentation | Do not overwrite output columns |
+| **Seagull, env, book for run** | Local run | § `ddrs-run-local` |
 
-### 2.5 Спросить / предложить (агент инициатива)
+### 2.5 Ask / propose (agent initiative)
 
-- **Рецепт ER**, если после rate plan формула не задана (§2.1.1): предложить дефолт проекта + preview; не считать ER без «да».
-- **Каталог сьютов** из rate plan (§5.3): черновик `suites` / список в чате — **до** выбора, для какого сьюта писать xlsx.
-- **Scope кейсов**, если охват из rate plan широкий: согласовать план строк до записи xlsx.
-- **`bulk-rating-filters.md`** (sandbox `design/`): **единственный** источник scope и выборки строк для агента (rate plan + MD; без отдельной QA-матрицы). Два слоя: [bulk-rating-qa-scope-layers.md](bulk-rating-qa-scope-layers.md); пример: [bulk-rating-filters.example.md](bulk-rating-filters.example.md). Слой 2: `sampling_preset`, patterns, `max_rows` (runner cap). Compose/preview: `sampling_presets.py`, `row_filter.py`. Скилл **`ddrs-bulk-rating-scope`**.
-- Значения **`EVENT COST ER`**, если расчёт невозможен даже после согласования рецепта.
-- **`scaling_units_divisor`** (или binding), если не входят в rate plan и не в дизайн формулы.
-- **Версия / путь** design workbook, если в репо несколько delivery.
-- **Свой QA-каталог** (xlsx с колонкой цены) — только если пользователь **сам** завёл файл и указал путь (не legacy `Rating catalog TC's.xlsx` по умолчанию).
-- **Подтверждение плана** строк перед записью xlsx (как в текущих скиллах).
-- **Подтверждение** реального прогона на OCS.
+- **ER recipe**, if formula not set after rate plan (§2.1.1): propose project default + preview; do not compute ER without “yes”.
+- **Suite catalog** from rate plan (§5.3): draft `suites` / list in chat — **before** choosing which suite to write xlsx for.
+- **Case scope**, if rate plan coverage is wide: agree row plan before writing xlsx.
+- **`bulk-rating-filters.md`** (sandbox `design/`): **sole** scope and row-sampling source for the agent (rate plan + MD; no separate QA matrix). Two layers: [bulk-rating-qa-scope-layers.md](bulk-rating-qa-scope-layers.md); example: [bulk-rating-filters.example.md](bulk-rating-filters.example.md). Layer 2: `sampling_preset`, patterns, `max_rows` (runner cap). Compose/preview: `sampling_presets.py`, `row_filter.py`. Skill **`ddrs-bulk-rating-scope`**.
+- **`EVENT COST ER`** values if calculation is impossible even after recipe agreement.
+- **`scaling_units_divisor`** (or binding) if not in rate plan or formula design.
+- **Version / path** of design workbook if repo has several deliveries.
+- **Own QA catalog** (xlsx with price column) — only if the user **themselves** added a file and specified the path (not legacy `Rating catalog TC's.xlsx` by default).
+- **Plan confirmation** for rows before writing xlsx (as in current skills).
+- **Confirmation** of real run on OCS.
 
-Агент **не выдумывает** ER: либо источник из таблиц ниже, либо ответ пользователя.
+The agent **does not invent** ER: either a source from the tables below, or the user's answer.
 
-### 2.6 Нельзя требовать (только референс или опция)
+### 2.6 Must not require (reference or option only)
 
-| Что | Почему |
+| What | Why |
 |-----|--------|
-| **`build-int-voice-input.js`**, `build-fre-numbers-input.js`, `build-data-input.js` и любые **`build-*.js`** | Локальные хелперы legacy `zain-tests`; в **ATP3-репо** (например `zain-tests-arco`) их **нет**; не часть `ddrs.pyz` и не контракт тестов |
-| Запуск **`node build-…`** как обязательный шаг агента | Зависимость от Node/SheetJS и чужого кода в репо кейсов |
-| **`Rating catalog TC's.xlsx`** | Референс вдохновения; в репо прогона может отсутствовать (§5.1) |
-| **`ddrs-project.json` до первого discover** | Не требуется; файл появляется как **выход discover** (§2.1.2); promote в `tests-ddrs/` опционален |
-| **`ER-FROM-DESIGN-WORKBOOK.md`** | Human doc; полезен, но не обязателен — достаточно rate plan + параметры от пользователя |
-| **Скрипт расчёта ER от пользователя** | Не **требуем**. Если пользователь **сам предлагает** вспомогательный скрипт/утилиту: агент может **однократно** вызвать после явного согласия и с оговоркой, что это **не** переносится в стандарт пакета; предпочтительно перенести логику в **общий модуль пакета** (Python + тесты) |
+| **`build-int-voice-input.js`**, `build-fre-numbers-input.js`, `build-data-input.js`, and any **`build-*.js`** | Local helpers in legacy `zain-tests`; **not present** in **ATP3 repo** (e.g. `zain-tests-arco`); not part of `ddrs.pyz` or test contract |
+| Running **`node build-…`** as mandatory agent step | Depends on Node/SheetJS and foreign code in case repo |
+| **`Rating catalog TC's.xlsx`** | Inspiration reference; may be absent in run repo (§5.1) |
+| **`ddrs-project.json` before first discover** | Not required; file appears as **discover output** (§2.1.2); promote to `tests-ddrs/` optional |
+| **`ER-FROM-DESIGN-WORKBOOK.md`** | Human doc; useful but not mandatory — rate plan + user parameters suffice |
+| **User ER calculation script** | Not **required**. If the user **offers** a helper script/utility: agent may call **once** after explicit consent with caveat it is **not** carried into package standard; prefer moving logic to **shared package module** (Python + tests) |
 
-**Скрипты legacy** используются при **разработке агента** как **golden / спецификация** (ожидаемые ER), но **не** как runtime-зависимость для QA в ATP3-репо.
+**Legacy scripts** are used during **agent development** as **golden / specification** (expected ER), but **not** as runtime dependency for QA in ATP3 repo.
 
-### 2.7 Откуда берутся **строки** кейсов
-
-```text
-A) Пользователь дал готовую матрицу / input xlsx со строками?
-   → да: использовать её (`ddrs-compose-bulk-workbook`, ветка matrix)
-
-B) Иначе: **suite discovery** (§5.3) при неясном scope → выбор сьюта → строки по rate plan + `family.json` + scope (§2.4)
-
-C) Показать план строк → подтверждение → запись xlsx
-```
-
-### 2.8 Откуда берётся ER (без обязательного скрипта)
+### 2.7 Where **case rows** come from
 
 ```text
-1) Готовая матрица с колонкой EVENT COST ER?
-   → копировать (matrix-only)
+A) User provided ready matrix / input xlsx with rows?
+   → yes: use it (`ddrs-compose-bulk-workbook`, matrix branch)
 
-2) Пользователь дал дизайн формулы ER?
-   → считать по нему в модуле пакета (после проверки полноты)
+B) Otherwise: **suite discovery** (§5.3) when scope unclear → choose suite → rows from rate plan + `family.json` + scope (§2.4)
 
-3) Есть только rate plan (§2.1), формулы нет?
-   → спросить; предложить рецепт (§2.1.1, §6); после подтверждения — считать
-
-4) Пользовательский QA-xlsx + catalog-section?
-   → копировать цену в ER
-
-5) Пользовательский скрипт расчёта?
-   → опционально, с подтверждением
-
-6) Иначе: не выдумывать; ER по строкам или параметры от пользователя
+C) Show row plan → confirmation → write xlsx
 ```
 
-Seagull и шаблоны bulk **не** задают формулу и источник ER (расчёт — §6; прогон — §8).
+### 2.8 Where ER comes from (no mandatory script)
 
-### 2.9 Сводка
+```text
+1) Ready matrix with EVENT COST ER column?
+   → copy (matrix-only)
 
-| Класс | Примеры |
+2) User provided ER formula design?
+   → compute per package module (after completeness check)
+
+3) Only rate plan (§2.1), no formula?
+   → ask; propose recipe (§2.1.1, §6); compute after confirmation
+
+4) User QA-xlsx + catalog-section?
+   → copy price to ER
+
+5) User calculation script?
+   → optional, with confirmation
+
+6) Otherwise: do not invent; ER per row or parameters from user
+```
+
+Seagull and bulk templates **do not** define ER formula or source (calculation — §6; run — §8).
+
+### 2.9 Summary
+
+| Class | Examples |
 |-------|---------|
-| **Ожидает от пользователя** | design workbook как `Rate_plan_Configuration` (+ путь) |
-| **Опционально от пользователя** | дизайн формулы ER, матрица, scope, подписчики, скрипт-хелпер |
-| **Делает агент** | **suite discovery** из design (§5.3); строки из rate plan; **предлагает** family blueprint и рецепт ER, если формулы нет |
-| **Контракт прогона** | `ddrs.pyz`, `shared-ddrs/bulk`, env |
-| **Референс (не требовать)** | `Rating catalog TC's.xlsx`, `build-*.js`, human docs в legacy |
+| **Expected from user** | design workbook like `Rate_plan_Configuration` (+ path) |
+| **Optional from user** | ER formula design, matrix, scope, subscribers, helper script |
+| **Agent does** | **suite discovery** from design (§5.3); rows from rate plan; **proposes** family blueprint and ER recipe if no formula |
+| **Run contract** | `ddrs.pyz`, `shared-ddrs/bulk`, env |
+| **Reference (do not require)** | `Rating catalog TC's.xlsx`, `build-*.js`, human docs in legacy |
 
 ---
 
-## 3. Текущее состояние (что уже есть)
+## 3. Current state (what already exists)
 
-### 3.1 APM-пакет `ddrs-bulk-usage`
+### 3.1 APM package `ddrs-bulk-usage`
 
-| Скилл | Назначение | Пробел относительно цели |
+| Skill | Purpose | Gap vs goal |
 |-------|------------|---------------------------|
-| `ddrs-build-workbook` | Матрица + подписчики | Слияние в **`ddrs-compose-bulk-workbook`**; ER только из матрицы |
-| `ddrs-run-local` | validate → dry-run → run | Переименование в **`ddrs-run-bulk-workbook`** |
-| `ddrs-adapt-template` | Подгонка bulk-шаблонов под OCS | Вне двух команд §1.1 |
+| `ddrs-build-workbook` | Matrix + subscribers | Merge into **`ddrs-compose-bulk-workbook`**; ER only from matrix |
+| `ddrs-run-local` | validate → dry-run → run | Rename to **`ddrs-run-bulk-workbook`** |
+| `ddrs-adapt-template` | Tune bulk templates for OCS | Outside two commands §1.1 |
 
-Зависимость: `tdm-test-data-assistant` (подписчики из TDM) — опционально для сценария «данные из TDM».
+Dependency: `tdm-test-data-assistant` (subscribers from TDM) — optional for “data from TDM” scenario.
 
 ### 3.2 ATP3 DDRS Runner (`ddrs.pyz`)
 
-- Контракт workbook: **schema v2**, 20 колонок; `python ddrs.pyz xlsx-template`, `validate`, `run`.
-- Обязательные входные колонки включают `EVENT COST ER` (число); пустой ER → ошибка валидации / `FAILED` при сравнении.
-- После прогона: **`.result.xlsx`** с `EVENT COST AR`, `TC STATUS` (`PASSED` если AR = ER), Allure по строкам.
-- Документация: `atp3-ddrs-runner/README.md`, `docs/bulk-pipeline.md`.
+- Workbook contract: **schema v2**, 20 columns; `python ddrs.pyz xlsx-template`, `validate`, `run`.
+- Mandatory input columns include `EVENT COST ER` (number); empty ER → validation error / `FAILED` on compare.
+- After run: **`.result.xlsx`** with `EVENT COST AR`, `TC STATUS` (`PASSED` if AR = ER), Allure per row.
+- Documentation: `atp3-ddrs-runner/README.md`, `docs/bulk-pipeline.md`.
 
-### 3.3 Референс-проект `zain-tests-arco`
+### 3.3 Reference project `zain-tests-arco`
 
-Типовая раскладка для локального bulk:
+Typical layout for local bulk:
 
 ```
 tools/ddrs/ddrs.pyz
@@ -232,39 +232,39 @@ environment-configuration/environment-configuration-template-hardcode.json
 tests-ddrs/shared-ddrs/ddrs-profile.json
 tests-ddrs/shared-ddrs/bulk/<family>/{family.json, scenario.xml.tpl, conf.client.xml.tpl}
 tests-ddrs/input/<book>.xlsx
-tests-ddrs/ddrs-local.json          # путь к seagull.exe, gitignore
+tests-ddrs/ddrs-local.json          # path to seagull.exe, gitignore
 tests-ddrs/run-bulk-usage.bat
 ```
 
-### 3.5 Agent workspace (sandbox, не канон)
+### 3.5 Agent workspace (sandbox, not canonical)
 
-Все **сгенерированные** артефакты compose/discovery/adapt (черновики) пишутся в **корень агента** `ddrs-bulk-usage/` (имя пакета), зеркалирующий `tests-ddrs/`, чтобы не затирать боевые тесты. **Не** кладём в общий `output/` QA Workplace — только `ddrs-bulk-usage/temp/` для scratch (gitignore рекомендуется).
+All **generated** compose/discovery/adapt artifacts (drafts) are written to the **agent root** `ddrs-bulk-usage/` (package name), mirroring `tests-ddrs/`, so production tests are not overwritten. **Do not** put them in shared QA Workplace `output/` — only `ddrs-bulk-usage/temp/` for scratch (gitignore recommended).
 
 ```text
 <repo-root>/
-  tests-ddrs/                              # канон (git, CI); агент читает, не пишет без promote
+  tests-ddrs/                              # canonical (git, CI); agent reads, does not write without promote
   ddrs-bulk-usage/
-    handoff.md                             # что создано, validate/run, таблица promote
-    compose-manifest.json                  # suite, design_tag, пути (опц.)
-    temp/                                  # scratch сессии
-    tests-ddrs/                            # зеркало §3.3
+    handoff.md                             # what was created, validate/run, promote table
+    compose-manifest.json                  # suite, design_tag, paths (opt.)
+    temp/                                  # session scratch
+    tests-ddrs/                            # mirror §3.3
       design/
-      input/                               # по одному xlsx на suite (см. §5.3 discover → compose-suites)
+      input/                               # one xlsx per suite (see §5.3 discover → compose-suites)
       shared-ddrs/
 ```
 
-| Действие | Путь |
+| Action | Path |
 |----------|------|
-| Чтение `family.json`, эталонных input, profile | `tests-ddrs/` |
-| Запись workbook, draft config, proposal, diff, tpl | `ddrs-bulk-usage/tests-ddrs/` |
-| Запись в канон | только после явного **promote** пользователем |
-| `ddrs-local.json`, `run-bulk-usage.bat` | не копировать в sandbox; run читает канон или env |
+| Read `family.json`, reference input, profile | `tests-ddrs/` |
+| Write workbook, draft config, proposal, diff, tpl | `ddrs-bulk-usage/tests-ddrs/` |
+| Write to canonical | only after explicit user **promote** |
+| `ddrs-local.json`, `run-bulk-usage.bat` | do not copy to sandbox; run reads canonical or env |
 
-Раннер резолвит `shared-ddrs` от каталога workbook вверх → workbook только в `…/tests-ddrs/input/`.
+Runner resolves `shared-ddrs` upward from workbook directory → workbook only under `…/tests-ddrs/input/`.
 
-**Promote (MVP, вручную):** прочитать `handoff.md` → `validate` на sandbox → скопировать выбранные `input/`, `design/`, дельты `shared-ddrs/bulk/` в `tests-ddrs/`.
+**Promote (MVP, manual):** read `handoff.md` → `validate` on sandbox → copy chosen `input/`, `design/`, `shared-ddrs/bulk/` deltas to `tests-ddrs/`.
 
-CLI пакета: `--workspace-root ddrs-bulk-usage/tests-ddrs` (default), `--canonical-root tests-ddrs`.
+Package CLI: `--workspace-root ddrs-bulk-usage/tests-ddrs` (default), `--canonical-root tests-ddrs`.
 
 ```mermaid
 flowchart LR
@@ -279,36 +279,36 @@ flowchart LR
 
 ### 3.4 Legacy bulk (`zain-tests/Seagull/diameter-env/bulk-usage`)
 
-Ручная и полуавтоматическая сборка кейсов; **эталон логики ER** для Zain. **Не входит** в обязательные инпуты ATP3 (§2.6).
+Manual and semi-automatic case assembly; **golden ER logic** for Zain. **Not** part of mandatory ATP3 inputs (§2.6).
 
-| Артефакт | Роль |
+| Artifact | Role |
 |----------|------|
-| `input/international-voice.xlsx` | **Целевой вид** строк для ATP3: ER заполнен, AR/STATUS/TC STATUS пусты до прогона |
-| `Rating catalog TC's.xlsx` | **Только legacy-референс** (часто отсутствует в ATP3-репо): ручная «матрица вдохновения» |
-| `Rate_plan_Configuration_V5.6.xlsx` | Образец **ожидаемого** design workbook (§2.1); формула ER — §2.1.1, §6 |
-| `build-int-voice-input.js`, `build-fre-numbers-input.js`, `build-data-input.js` | **Reference only:** локальные генераторы; golden для разработки агента; **не** запускать по умолчанию |
-| `bulk-runner.js` + `run-bulk-usage.bat` | Старый раннер (Node); не целевой контур ATP3 |
+| `input/international-voice.xlsx` | **Target row shape** for ATP3: ER filled, AR/STATUS/TC STATUS empty before run |
+| `Rating catalog TC's.xlsx` | **Legacy reference only** (often absent in ATP3 repo): manual “inspiration matrix” |
+| `Rate_plan_Configuration_V5.6.xlsx` | Sample **expected** design workbook (§2.1); ER formula — §2.1.1, §6 |
+| `build-int-voice-input.js`, `build-fre-numbers-input.js`, `build-data-input.js` | **Reference only:** local generators; golden for agent development; **do not** run by default |
+| `bulk-runner.js` + `run-bulk-usage.bat` | Old runner (Node); not target ATP3 path |
 
-Человеческий дизайн-документ: `ER-FROM-DESIGN-WORKBOOK.md` (опциональный референс; алгоритм переносится в пакет агента).
+Human design doc: `ER-FROM-DESIGN-WORKBOOK.md` (optional reference; algorithm moves into agent package).
 
 ---
 
-## 4. Жизненный цикл workbook
+## 4. Workbook lifecycle
 
 ```mermaid
 flowchart LR
-  subgraph inputs [Входы агента]
-    Design["Дизайн xlsx\n(rate plan; опц. QA-каталог)"]
-    Matrix["Опц.: матрица /\nscope от пользователя"]
-    Sub["Подписчики\n(MSISDN, IMSI, account)"]
-    ProjCfg["скомпилированный план\nпосле discover"]
+  subgraph inputs [Agent inputs]
+    Design["Design xlsx\n(rate plan; opt. QA catalog)"]
+    Matrix["Opt.: matrix /\nscope from user"]
+    Sub["Subscribers\n(MSISDN, IMSI, account)"]
+    ProjCfg["compiled plan\nafter discover"]
   end
-  subgraph build [Сборка]
+  subgraph build [Assembly]
     Template["ddrs.pyz xlsx-template"]
-    Fill["Заполнение входных колонок +\nEVENT COST ER"]
+    Fill["Fill input columns +\nEVENT COST ER"]
     Val["ddrs.pyz validate"]
   end
-  subgraph run [Прогон — уже в раннере]
+  subgraph run [Run — already in runner]
     Dry["run --dry-run"]
     Real["run + Seagull + ECA"]
     Res[".result.xlsx\nAR, TC STATUS"]
@@ -324,331 +324,331 @@ flowchart LR
   Real --> Res
 ```
 
-### 4.1 Колонки (schema v2, целевой контур)
+### 4.1 Columns (schema v2, target path)
 
-**До прогона агент заполняет (минимум):**
+**Before run the agent fills (minimum):**
 
-`TC ID`, `CALLING NUMBER`, `ACCOUNT NUMBER`, `USAGE TYPE`, `EVENT COST ER`, `B`, `IMSI`, `RG`, `DURATION` (+ опционально `ID`, `EVENT TYPE`, `DIRECTION`, `A`).
+`TC ID`, `CALLING NUMBER`, `ACCOUNT NUMBER`, `USAGE TYPE`, `EVENT COST ER`, `B`, `IMSI`, `RG`, `DURATION` (+ optionally `ID`, `EVENT TYPE`, `DIRECTION`, `A`).
 
-**До прогона остаются пустыми** (раннер дописывает):
+**Remain empty before run** (runner fills):
 
 `STATUS`, `ERROR DESC`, `SESSION ID`, `BUCKET`, `EVENT COST AR`, `EVENT COST AR (ND)`, `TC STATUS`.
 
-Пример целевого файла: `zain-tests/.../input/international-voice.xlsx` (и копия в `zain-tests-arco/tests-ddrs/input/international-voice.xlsx`).
+Example target file: `zain-tests/.../input/international-voice.xlsx` (and copy in `zain-tests-arco/tests-ddrs/input/international-voice.xlsx`).
 
-**Правила записи:** идентификаторы как **текст** (ведущие нули); `EVENT COST ER` — десятичное число в валюте листа (SAR), не «0»-заглушка без согласования.
+**Write rules:** identifiers as **text** (leading zeros); `EVENT COST ER` — decimal number in sheet currency (SAR), not a “0” placeholder without agreement.
 
-#### 4.1.1 `EVENT TYPE` и `USAGE TYPE` (две колонки, без переименования)
+#### 4.1.1 `EVENT TYPE` and `USAGE TYPE` (two columns, no rename)
 
-В ориентировочном output (reference workbook’и, schema v2 template) **обе** колонки присутствуют. Колонки **не переименовываем**; меняется только **кто и что в них пишет** в compose.
+In reference output (reference workbooks, schema v2 template) **both** columns are present. Columns are **not renamed**; only **who writes what** in compose changes.
 
-| Колонка | Для раннера | Кто заполняет в compose | Смысл |
+| Column | For runner | Who fills in compose | Meaning |
 |---------|-------------|-------------------------|--------|
-| **`USAGE TYPE`** | **Обязательна** — выбор `family.json` variant / шаблон Seagull | Агент по маппингу сьюта (`bulk.usage_types`) | Проектно-настраиваемые **синонимы** variant (могут совпадать с Event type, но не обязаны: intl voice, Voice MT, …) |
-| **`EVENT TYPE`** | **Опциональна** — раннер **не читает**, значение сохраняется в result | Агент из **общего каталога** Event types (напр. `EventTypeDefinition_*.xlsx`, лист `C_EventType` → *Event type name*) | Каноническая **продуктовая** классификация; трассируемость к дизайну/OCS |
+| **`USAGE TYPE`** | **Required** — selects `family.json` variant / Seagull template | Agent per suite mapping (`bulk.usage_types`) | Project-configurable **variant synonyms** (may match Event type but need not: intl voice, Voice MT, …) |
+| **`EVENT TYPE`** | **Optional** — runner **does not read**, value kept in result | Agent from **shared Event types catalog** (e.g. `EventTypeDefinition_*.xlsx`, sheet `C_EventType` → *Event type name*) | Canonical **product** classification; traceability to design/OCS |
 
-**Связь:** один Event type может маппиться на один или несколько сьютов/variants; в строке **`EVENT TYPE`** = имя из каталога, **`USAGE TYPE`** = значение, зарегистрированное в `family.json` для этой строки. Allure **именует** кейс по **`TC ID`**, не по Event type; `usage_type` попадает в **parameters** отчёта (см. `atp3-ddrs-runner` `ddrs_bulk._case`).
+**Link:** one Event type may map to one or more suites/variants; in a row **`EVENT TYPE`** = name from catalog, **`USAGE TYPE`** = value registered in `family.json` for that row. Allure **names** the case by **`TC ID`**, not Event type; `usage_type` goes to report **parameters** (see `atp3-ddrs-runner` `ddrs_bulk._case`).
 
-Набор Event types предполагается **общим между проектами**; маппинг Event type → `USAGE TYPE` / family — **в `suites[]` / `ddrs-project.json` проекта**.
+Event types set is assumed **shared across projects**; Event type → `USAGE TYPE` / family mapping — **in project `suites[]` / `ddrs-project.json`**.
 
-### 4.2 После прогона (уже реализовано в `ddrs.pyz`)
+### 4.2 After run (already in `ddrs.pyz`)
 
-1. Seagull создаёт usage по шаблону семейства (`USAGE TYPE` → variant в `family.json`).
-2. Ожидание рейтинга → запрос ECA по аккаунту/дню.
-3. В строку пишутся AR, bucket, `TC STATUS` (сравнение AR с ER как scaled integer).
+1. Seagull creates usage per family template (`USAGE TYPE` → variant in `family.json`).
+2. Wait for rating → ECA query by account/day.
+3. Row gets AR, bucket, `TC STATUS` (compare AR with ER as scaled integer).
 
-Агент при run-local только **объясняет** результат; пересчёт ER не делает.
+Agent on run-local only **explains** result; does not recalculate ER.
 
 ---
 
-## 5. Источники строк и EVENT COST ER
+## 5. Row sources and EVENT COST ER
 
-| Источник кейсов | Откуда ER | В ATP3-репо | Реализация сегодня (legacy) |
+| Case source | ER from | In ATP3 repo | Implementation today (legacy) |
 |-----------------|-----------|-------------|----------------------------|
-| QA-матрица / CSV / свой xlsx | Колонка `EVENT COST ER` | **Да** — если пользователь **принёс** матрицу | `ddrs-build-workbook` |
-| Составление из rate plan | Расчёт ER | **Да** — **дефолт** целевого агента | Модуль пакета; строки не от пользователя |
-| `Rate_plan_Configuration_*.xlsx` | Строки + ингредиенты ER; расчёт по согласованной формуле | **Да** — **ожидаемый** инпут (§2.1) | Модуль пакета; golden legacy JS только при разработке |
-| Готовый input workbook (пример ATP3) | Уже заполненный ER | **Да** — эталон формы строк | `international-voice.xlsx`, `zain-tests-arco/tests-ddrs/input/*` |
-| Ручной ввод | Пользователь | **Да** | `ddrs-build-workbook` |
-| `Rating catalog TC's.xlsx` | Секции каталога, **L (Price)** → ER | **Нет** — файл может отсутствовать | Только legacy reference; см. §2.6 |
+| QA matrix / CSV / own xlsx | `EVENT COST ER` column | **Yes** — if user **brought** matrix | `ddrs-build-workbook` |
+| Composition from rate plan | ER calculation | **Yes** — **default** for target agent | Package module; rows not from user |
+| `Rate_plan_Configuration_*.xlsx` | Rows + ER ingredients; calc per agreed formula | **Yes** — **expected** input (§2.1) | Package module; golden legacy JS only in development |
+| Ready input workbook (ATP3 sample) | ER already filled | **Yes** — row form reference | `international-voice.xlsx`, `zain-tests-arco/tests-ddrs/input/*` |
+| Manual entry | User | **Yes** | `ddrs-build-workbook` |
+| `Rating catalog TC's.xlsx` | Catalog sections, **L (Price)** → ER | **No** — file may be absent | Legacy reference only; see §2.6 |
 
-### 5.1 Роль `Rating catalog TC's.xlsx`
+### 5.1 Role of `Rating catalog TC's.xlsx`
 
-- **Не входит** в контракт тестового репозитория ATP3 и **не** является обязательным входом агента.
-- Показывает, **как человек структурировал** кейсы до переноса в schema v2: имена TC, разбиение по секциям (Fre Numbers Voice/Data/SMS), какие колонки дублировать в bulk input.
-- Если у проекта **нет** такого файла, строки **собирает агент** из rate plan (§2.1–§2.3); матрица от пользователя — опциональна.
-- Профиль `catalog-section` в `ddrs-project.json` имеет смысл только когда команда **сама** положила аналог каталога (не обязательно с тем же именем) и прописала путь в конфиге.
+- **Not** part of ATP3 test repository contract and **not** mandatory agent input.
+- Shows **how humans structured** cases before schema v2 migration: TC names, split by sections (Fre Numbers Voice/Data/SMS), which columns to duplicate in bulk input.
+- If the project **has no** such file, rows are **assembled by the agent** from rate plan (§2.1–§2.3); user matrix is optional.
+- Profile `catalog-section` in `ddrs-project.json` makes sense only when the team **placed** a catalog analogue (not necessarily same name) and set path in config.
 
-**Целевое поведение агента:** по умолчанию **генерация строк** из rate plan + `family.json`; legacy `Rating catalog TC's.xlsx` — не дефолтный путь. Опциональный `ddrs-project.json` — §7 (PROPOSED).
+**Target agent behavior:** by default **row generation** from rate plan + `family.json`; legacy `Rating catalog TC's.xlsx` — not default path. Optional `ddrs-project.json` — §7 (PROPOSED).
 
-### 5.2 Один rate plan — много workbook’ов: поймёт ли агент «набор кейсов»?
+### 5.2 One rate plan — many workbooks: will the agent infer “case sets”?
 
-**Краткий ответ:** из **одного** файла дизайна тарификации (rate plan) агент **не выведет автоматически**, что нужно **несколько** готовых файлов вроде `international-voice.xlsx`, `roaming-voice.xlsx`, `sms-usages.xlsx`, `data-usage.xlsx`. Rate plan описывает **тарифы и справочники** (costcode, bands, rates, costing rules), а не **каталог тестовых наборов** (suite) и не привязку «какой xlsx за что отвечает».
+**Short answer:** from **one** rating design file (rate plan) the agent **does not automatically infer** that several ready files like `international-voice.xlsx`, `roaming-voice.xlsx`, `sms-usages.xlsx`, `data-usage.xlsx` are needed. Rate plan describes **tariffs and reference data** (costcode, bands, rates, costing rules), not a **test suite catalog** or “which xlsx covers what”.
 
-**Что rate plan даёт:** кандидатов на строки (префиксы, band, rate, pulse…) **внутри выбранного типа usage** после применения **рецепта ER** и фильтров.
+**What rate plan gives:** row candidates (prefixes, band, rate, pulse…) **within the chosen usage type** after **ER recipe** and filters.
 
-**Что rate plan не задаёт:**
+**What rate plan does not define:**
 
-- сколько **отдельных** workbook’ов писать в workspace `ddrs-bulk-usage/tests-ddrs/input/`;
-- что в строках должно быть **`USAGE TYPE = Roaming Voice`** vs **`International Voice`** vs **`SMS`** (разные семейства bulk, разный CCR, разные колонки `DURATION`/`B`);
-- охват регрессии («все страны» vs «smoke 10 префиксов»).
+- how many **separate** workbooks to write in workspace `ddrs-bulk-usage/tests-ddrs/input/`;
+- whether rows should have **`USAGE TYPE = Roaming Voice`** vs **`International Voice`** vs **`SMS`** (different bulk families, different CCR, different `DURATION`/`B` rules);
+- regression coverage (“all countries” vs “smoke 10 prefixes”).
 
-**Откуда берётся разбиение на несколько файлов (как у заказчика с international / roaming / sms):**
+**Where split into multiple files comes from (e.g. customer with international / roaming / sms):**
 
-| Источник | Роль |
+| Source | Role |
 |----------|------|
-| **`tests-ddrs/shared-ddrs/bulk/*/family.json`** | Какие **`USAGE TYPE`** вообще **можно** прогнать; одна книга обычно **однородна** по типу (иначе разные шаблоны Seagull и правила строк). |
-| **Запрос пользователя** | «Собери international voice», «ещё roaming», «sms» — один compose-вызов → **один** output xlsx. |
-| **`suites` в `ddrs-project.json` (PROPOSED)** | Явный каталог: имя файла → `usage_type` + `er_profile` + правила строк из rate plan. |
-| **Готовые примеры в `tests-ddrs/input/*.xlsx`** | Эталон **имени и охвата** для команды, не обязательный auto-import. |
+| **`tests-ddrs/shared-ddrs/bulk/*/family.json`** | Which **`USAGE TYPE`** can run at all; one book is usually **homogeneous** by type (else different Seagull templates and row rules). |
+| **User request** | “Build international voice”, “also roaming”, “sms” — one compose call → **one** output xlsx. |
+| **`suites` in `ddrs-project.json` (PROPOSED)** | Explicit catalog: file name → `usage_type` + `er_profile` + row rules from rate plan. |
+| **Ready examples in `tests-ddrs/input/*.xlsx`** | Reference for **name and coverage** for the team, not mandatory auto-import. |
 
-Пример **reference-репозитория** (не для текстов скиллов): несколько input-книг под разные семейства — `international-voice`, `roaming-voice`, `sms-usages`, `data-usage`, `fre-numbers-voice` — каждая со своим доминирующим `USAGE TYPE` и своей логикой ER.
+**Reference repository** example (not for skill text): several input books for different families — `international-voice`, `roaming-voice`, `sms-usages`, `data-usage`, `fre-numbers-voice` — each with dominant `USAGE TYPE` and its own ER logic.
 
-**Поведение агента (compose):**
+**Agent behavior (compose):**
 
-1. Если пользователь **не уточнил** suite — **не** генерировать пачку всех xlsx «наугад»; сначала **suite discovery** (§5.3): черновик сьютов из design → согласование → затем compose **одного** выбранного сьюта (или цикл по утверждённому списку).
-2. На **один** вызов compose — **один** workbook (как в текущем `ddrs-build-workbook`: one workbook = one Allure suite).
-3. Полный набор international + roaming + … = **несколько** вызовов compose или явный **каталог `suites`** в `ddrs-project.json` (§7) с циклом по suite (реализация позже).
-4. Для каждого suite свой **рецепт ER** (§2.1.1): international из rate plan ≠ roaming (другой banding/location) ≠ sms (часто ER из матрицы/фикс) ≠ data (octets, RG).
+1. If user **did not specify** suite — **do not** generate all xlsx “at random”; first **suite discovery** (§5.3): draft suites from design → agreement → then compose **one** chosen suite (or loop over approved list).
+2. **One** compose invocation — **one** workbook (as in current `ddrs-build-workbook`: one workbook = one Allure suite).
+3. Full set international + roaming + … = **several** compose calls or explicit **`suites` catalog** in `ddrs-project.json` (§7) with loop per suite (implementation later).
+4. Each suite has its own **ER recipe** (§2.1.1): international from rate plan ≠ roaming (other banding/location) ≠ sms (often ER from matrix/fixed) ≠ data (octets, RG).
 
-**Вывод для дизайна:** rate plan — **общий инпут**; «какой набор тестовых кейсов в итоге» = **пересечение** утверждённых **сьютов** (§5.3) + **готовых или планируемых** `family.json` + рецепт строк/ER **на один доминирующий `USAGE TYPE` за вызов compose**. Агент **может** предложить мозаику сьютов из design (как вручную делали QA по Cyta-правилам / листам QA-каталога); **без подтверждения** и без runnable family **не** пишет серию xlsx.
+**Design takeaway:** rate plan is **shared input**; “which test case set in the end” = **intersection** of approved **suites** (§5.3) + **existing or planned** `family.json` + row/ER recipe **for one dominant `USAGE TYPE` per compose call**. Agent **may** propose suite mosaic from design (as QA did manually per Cyta rules / QA catalog sheets); **without confirmation** and without runnable family **does not** write a series of xlsx.
 
 ### 5.3 Suite discovery → family blueprint → compose
 
-Цепочка, которой агент **замещает** ручное «выделение сьютов из дизайна» перед сборкой `Rating catalog TC's.xlsx` / нескольких `*-usage.xlsx` в legacy.
+Chain by which the agent **replaces** manual “extract suites from design” before assembling `Rating catalog TC's.xlsx` / several `*-usage.xlsx` in legacy.
 
 ```text
-Rate plan (+ опц. QA-матрица / правила в духе rating-spec)
+Rate plan (+ opt. QA matrix / rating-spec style rules)
         │
         ▼
-  [1] Suite discovery — черновик каталога сьютов
+  [1] Suite discovery — draft suite catalog
         │
         ▼
   [2] Family blueprint — kind, mt, usage_type, tpl checklist
         │
-        ├── family уже в repo ──► [4] Compose workbook
+        ├── family already in repo ──► [4] Compose workbook
         │
-        └── greenfield / новый сьют ──► [3] ddrs-adapt-template (OCS)
+        └── greenfield / new suite ──► [3] ddrs-adapt-template (OCS)
                                               │
                                               ▼
                                         [4] Compose workbook
 ```
 
-#### 5.3.1 Что такое «сьют» в этом пакете
+#### 5.3.1 What “suite” means in this package
 
-**Сьют** — не колонка в rate plan и **не** обязательно лист в QA-каталоге. Это **логический набор bulk-кейсов** с общими правилами:
+**Suite** — not a rate plan column and **not** necessarily a QA catalog sheet. It is a **logical bulk-case set** with shared rules:
 
-| Измерение | Сигналы в design / QA-каталоге | Влияние на bulk |
+| Dimension | Signals in design / QA catalog | Bulk impact |
 |-----------|--------------------------------|-----------------|
 | **Transport kind** | Event type / Rate plan (*Voice*, *Data*, *SMS*…) | `family.kind` (`voice` \| `data` \| `sms`), CCR sequence |
-| **Контекст** | Charge Segment (*Non Roaming* / *Roaming*), banding, Cost band (`Home->…`) | national / international / roaming; location AVP |
-| **Направление** | Event class `MO Usage` / `MT Usage` | `mt: false` vs **`Voice MT`** (`mt: true`, правило `B`) |
-| **Имя Rate plan** (как в Cyta IF-таблицах) | *Postpaid Roaming Voice Charges* vs *Voice Charges* | разные сьюты при одном Event type |
+| **Context** | Charge Segment (*Non Roaming* / *Roaming*), banding, Cost band (`Home->…`) | national / international / roaming; location AVP |
+| **Direction** | Event class `MO Usage` / `MT Usage` | `mt: false` vs **`Voice MT`** (`mt: true`, `B` rule) |
+| **Rate plan name** (as in Cyta IF tables) | *Postpaid Roaming Voice Charges* vs *Voice Charges* | different suites for same Event type |
 
-В QA-матрицах (reference: `Rating catalog TC's.xlsx`) сьюты часто **совпадают с именем листа** (`International Voice`, `Roaming Data`, …) или **секцией** (`Data`, `Fre Numbers Voice`). В **rate plan** того же имени нет — агент **собирает** сьют из комбинации полей выше.
+In QA matrices (reference: `Rating catalog TC's.xlsx`) suites often **match sheet name** (`International Voice`, `Roaming Data`, …) or **section** (`Data`, `Fre Numbers Voice`). **Rate plan** has no such name — agent **builds** suite from field combination above.
 
-Колонка **`Event type`** в каталоге (`Voice`, `SMS`, `DATA`) — **ярлык строки**, аналог Cyta `Event_type`; **не** равна `USAGE TYPE` в bulk. Маппинг **(kind, контекст, direction) → `USAGE TYPE`** — часть записи сьюта (как legacy `build-*.js` задавал одну константу на весь output-файл).
+Catalog column **`Event type`** (`Voice`, `SMS`, `DATA`) — **row label**, Cyta `Event_type` analogue; **not** equal to bulk `USAGE TYPE`. Mapping **(kind, context, direction) → `USAGE TYPE`** is part of suite record (as legacy `build-*.js` used one constant for whole output file).
 
-#### 5.3.2 Suite discovery (агент)
+#### 5.3.2 Suite discovery (agent)
 
-**Вход:** `Rate_plan_Configuration_*` (§2.1); опционально — пользовательский QA-xlsx, rating-spec (IF Rate Plan → file), явный scope.
+**Input:** `Rate_plan_Configuration_*` (§2.1); optional — user QA-xlsx, rating-spec (IF Rate Plan → file), explicit scope.
 
-**Выход (артефакт):** `ddrs-bulk-usage/tests-ddrs/design/suites-draft.md` или блок **`suites`** в draft `ddrs-project.json` (§7) до promote.
+**Output (artifact):** `ddrs-bulk-usage/tests-ddrs/design/suites-draft.md` or **`suites`** block in draft `ddrs-project.json` (§7) before promote.
 
-Для каждого кандидата сьюта агент фиксирует:
+For each suite candidate the agent records:
 
-| Поле | Смысл |
+| Field | Meaning |
 |------|--------|
-| `id` | Стабильный ключ (`voice-intl-mo`, `data-roaming`, …) |
-| `design_filter` | Фильтр по листам rate plan: rate plan names, charge segment, event class, banding model, cost groups… |
-| `bulk.usage_types` | Одна или несколько строк **`USAGE TYPE`** (синонимы для одного variant) |
-| `bulk.kind`, `bulk.mt` | Черновик для `family.json` |
-| `er_profile` | Ссылка на `er_profiles` (§7) |
-| `workbook.output` | Имя файла в workspace `…/input/` (после promote — `tests-ddrs/input/`) |
-| `bulk_scope` | `in_bulk` \| `out_of_bulk` (B2B, fixed offline, «Other» без tpl — пометка, не молча игнорировать) |
+| `id` | Stable key (`voice-intl-mo`, `data-roaming`, …) |
+| `design_filter` | Filter on rate plan sheets: rate plan names, charge segment, event class, banding model, cost groups… |
+| `bulk.usage_types` | One or more **`USAGE TYPE`** strings (synonyms for one variant) |
+| `bulk.kind`, `bulk.mt` | Draft for `family.json` |
+| `er_profile` | Reference to `er_profiles` (§7) |
+| `workbook.output` | File name in workspace `…/input/` (after promote — `tests-ddrs/input/`) |
+| `bulk_scope` | `in_bulk` \| `out_of_bulk` (B2B, fixed offline, “Other” without tpl — mark, do not silently ignore) |
 
-**Эвристики (ориентир, не догма):**
+**Heuristics (guide, not dogma):**
 
-1. Кластеризация по **уникальным** сочетаниям (kind × roaming flag × MO/MT) среди **активных** RatingElement.
-2. Слияние с **существующими** `variants.*.usage_types` в `shared-ddrs/bulk/*/family.json`, если репо уже есть.
-3. Сравнение с **листами** QA-каталога, если пользователь приложил матрицу — предложить эквивалент «International Voice» ↔ такой-то filter.
-4. **Не** создавать сьют без хотя бы одного осмысленного критерия строк (band, rate plan, section).
+1. Cluster by **unique** combinations (kind × roaming flag × MO/MT) among **active** RatingElement rows.
+2. Merge with **existing** `variants.*.usage_types` in `shared-ddrs/bulk/*/family.json` if repo exists.
+3. Compare with QA catalog **sheets** if user attached matrix — propose equivalent “International Voice” ↔ such-and-such filter.
+4. **Do not** create suite without at least one meaningful row criterion (band, rate plan, section).
 
-**Гейт:** список сьютов показывается пользователю; compose **одного** xlsx — только после выбора сьюта **или** явного «да, все из списка» (тогда цикл, не один файл).
+**Gate:** suite list shown to user; compose **one** xlsx — only after suite choice **or** explicit “yes, all from list” (then loop, not one file).
 
-#### 5.3.3 Family blueprint и greenfield
+#### 5.3.3 Family blueprint and greenfield
 
-**Family blueprint** — план папки `tests-ddrs/shared-ddrs/bulk/<family>/`, **не** замена `ddrs-adapt-template`:
+**Family blueprint** — plan for folder `tests-ddrs/shared-ddrs/bulk/<family>/`, **not** a replacement for `ddrs-adapt-template`:
 
-| Элемент blueprint | Источник | Кто материализует |
+| Blueprint element | Source | Who materializes |
 |-------------------|----------|-------------------|
-| `family.json`: `kind`, `mt`, `variants`, `usage_types` | Сьют §5.3.2 | Агент **черновик**; пользователь правит |
-| `variants.*.values` (location, MCC_MNC, …) | OCS / справочники / reference-fixture | **`ddrs-adapt-template`**, ручная правка |
-| `scenario.xml.tpl`, `dictionary.xml` | Запись трафика, эталон runner | adapt, не из rate plan |
-| Уникальность `usage_types` across variants | Контракт `ddrs.pyz validate` | Агент проверяет конфликты при draft |
+| `family.json`: `kind`, `mt`, `variants`, `usage_types` | Suite §5.3.2 | Agent **draft**; user edits |
+| `variants.*.values` (location, MCC_MNC, …) | OCS / references / reference fixture | **`ddrs-adapt-template`**, manual edit |
+| `scenario.xml.tpl`, `dictionary.xml` | Traffic capture, runner reference | adapt, not from rate plan |
+| `usage_types` uniqueness across variants | `ddrs.pyz validate` contract | Agent checks conflicts in draft |
 
-**Если `shared-ddrs/bulk/` пуст или нет variant под сьют:**
+**If `shared-ddrs/bulk/` empty or no variant for suite:**
 
-1. Агент **не** вызывает `validate`/`run` с выдуманным `USAGE TYPE`.
-2. Выдаёт blueprint + чеклист «что нужно снять с OCS»; предлагает **`ddrs-adapt-template`** или копию эталона из `atp3-ddrs-runner/tests/fixtures/bulk/`.
-3. **Compose** для этого сьюта — **после** появления runnable family (или в режиме «только xlsx для ревью» с предупреждением, что `validate` упадёт).
+1. Agent **does not** call `validate`/`run` with invented `USAGE TYPE`.
+2. Issues blueprint + checklist “what to capture from OCS”; proposes **`ddrs-adapt-template`** or copy from `atp3-ddrs-runner/tests/fixtures/bulk/`.
+3. **Compose** for that suite — **after** runnable family exists (or “xlsx for review only” with warning that `validate` will fail).
 
-**Существующий репо (brownfield):** discovery **сначала** читает все `family.json`; новые сьюты помечает `family_status: existing | extend | missing`.
+**Existing repo (brownfield):** discovery **first** reads all `family.json`; marks new suites `family_status: existing | extend | missing`.
 
-#### 5.3.4 Compose (привязка к сьюту)
+#### 5.3.4 Compose (suite binding)
 
-Один вызов **`ddrs-compose-bulk-workbook`**:
+One **`ddrs-compose-bulk-workbook`** call:
 
-1. Берёт **один** утверждённый `suite.id`.
-2. Применает `design_filter` к rate plan → список строк (§2.3).
-3. Подставляет согласованный **`USAGE TYPE`** / ER profile сьюта.
-4. Если есть прежний input — **diff-report** и выбор `compose_mode` (§5.4); duplicate guard по `row_identity`.
-5. `xlsx-template` → fill → **`validate`** (требует matching family).
+1. Takes **one** approved `suite.id`.
+2. Applies `design_filter` to rate plan → row list (§2.3).
+3. Inserts agreed suite **`USAGE TYPE`** / ER profile.
+4. If prior input exists — **diff-report** and `compose_mode` choice (§5.4); duplicate guard on `row_identity`.
+5. `xlsx-template` → fill → **`validate`** (requires matching family).
 
-Полный регресс по design = **N сьютов** → **N workbook’ов** (или меньше, если несколько сьютов сознательно объединены — **исключение**, нужно общее семейство tpl).
+Full design regression = **N suites** → **N workbooks** (or fewer if several suites deliberately merged — **exception**, needs shared tpl family).
 
-#### 5.3.5 Связь с legacy и Cyta
+#### 5.3.5 Link to legacy and Cyta
 
-| Источник | Что переносим в агента |
+| Source | What moves into agent |
 |----------|-------------------------|
-| Cyta PDF (IF Rate Plan → `Event_type` + file) | Шаблон **правил suite discovery**, параметры из **проектного** конфига |
-| `Rating catalog TC's.xlsx` | Эталон **границ** сьютов (листы/секции), **не** обязательный файл |
-| `build-*.js` | Один output = один `USAGE TYPE` + filter; golden при разработке, не runtime |
+| Cyta PDF (IF Rate Plan → `Event_type` + file) | **Suite discovery rules** template, parameters from **project** config |
+| `Rating catalog TC's.xlsx` | Reference for **suite boundaries** (sheets/sections), **not** mandatory file |
+| `build-*.js` | One output = one `USAGE TYPE` + filter; golden in development, not runtime |
 
-### 5.4 Design delta, идентичность строк, версии workbook (MVP → позже)
+### 5.4 Design delta, row identity, workbook versions (MVP → later)
 
-Compose и run **разделены** (§9.4). Обновление **rate plan** при уже существующем input — отдельная политика **внутри compose**, не прогон.
+Compose and run are **separate** (§9.4). Updating **rate plan** when input already exists — separate policy **inside compose**, not run.
 
-#### 5.4.1 Зачем два слоя: версия файла и дельта кейсов
+#### 5.4.1 Why two layers: file version and case delta
 
-| Слой | Назначение |
+| Layer | Purpose |
 |------|------------|
-| **Версионирование артефакта** | Трассируемость delivery: какой design → какой xlsx в git (`design_tag`, имя файла, история). |
-| **Дельта кейсов (diff-report)** | Ответ «что изменилось в строках», без слепой пересборки и без дублей в **новом** плане. |
+| **Artifact versioning** | Delivery traceability: which design → which xlsx in git (`design_tag`, file name, history). |
+| **Case delta (diff-report)** | Answer “what changed in rows” without blind rebuild and without duplicates in **new** plan. |
 
-Версии **не заменяют** diff; diff **не заменяет** git. Вместе: `design_tag` в конфиге + отчёт перед записью.
+Versions **do not replace** diff; diff **does not replace** git. Together: `design_tag` in config + report before write.
 
-#### 5.4.2 Идентичность строк (`row_identity`)
+#### 5.4.2 Row identity (`row_identity`)
 
-Стабильный ключ сравнения **задаётся в сьюте**, не «на глаз» моделью:
+Stable comparison key **set in suite**, not ad hoc by model:
 
-| Значение `row_identity` | Когда |
+| `row_identity` value | When |
 |-------------------------|--------|
-| `tc_id` | **По умолчанию MVP** — `TC ID` детерминированно генерируется или приходит из матрицы. |
-| `b` | Один тест на prefix в сьюте; TC ID может меняться. |
-| `b_and_duration` | Редко; только если явно в конфиге сьюта. |
+| `tc_id` | **MVP default** — `TC ID` generated deterministically or from matrix. |
+| `b` | One test per prefix in suite; TC ID may change. |
+| `b_and_duration` | Rare; only if explicit in suite config. |
 
-Сравниваются **входные** поля строки по согласованному набору (минимум: `EVENT COST ER`, `B`, `DURATION`, `RG`; при необходимости `USAGE TYPE`). Output-колонки (`STATUS`, `EVENT COST AR`, …) **не** участвуют в merge. Файл **`.result.xlsx`** не является эталоном для diff плана (§2.4).
+Compare **input** row fields per agreed set (minimum: `EVENT COST ER`, `B`, `DURATION`, `RG`; `USAGE TYPE` if needed). Output columns (`STATUS`, `EVENT COST AR`, …) **do not** participate in merge. **`.result.xlsx`** is not reference for plan diff (§2.4).
 
-Перед fill: **duplicate guard** — в **новом** плане все `row_identity` уникальны; иначе останов с перечислением конфликтов.
+Before fill: **duplicate guard** — all `row_identity` unique in **new** plan; else stop with conflict list.
 
-#### 5.4.3 MVP дельты (первая реализация compose из rate plan)
+#### 5.4.3 MVP delta (first rate-plan compose implementation)
 
-Триггер: по `suite.workbook.output` **уже есть** input **или** пользователь сказал «обнови по новому design».
+Trigger: `suite.workbook.output` **already has** input **or** user said “update for new design”.
 
-1. Построить **новый план** строк (как в §5.3.4).
-2. Прочитать **существующий** input по тому же пути (если нет — full generate, без diff).
-3. Выдать **diff-report** (markdown / таблица в чате):
+1. Build **new** row plan (as §5.3.4).
+2. Read **existing** input at same path (if none — full generate, no diff).
+3. Emit **diff-report** (markdown / table in chat):
 
-   - `added` — ключ есть только в новом плане  
-   - `removed` — ключ только в старом input  
-   - `changed` — тот же ключ, иначе сравниваемые поля (часто ER)  
-   - `unchanged` — можно не трогать при выбранном merge (v2)
+   - `added` — key only in new plan  
+   - `removed` — key only in old input  
+   - `changed` — same key, compared fields differ (often ER)  
+   - `unchanged` — may leave untouched in chosen merge (v2)
 
-4. Спросить **`compose_mode`** (см. ниже); **без ответа не писать** файл.
+4. Ask **`compose_mode`** (below); **do not write** file without answer.
 
-**Вне MVP (v2+):** автоматический partial `merge_changed_and_added`; fuzzy match ключей; diff с `.result.xlsx`; дедуп **между** разными сьютами.
+**Outside MVP (v2+):** automatic partial `merge_changed_and_added`; fuzzy key match; diff with `.result.xlsx`; dedup **across** suites.
 
-Реализация diff — **детерминированный модуль пакета** (openpyxl + тот же extract, что и generate), не эвристика LLM.
+Diff implementation — **deterministic package module** (openpyxl + same extract as generate), not LLM heuristics.
 
-#### 5.4.4 Режимы записи (`compose_mode`)
+#### 5.4.4 Write modes (`compose_mode`)
 
-| Режим | Поведение |
+| Mode | Behavior |
 |--------|-----------|
-| `full_replace` | Новый input: template → fill **всех** строк плана; output-колонки **пустые** (старый result не переносить). |
-| `new_file` | Запись в `workbook.output_alt` или путь с суффиксом `design_tag`; старый input **не** менять. |
-| `cancel` | Только отчёт; пользователь правит scope / design. |
-| `merge_changed_and_added` | **v2** — обновить `changed`, добавить `added`, снять `removed` по явному «да»; не default. |
+| `full_replace` | New input: template → fill **all** plan rows; output columns **empty** (do not carry old result). |
+| `new_file` | Write to `workbook.output_alt` or path with `design_tag` suffix; old input **unchanged**. |
+| `cancel` | Report only; user fixes scope / design. |
+| `merge_changed_and_added` | **v2** — update `changed`, add `added`, remove `removed` on explicit “yes”; not default. |
 
-При **нескольких** delivery rate plan в репо агент спрашивает путь / `design_tag` (§2.5).
+When **several** rate plan deliveries in repo, agent asks path / `design_tag` (§2.5).
 
-**Каноническое имя vs версия:** команда может держать один `international-voice.xlsx` (`full_replace` + git) **или** пару `…-V5.6.xlsx` / `…-V5.7.xlsx` (`new_file`). Оба варианта допустимы; в `suites[].workbook` фиксируется политика (`output` + опционально `output_alt_pattern`).
+**Canonical name vs version:** team may keep one `international-voice.xlsx` (`full_replace` + git) **or** pair `…-V5.6.xlsx` / `…-V5.7.xlsx` (`new_file`). Both OK; policy fixed in `suites[].workbook` (`output` + optional `output_alt_pattern`).
 
-#### 5.4.5 Batch «все сьюты» при обновлении design
+#### 5.4.5 Batch “all suites” on design update
 
-Как §5.2: **не** один смешанный xlsx, а **цикл** по утверждённому `suites[]` — на каждый сьют свой diff-report и свой `compose_mode` (можно один ответ пользователя «для всех: new_file»).
+As §5.2: **not** one mixed xlsx, but **loop** over approved `suites[]` — per suite its diff-report and `compose_mode` (user may answer once “for all: new_file”).
 
-#### 5.4.6 Ветка `matrix-er-copy`
+#### 5.4.6 Branch `matrix-er-copy`
 
-Дельта к rate plan **не применяется**; дубликаты — ответственность матрицы. При импорте xlsx агент может предупредить о дублях `TC ID` в источнике.
+Rate plan delta **does not apply**; duplicates are matrix responsibility. On xlsx import agent may warn on duplicate `TC ID` in source.
 
-#### 5.4.7 Brownfield: сценарий уже есть
+#### 5.4.7 Brownfield: scenario already exists
 
-| Ситуация | Compose |
+| Situation | Compose |
 |----------|---------|
-| Input актуален, design не менялся | Compose **не обязателен**; run — отдельная команда. |
-| Design обновился | §5.4.3 → `compose_mode` → fill → `validate` при `family_status: existing\|extend`. |
-| Новые `usage_types` в discovery | Сначала **adapt** / extend family; иначе xlsx only for review. |
-| Ручные правки в input | При `full_replace` **теряются** — предупредить; при `new_file` старый файл с правками сохраняется. |
+| Input current, design unchanged | Compose **not required**; run — separate command. |
+| Design updated | §5.4.3 → `compose_mode` → fill → `validate` when `family_status: existing\|extend`. |
+| New `usage_types` in discovery | **adapt** / extend family first; else xlsx only for review. |
+| Manual edits in input | On `full_replace` **lost** — warn; on `new_file` old file with edits preserved. |
 
 ---
 
-## 6. Пример рецепта ER: international voice из rate plan (reference)
+## 6. Sample ER recipe: international voice from rate plan (reference)
 
-> Для **разработки и golden-тестов**; в **скиллах** не копировать названия оператора/страны — только нейтральный тип профиля `rate-plan-intl-voice-pulse-v1` и параметры из §7 / ответа пользователя.
+> For **development and golden tests**; in **skills** do not copy operator/country names — only neutral profile type `rate-plan-intl-voice-pulse-v1` and parameters from §7 / user answer.
 
-Документированный алгоритм (human doc у автора кейсов; golden — legacy `build-int-voice-input.js`, **не runtime**):
+Documented algorithm (human doc at case author; golden — legacy `build-int-voice-input.js`, **not runtime**):
 
-1. **Costcode:** префикс `B` → cost group (Non-Roaming).
+1. **Costcode:** prefix `B` → cost group (Non-Roaming).
 2. **CrossReferrence:** `SOURCE = Saudi Arabia` → `Home-><Country>` band.
-3. **RatingElement:** band + `MO Usage` + `Voice Charges` + активная строка → **Charge rate** (SAR, не делить на 1e8).
-4. **Costingrules:** правило pulse (например `Voice International - Pulse 60`) → scale unit size (60).
-5. **Вне workbook:** `SCALING_UNITS_DIVISOR` из `inputbinding` (Voice) = **30** (проектная константа в скрипте).
+3. **RatingElement:** band + `MO Usage` + `Voice Charges` + active row → **Charge rate** (SAR, do not divide by 1e8).
+4. **Costingrules:** pulse rule (e.g. `Voice International - Pulse 60`) → scale unit size (60).
+5. **Outside workbook:** `SCALING_UNITS_DIVISOR` from `inputbinding` (Voice) = **30** (project constant in script).
 
-**Формула (для DURATION = один pulse, round up):**
+**Formula (for DURATION = one pulse, round up):**
 
 ```text
-factor = Scale_units_size / SCALING_UNITS_DIVISOR   # пример: 60/30 = 2
-ER     = charge_rate * factor                       # при фиксированном 60 с и одном pulse
+factor = Scale_units_size / SCALING_UNITS_DIVISOR   # example: 60/30 = 2
+ER     = charge_rate * factor                       # for fixed 60 s and one pulse
 
-# Обобщение с длительностью (из ER-FROM-DESIGN-WORKBOOK.md):
+# Generalization with duration (from ER-FROM-DESIGN-WORKBOOK.md):
 ER     = ceil(DURATION / pulse_seconds) * charge_rate * factor
 ```
 
-**Важные оговорки для дизайна агента:**
+**Important caveats for agent design:**
 
-- Workbook дизайна — **intent**; при расхождении с загруженным каталогом в OCS побеждает каталог (в human doc — ссылка на `ER-FROM-RATING-CATALOG.md`, файл в репозитории может отсутствовать).
-- `B` в bulk — **costcode prefix** (например `92300`), не полный E.164.
-- Roaming twins (`PAKISTAN` uppercase) отфильтровываются по `Banding model`.
+- Design workbook is **intent**; on mismatch with catalog loaded in OCS, catalog wins (in human doc — reference to `ER-FROM-RATING-CATALOG.md`, file may be absent in repo).
+- `B` in bulk is **costcode prefix** (e.g. `92300`), not full E.164.
+- Roaming twins (`PAKISTAN` uppercase) filtered by `Banding model`.
 
-### 6.1 Ответ на вопрос: выделять ли формулу или брать инпутом проекта?
+### 6.1 Answer: extract formula or take from project input?
 
-**Рекомендация (слои):**
+**Recommendation (layers):**
 
-| Уровень | Содержание |
+| Level | Content |
 |---------|------------|
-| **Профили ER** (`er_profiles` в проектном конфиге) | Нейтральные id: `rate-plan-intl-voice-pulse-v1`, `catalog-price-column`, `matrix-er-copy`, … |
-| **Дефолт** | `matrix-er-copy` — ER только из матрицы (ветка compose) |
-| **Параметры профиля** | Пути к xlsx, листы/колонки, фильтры, pulse, divisor — **значения проекта**, не в SKILL.md |
-| **Агент UI** | §2.1.1: предложить рецепт из каталога пакета + превью; divisor — **спросить**, если не в дизайне формулы |
+| **ER profiles** (`er_profiles` in project config) | Neutral ids: `rate-plan-intl-voice-pulse-v1`, `catalog-price-column`, `matrix-er-copy`, … |
+| **Default** | `matrix-er-copy` — ER only from matrix (compose branch) |
+| **Profile parameters** | xlsx paths, sheets/columns, filters, pulse, divisor — **project values**, not in SKILL.md |
+| **Agent UI** | §2.1.1: propose recipe from package catalog + preview; divisor — **ask** if not in formula design |
 
-**Не выводить** одну универсальную формулу из одного reference-примера (§6): в legacy для data/SMS/free-numbers ER **копировался** из ручного QA-каталога (файла в ATP3 может не быть); для domestic/international — отдельные рецепты (rate plan, pulse, divisor).
+**Do not derive** one universal formula from a single reference example (§6): in legacy, data/SMS/free-numbers ER was **copied** from manual QA catalog (file may be absent in ATP3); domestic/international — separate recipes (rate plan, pulse, divisor).
 
-**Имплементационный ориентир:** реализовать расчёт в **детерминированном модуле пакета** (openpyxl, golden rows сверять с legacy JS при разработке); LLM выбирает профиль, собирает **инпуты пользователя** (§2), не вызывает обязательно `node build-*.js`.
+**Implementation guide:** implement calculation in **deterministic package module** (openpyxl, golden rows vs legacy JS in development); LLM picks profile, assembles **user inputs** (§2), does not mandatorily call `node build-*.js`.
 
 ---
 
-## 7. Скомпилированный план compose (`ddrs-project.json`)
+## 7. Compiled compose plan (`ddrs-project.json`)
 
-> **Не пользовательский инпут.** Формат — машинное представление результата **suite discovery** (§2.1.2, §5.3). Пользователь согласует **`suites-draft.md`**, не обязан редактировать JSON.
+> **Not user input.** Format is machine representation of **suite discovery** result (§2.1.2, §5.3). User agrees on **`suites-draft.md`**, need not edit JSON.
 
-**Первичное появление:** `discover-suites --rate-plan …` → `ddrs-bulk-usage/tests-ddrs/design/ddrs-project.json`.
+**First appearance:** `discover-suites --rate-plan …` → `ddrs-bulk-usage/tests-ddrs/design/ddrs-project.json`.
 
-**Promote (опционально):** `tests-ddrs/ddrs-project.json` — только после явного решения команды; до promote compose по умолчанию использует sandbox-план.
+**Promote (optional):** `tests-ddrs/ddrs-project.json` — only after explicit team decision; until promote compose defaults to sandbox plan.
 
-Если файла нет ни в sandbox, ни в проекте — параметры не «теряются»: агент запускает discover из **§2.1** rate plan.
+If file exists neither in sandbox nor project — parameters are not “lost”: agent runs discover from **§2.1** rate plan.
 
-Поля `workspace_root` / `canonical_root` (опц.): явные корни §3.5; иначе дефолты CLI.
+Fields `workspace_root` / `canonical_root` (opt.): explicit §3.5 roots; else CLI defaults.
 
 ```json
 {
@@ -712,7 +712,7 @@ ER     = ceil(DURATION / pulse_seconds) * charge_rate * factor
 }
 ```
 
-**Опционально** (только если команда завела свой QA-каталог, а не legacy `Rating catalog TC's.xlsx`):
+**Optional** (only if team added own QA catalog, not legacy `Rating catalog TC's.xlsx`):
 
 ```json
 "design_sources": {
@@ -730,162 +730,162 @@ ER     = ceil(DURATION / pulse_seconds) * charge_rate * factor
 }
 ```
 
-**`suites[]` (§5.3):** утверждённый каталог после suite discovery; compose читает **один** `suite.id` за вызов (batch = цикл). Поле `bulk.family_status`: `existing` | `extend` | `missing` — сигнал для adapt перед `validate`. Поля **`row_identity`** (§5.4.2) и **`workbook.on_update_default`** подсказывают дельту; пользователь всё равно подтверждает `compose_mode`, если не задан явно в запросе.
+**`suites[]` (§5.3):** approved catalog after suite discovery; compose reads **one** `suite.id` per call (batch = loop). Field `bulk.family_status`: `existing` | `extend` | `missing` — signal for adapt before `validate`. Fields **`row_identity`** (§5.4.2) and **`workbook.on_update_default`** hint at delta; user still confirms `compose_mode` unless set explicitly in request.
 
-**Принципы:**
+**Principles:**
 
-- Скиллы **читают** конфиг; если файла нет — поведение как в текущих SKILL.md (дефолты ATP); без `suites` — discovery в чате + вопрос пользователю.
-- **`design_sources.rating_catalog` / legacy-имя `Rating catalog TC's.xlsx` не предполагаются** по умолчанию.
-- Секреты только в env-файле EnvGene, не в `ddrs-project.json`.
-- `divisor_source`: `static` | `file:sql/rating_data/inputbinding.txt` | `ask` — для проектов без задокументированного binding.
+- Skills **read** config; if file missing — behavior as in current SKILL.md (ATP defaults); without `suites` — discovery in chat + user question.
+- **`design_sources.rating_catalog` / legacy name `Rating catalog TC's.xlsx` not assumed** by default.
+- Secrets only in EnvGene env file, not in `ddrs-project.json`.
+- `divisor_source`: `static` | `file:sql/rating_data/inputbinding.txt` | `ask` — for projects without documented binding.
 
 ---
 
-## 8. Seagull: скиллы и связь с bulk-тестами
+## 8. Seagull: skills and link to bulk tests
 
-### 8.1 Два разных контура
+### 8.1 Two different paths
 
-| Контур | Пакет | Запуск Seagull | Влияние на bulk workbook |
+| Path | Package | Seagull launch | Impact on bulk workbook |
 |--------|-------|----------------|---------------------------|
-| **Авторинг сценариев** | `seagull-diameter-scenarios` | Docker / `seagull.exe` через `seagull_run.py` | Косвенное: из записи трафика делают шаблоны; bulk в ATP3 использует **свои** `scenario.xml.tpl` в `shared-ddrs/bulk/` |
-| **Bulk DDRS** | раннер + `ddrs-run-local` | `ddrs.pyz run --seagull ...` | Прямое: одна строка xlsx → один процесс Seagull, CCR sequence из шаблона семейства |
+| **Scenario authoring** | `seagull-diameter-scenarios` | Docker / `seagull.exe` via `seagull_run.py` | Indirect: traffic capture → templates; ATP3 bulk uses **its own** `scenario.xml.tpl` in `shared-ddrs/bulk/` |
+| **Bulk DDRS** | runner + `ddrs-run-local` | `ddrs.pyz run --seagull ...` | Direct: one xlsx row → one Seagull process, CCR sequence from family template |
 
-Пакет **seagull-diameter-scenarios** не подменяет bulk: он для пошаговой генерации сценариев из `Step-NNN-request/response.txt`, словарей, placeholders (`scenario-options.ini`, `.seagull-diameter/config.json`).
+**seagull-diameter-scenarios** does not replace bulk: stepwise scenario generation from `Step-NNN-request/response.txt`, dictionaries, placeholders (`scenario-options.ini`, `.seagull-diameter/config.json`).
 
-### 8.2 Проектные специфики Seagull, влияющие на прогон bulk
+### 8.2 Project Seagull specifics affecting bulk run
 
-Уже покрыто существующими артефактами:
+Already covered by existing artifacts:
 
-| Специфика | Где задаётся | Скилл / инструмент |
+| Specific | Where set | Skill / tool |
 |-----------|--------------|-------------------|
-| AVP Origin/Realm, Service-Context, константы location | `family.json` → `values`, `scenario.xml.tpl` | `ddrs-adapt-template` |
-| Путь к `seagull.exe`, консоль Windows | `ddrs-local.json`, `SEAGULL_BINARY`, cmd/`run-bulk-usage.bat` | `ddrs-run-local` |
+| AVP Origin/Realm, Service-Context, location constants | `family.json` → `values`, `scenario.xml.tpl` | `ddrs-adapt-template` |
+| Path to `seagull.exe`, Windows console | `ddrs-local.json`, `SEAGULL_BINARY`, cmd/`run-bulk-usage.bat` | `ddrs-run-local` |
 | Diameter peer, ECA | environment-configuration JSON | `ddrs-run-local` |
-| Session-Id формат, тайминги ECA | `ddrs-profile.json` | редактирование в репо / отдельная задача агента |
-| Словарь AVP | `dictionary.xml` per family | adapt / ручная правка |
+| Session-Id format, ECA timing | `ddrs-profile.json` | repo edit / separate agent task |
+| AVP dictionary | `dictionary.xml` per family | adapt / manual edit |
 
-Конфиг **`.seagull-diameter/config.json`** относится к пакету scenario-generate, **не** читается `ddrs.pyz`.
+Config **`.seagull-diameter/config.json`** belongs to scenario-generate package, **not** read by `ddrs.pyz`.
 
-### 8.3 Ограничение Windows
+### 8.3 Windows constraint
 
-Seagull требует **реальную консоль** (`Fatal: Keyboard`); агент при автоматическом run должен направлять пользователя в `cmd` + `run-bulk-usage.bat` (как в `ddrs-run-local`).
+Seagull needs a **real console** (`Fatal: Keyboard`); agent on automatic run should direct user to `cmd` + `run-bulk-usage.bat` (as in `ddrs-run-local`).
 
 ---
 
-## 9. Скиллы пакета (целевое состояние)
+## 9. Package skills (target state)
 
-См. **§1.1** — ровно **две** команды для bulk workbook. Тексты скиллов — **§1.2**.
+See **§1.1** — exactly **two** commands for bulk workbook. Skill text — **§1.2**.
 
 ### 9.1 `ddrs-compose-bulk-workbook`
 
-**Триггеры (нейтральные):** «compose bulk workbook», «build ddrs input xlsx», «собери кейсы», «workbook из rate plan», «EVENT COST ER из дизайна», «выдели сьюты из rate plan», «suite discovery».
+**Triggers (neutral):** “compose bulk workbook”, “build ddrs input xlsx”, “assemble cases”, “workbook from rate plan”, “EVENT COST ER from design”, “extract suites from rate plan”, “suite discovery”.
 
-**Фаза 0 (при неясном scope):** **suite discovery** (§5.3) → согласование списка → выбор **одного** сьюта (или цикл по утверждённым). При `family_status: missing` — blueprint + делегирование **`ddrs-adapt-template`**, compose после runnable family.
+**Phase 0 (when scope unclear):** **suite discovery** (§5.3) → agree list → choose **one** suite (or loop over approved). When `family_status: missing` — blueprint + delegate **`ddrs-adapt-template`**, compose after runnable family.
 
-**Внутри одного скилла** (не два отдельных скилла в UI):
+**Inside one skill** (not two separate UI skills):
 
-| Ветка | Когда | ER |
+| Branch | When | ER |
 |-------|-------|-----|
-| `matrix-er-copy` | Пользователь дал матрицу с ER | Копировать; пусто → вопрос |
-| `rate-plan-generate` | Есть rate plan (§2.1), нет готовой матрицы | Строки из design; ER по §2.1.1, §6 |
-| `matrix-rows-rate-plan-er` | Матрица строк без ER | ER по согласованному рецепту |
+| `matrix-er-copy` | User gave matrix with ER | Copy; empty → ask |
+| `rate-plan-generate` | Rate plan (§2.1), no ready matrix | Rows from design; ER per §2.1.1, §6 |
+| `matrix-rows-rate-plan-er` | Matrix rows without ER | ER per agreed recipe |
 
-Общие шаги: инпуты §2 → план строк → (если есть старый input / новый design) **diff-report** §5.4 → `compose_mode` → подтверждение → `ddrs.pyz xlsx-template` → fill → **`validate`**.  
-Не вызывать `node build-*.js`. Опционально: TDM для подписчиков (как в текущем build-workbook).
+Common steps: inputs §2 → row plan → (if old input / new design) **diff-report** §5.4 → `compose_mode` → confirmation → `ddrs.pyz xlsx-template` → fill → **`validate`**.  
+Do not call `node build-*.js`. Optional: TDM for subscribers (as in current build-workbook).
 
 ### 9.2 `ddrs-run-bulk-workbook`
 
-**Триггеры:** «run bulk workbook», «ddrs local run», «прогон xlsx», …  
-Поведение = текущий `ddrs-run-local` (validate → dry-run → run → разбор result).  
-Переходное имя в репо: до рефакторинга остаётся **`ddrs-run-local`**.
+**Triggers:** “run bulk workbook”, “ddrs local run”, “run xlsx”, …  
+Behavior = current `ddrs-run-local` (validate → dry-run → run → parse result).  
+Transitional repo name: until refactor remains **`ddrs-run-local`**.
 
-### 9.3 Вне пары команд
+### 9.3 Outside the command pair
 
-| Скилл | Роль |
+| Skill | Role |
 |-------|------|
-| `ddrs-adapt-template` | Подгонка `shared-ddrs/bulk` под OCS; не составление xlsx и не прогон |
+| `ddrs-adapt-template` | Tune `shared-ddrs/bulk` for OCS; not xlsx assembly or run |
 
-### 9.4 Оркестрация
+### 9.4 Orchestration
 
-1. Запрос на workbook → только **`ddrs-compose-bulk-workbook`**.
-2. Запрос на прогон → только **`ddrs-run-bulk-workbook`** (после успешного `validate` на том же файле).
-3. Не смешивать compose и run в одном ответе без явной просьбы пользователя.
+1. Workbook request → only **`ddrs-compose-bulk-workbook`**.
+2. Run request → only **`ddrs-run-bulk-workbook`** (after successful `validate` on same file).
+3. Do not mix compose and run in one response without explicit user request.
 
-### 9.5 Декомпозиция активности: части, скиллы, модули
+### 9.5 Activity decomposition: parts, skills, modules
 
-**Принцип:** для QA в пакете остаются **две команды** (§1.1) + **отдельный** `ddrs-adapt-template`. Всё остальное — **фазы внутри compose** или **детерминированный код** пакета (не отдельные slash-скиллы), чтобы не дробить диалог.
+**Principle:** for QA the package keeps **two commands** (§1.1) + separate `ddrs-adapt-template`. Everything else — **phases inside compose** or **deterministic package code** (not separate slash skills), to avoid fragmenting dialogue.
 
-Допустимые **внешние** скиллы других пакетов: `tdm-test-data-assistant` (подписчики), при необходимости `seagull-diameter-scenarios` (авторинг tpl до bulk).
+Allowed **external** skills from other packages: `tdm-test-data-assistant` (subscribers), if needed `seagull-diameter-scenarios` (tpl authoring before bulk).
 
-#### Таблица 1 — части контура «design → runnable bulk»
+#### Table 1 — parts of “design → runnable bulk” path
 
-| # | Часть (активность) | Тип | Скилл (поверхность) | Фаза / § | Главный артефакт | MVP / фаза |
+| # | Part (activity) | Type | Skill (surface) | Phase / § | Main artifact | MVP / phase |
 |---|-------------------|-----|---------------------|----------|------------------|------------|
-| A | **Онбординг / инпуты** | диалог | `ddrs-compose-bulk-workbook` | §2, §7 | путь rate plan, scope | v1 |
-| B | **Suite discovery** | логика compose | то же | §5.3 | `suites-draft`, `suites[]` | v1 |
-| C | **Family blueprint** | логика + handoff | compose → **`ddrs-adapt-template`** | §5.3.3 | черновик `family.json`, чеклист AVP | greenfield |
-| D | **Adapt bulk kit (OCS)** | отдельный скилл | **`ddrs-adapt-template`** | §8 | `scenario.xml.tpl`, `values` | по необходимости |
-| E | **Извлечение строк** | модуль пакета | внутри compose | §2.3, §5.3.4 | план строк (in-memory) | v1 |
-| F | **Расчёт ER** | модуль пакета | внутри compose | §2.1.1, §6 | `EVENT COST ER` в плане | v1 |
-| G | **Design delta** | модуль пакета | внутри compose | §5.4 | diff-report | v1.5 |
-| H | **Сборка xlsx** | compose + `ddrs.pyz` | `ddrs-compose-bulk-workbook` | §4.1 | `ddrs-bulk-usage/tests-ddrs/input/*.xlsx` | v0–v1 |
-| I | **Validate schema/families** | раннер | compose (не run) | README runner | `OK` / `ERROR row …` | v0 |
-| J | **Локальный прогон** | отдельный скилл | **`ddrs-run-bulk-workbook`** | §4.2, §8 | `.result.xlsx`, Allure | v0 |
-| K | **Разбор результата** | run | то же | `ddrs-run-local` SKILL | triage PASSED/FAILED | v0 |
+| A | **Onboarding / inputs** | dialogue | `ddrs-compose-bulk-workbook` | §2, §7 | rate plan path, scope | v1 |
+| B | **Suite discovery** | compose logic | same | §5.3 | `suites-draft`, `suites[]` | v1 |
+| C | **Family blueprint** | logic + handoff | compose → **`ddrs-adapt-template`** | §5.3.3 | draft `family.json`, AVP checklist | greenfield |
+| D | **Adapt bulk kit (OCS)** | separate skill | **`ddrs-adapt-template`** | §8 | `scenario.xml.tpl`, `values` | as needed |
+| E | **Row extraction** | package module | inside compose | §2.3, §5.3.4 | row plan (in-memory) | v1 |
+| F | **ER calculation** | package module | inside compose | §2.1.1, §6 | `EVENT COST ER` in plan | v1 |
+| G | **Design delta** | package module | inside compose | §5.4 | diff-report | v1.5 |
+| H | **xlsx assembly** | compose + `ddrs.pyz` | `ddrs-compose-bulk-workbook` | §4.1 | `ddrs-bulk-usage/tests-ddrs/input/*.xlsx` | v0–v1 |
+| I | **Validate schema/families** | runner | compose (not run) | README runner | `OK` / `ERROR row …` | v0 |
+| J | **Local run** | separate skill | **`ddrs-run-bulk-workbook`** | §4.2, §8 | `.result.xlsx`, Allure | v0 |
+| K | **Result triage** | run | same | `ddrs-run-local` SKILL | triage PASSED/FAILED | v0 |
 
-**Не выделять в отдельные скиллы:** suite discovery, diff, ER, fill — один **`ddrs-compose-bulk-workbook`** с явными фазами в SKILL.md; при росте пакета — вызов **Python-модулей** (`ddrs_bulk_compose.*`, PROPOSED), не новые команды.
+**Do not split into separate skills:** suite discovery, diff, ER, fill — one **`ddrs-compose-bulk-workbook`** with explicit phases in SKILL.md; as package grows — call **Python modules** (`ddrs_bulk_compose.*`, PROPOSED), not new commands.
 
-#### Таблица 2 — скиллы и ответственность
+#### Table 2 — skills and responsibility
 
-| Скилл | Статус в репо | Пользователь видит? | Части (табл. 1) | Не делает |
+| Skill | Repo status | User sees? | Parts (tbl. 1) | Does not do |
 |-------|---------------|---------------------|-----------------|-----------|
-| **`ddrs-compose-bulk-workbook`** | целевой (→ merge `ddrs-build-workbook`) | **да** | A, B, E, F, G, H, I | Seagull, run, правка tpl без адапта |
-| **`ddrs-run-bulk-workbook`** | целевой (→ rename `ddrs-run-local`) | **да** | J, K | генерация строк, ER, discovery |
-| **`ddrs-adapt-template`** | есть | отдельный триггер | C, D | xlsx, validate всего workbook |
-| `ddrs-build-workbook` | есть | переходно | только H (матрица), I | rate plan, discovery, diff |
-| `tdm-test-data-assistant` | внешний APM | опционально | A (подписчики) | ER, families |
+| **`ddrs-compose-bulk-workbook`** | target (→ merge `ddrs-build-workbook`) | **yes** | A, B, E, F, G, H, I | Seagull, run, tpl edit without adapt |
+| **`ddrs-run-bulk-workbook`** | target (→ rename `ddrs-run-local`) | **yes** | J, K | row generation, ER, discovery |
+| **`ddrs-adapt-template`** | exists | separate trigger | C, D | xlsx, full workbook validate |
+| `ddrs-build-workbook` | exists | transitional | H (matrix), I only | rate plan, discovery, diff |
+| `tdm-test-data-assistant` | external APM | optional | A (subscribers) | ER, families |
 
-#### Таблица 3 — внутренние модули пакета (PROPOSED, не скиллы)
+#### Table 3 — internal package modules (PROPOSED, not skills)
 
-| Модуль | Вход | Выход | Вызов из |
+| Module | Input | Output | Called from |
 |--------|------|-------|----------|
-| `suite_discover` | rate plan, `family.json`, опц. QA-xlsx | `suites[]` draft | compose фаза 0 |
-| `suite_extract_rows` | rate plan, `design_filter`, subscribers | список строк | compose |
-| `er_apply_profile` | строки, `er_profiles` | ER в строках | compose |
-| `workbook_diff` | старый xlsx, новый план, `row_identity` | diff-report | compose §5.4 |
-| `workbook_fill` | план, path | input xlsx | compose |
+| `suite_discover` | rate plan, `family.json`, opt. QA-xlsx | `suites[]` draft | compose phase 0 |
+| `suite_extract_rows` | rate plan, `design_filter`, subscribers | row list | compose |
+| `er_apply_profile` | rows, `er_profiles` | ER in rows | compose |
+| `workbook_diff` | old xlsx, new plan, `row_identity` | diff-report | compose §5.4 |
+| `workbook_fill` | plan, path | input xlsx | compose |
 
-Golden-тесты модулей — legacy `build-*.js` / reference rate plan (§13), **без** Node в скилле.
+Module golden tests — legacy `build-*.js` / reference rate plan (§13), **without** Node in skill.
 
-#### Диаграмма — потоки и границы скиллов
+#### Diagram — flows and skill boundaries
 
 ```mermaid
 flowchart TB
-  subgraph user [Пользователь]
-    U1[Rate plan / матрица / scope]
-    U2[Подтверждения: suites, ER, compose_mode]
+  subgraph user [User]
+    U1[Rate plan / matrix / scope]
+    U2[Confirmations: suites, ER, compose_mode]
   end
 
   subgraph compose_skill ["ddrs-compose-bulk-workbook"]
     direction TB
-    P0[Фаза 0: suite discovery §5.3]
-    P1[Инпуты §2 + подписчики]
-    P2[Ветка: matrix / rate-plan / matrix+ER]
-    P3[План строк]
-    P4{Старый input?}
+    P0[Phase 0: suite discovery §5.3]
+    P1[Inputs §2 + subscribers]
+    P2[Branch: matrix / rate-plan / matrix+ER]
+    P3[Row plan]
+    P4{Old input?}
     P5[Diff-report §5.4]
     P6[compose_mode → fill xlsx]
     P7[ddrs.pyz validate]
     P0 --> P1 --> P2 --> P3 --> P4
-    P4 -->|да| P5 --> P6
-    P4 -->|нет| P6
+    P4 -->|yes| P5 --> P6
+    P4 -->|no| P6
     P5 --> U2
     P6 --> P7
   end
 
   subgraph adapt_skill ["ddrs-adapt-template"]
     AD1[Family blueprint §5.3.3]
-    AD2[Запись / правка tpl + family.json]
+    AD2[Write / edit tpl + family.json]
     AD3[ddrs.pyz decode / dry-check]
   end
 
@@ -897,7 +897,7 @@ flowchart TB
     R1 --> R2 --> R3 --> R4
   end
 
-  subgraph artifacts [Артефакты репо]
+  subgraph artifacts [Repo artifacts]
     DS[(design / ddrs-project.json)]
     BK[(shared-ddrs/bulk)]
     IN[(workspace tests-ddrs/input/*.xlsx)]
@@ -934,90 +934,90 @@ flowchart TB
   style adapt_skill fill:#f0f0e8
 ```
 
-**Чтение диаграммы:**
+**Reading the diagram:**
 
-- **Синяя зона** — только формирование workbook; validate здесь — проверка **входного** файла и families, не прогон OCS.
-- **Жёлтая** — adapt по запросу или после discovery; compose **ждёт** runnable family, если нужен validate.
-- **Розовая** — только run; повторный compose при смене design **не** обязателен, если input актуален.
-- Стрелка **batch «все suites»** (не на диаграмме): повтор блока `P2…P7` для каждого `suite.id` (§5.2, §5.4.5).
+- **Blue zone** — workbook formation only; validate here checks **input** file and families, not OCS run.
+- **Yellow** — adapt on request or after discovery; compose **waits** for runnable family if validate needed.
+- **Pink** — run only; repeat compose on design change **not** required if input current.
+- **Batch “all suites”** arrow (not on diagram): repeat `P2…P7` block for each `suite.id` (§5.2, §5.4.5).
 
-#### Когда расщеплять дальше (не сейчас)
+#### When to split further (not now)
 
-| Идея | Решение |
+| Idea | Decision |
 |------|---------|
-| Отдельный скилл «suite discovery» | **Нет** — фаза 0 compose |
-| Отдельный скилл «diff only» | **Нет** — шаг перед fill в compose |
-| Отдельная CLI `ddrs-compose-rows.py` | **Опционально** позже; скилл вызывает, QA не обязан |
+| Separate “suite discovery” skill | **No** — compose phase 0 |
+| Separate “diff only” skill | **No** — step before fill in compose |
+| Separate CLI `ddrs-compose-rows.py` | **Optional** later; skill invokes, QA not required |
 
 ---
 
-## 10. Зависимости и артефакты
+## 10. Dependencies and artifacts
 
-| Компонент | Роль |
+| Component | Role |
 |-----------|------|
 | `tools/ddrs/ddrs.pyz` | validate, template, run, decode (adapt) |
-| Python 3.9+ с **openpyxl** | запись xlsx (раннер уже использует openpyxl в образе; на машине QA — для агента/скрипта ER) |
-| Seagull `seagull.exe` | локально на Windows |
-| Design xlsx | в репо или путь от пользователя |
-| `ER-FROM-DESIGN-WORKBOOK.md` | человеческая спецификация; ссылка в workspace `design/` или каноне |
+| Python 3.9+ with **openpyxl** | xlsx write (runner already uses openpyxl in image; on QA machine — for agent/ER script) |
+| Seagull `seagull.exe` | locally on Windows |
+| Design xlsx | in repo or path from user |
+| `ER-FROM-DESIGN-WORKBOOK.md` | human specification; link in workspace `design/` or canonical |
 
-Сборка `ddrs.pyz`: `atp3-ddrs-runner/ddrs-scripts/build-pyz.sh` → положить в `tools/ddrs/` тестового репо.
+Build `ddrs.pyz`: `atp3-ddrs-runner/ddrs-scripts/build-pyz.sh` → place in `tools/ddrs/` of test repo.
 
 ---
 
-## 11. Риски и открытые вопросы
+## 11. Risks and open questions
 
-| # | Вопрос | Варианты |
+| # | Question | Options |
 |---|--------|----------|
-| 1 | Один compose-скилл vs два build-скилла | **Один** `ddrs-compose-bulk-workbook` с ветками matrix / rate-plan (§9.1) |
-| 2 | Хранение design xlsx в git (большие, версии 5.6) | `design/sources/` в workspace или каноне + `design_tag` в конфиге; LFS при необходимости |
-| 3 | `SCALING_UNITS_DIVISOR` в reference-примере | Поле профиля проекта или `ask` |
-| 4 | Синхронизация legacy `bulk-runner.js` и `ddrs.pyz` | Дизайн ориентирован на **ddrs.pyz**; legacy — reference для ER-скриптов |
-| 5 | `EVENT` колонки в примере international-voice | Опциональные для раннера; копировать для трассируемости к TC ID / матрице, не к обязательному каталогу |
-| 7 | Ожидание `Rating catalog TC's.xlsx` в репо | Явно **нет**; §5.1, §2.6 |
-| 9 | Список кейсов / дизайн формулы ER обязательны | **Нет** на список; rate plan — **ожидаемый**; формула ER — опц., агент **предлагает** (§2.1.1) |
-| 8 | Пользовательский скрипт ER | Только **опция** по предложению пользователя; стандарт — матрица или модуль пакета |
-| 6 | TDM vs статические MSISDN | Как сейчас: TDM через отдельный пакет; design-build может использовать defaults из конфига |
-| 10 | Suite discovery: эвристики vs эталон QA-каталога | Golden-сверка на reference-репо; правила IF — в `ddrs-project.json`, не в SKILL |
-| 11 | Черновик `family.json` vs validate | Compose с `validate` только при `family_status: existing|extend`; иначе xlsx «for review» с явным предупреждением |
-| 12 | Design delta MVP vs merge v2 | MVP: diff-report + `full_replace` \| `new_file`; merge — позже (§5.4) |
-| 13 | `row_identity` tc_id vs b | Проект фиксирует в `suites[]`; golden на reference rate plan |
+| 1 | One compose skill vs two build skills | **One** `ddrs-compose-bulk-workbook` with matrix / rate-plan branches (§9.1) |
+| 2 | Storing design xlsx in git (large, 5.6 versions) | `design/sources/` in workspace or canonical + `design_tag` in config; LFS if needed |
+| 3 | `SCALING_UNITS_DIVISOR` in reference example | Project profile field or `ask` |
+| 4 | Sync legacy `bulk-runner.js` and `ddrs.pyz` | Design targets **ddrs.pyz**; legacy — reference for ER scripts |
+| 5 | `EVENT` columns in international-voice example | Optional for runner; copy for TC ID / matrix traceability, not mandatory catalog |
+| 7 | Expecting `Rating catalog TC's.xlsx` in repo | Explicitly **no**; §5.1, §2.6 |
+| 9 | Mandatory case list / ER formula design | **No** for list; rate plan — **expected**; ER formula — opt., agent **proposes** (§2.1.1) |
+| 8 | User ER script | **Option** only when user offers; standard — matrix or package module |
+| 6 | TDM vs static MSISDN | As now: TDM via separate package; design-build may use config defaults |
+| 10 | Suite discovery: heuristics vs QA catalog reference | Golden check on reference repo; IF rules — in `ddrs-project.json`, not SKILL |
+| 11 | Draft `family.json` vs validate | Compose with `validate` only when `family_status: existing|extend`; else xlsx “for review” with explicit warning |
+| 12 | Design delta MVP vs merge v2 | MVP: diff-report + `full_replace` \| `new_file`; merge — later (§5.4) |
+| 13 | `row_identity` tc_id vs b | Project fixes in `suites[]`; golden on reference rate plan |
 
 ---
 
-## 12. Критерии готовности (для будущей реализации)
+## 12. Readiness criteria (for future implementation)
 
-- [ ] В README пакета: **инпуты §2** и отсутствие обязательности `build-*.js`.
-- [ ] Опционально: JSON schema для §7 `ddrs-project.json`.
-- [ ] Скилл design-build: те же ER, что golden legacy `build-int-voice-input.js` на том же rate plan **без** вызова этого JS в CI/скилле.
-- [ ] `ddrs.pyz validate` проходит на сгенерированном файле в workspace (до promote).
-- [ ] Агент не пишет в канон `tests-ddrs/` без promote (§3.5).
-- [ ] Два скилла §1.1; тексты без имён проектов (§1.2).
-- [ ] Ветка matrix без конфига = прежнее поведение build-workbook.
-- [ ] Run-скилл end-to-end с подтверждением пользователя.
-- [ ] Suite discovery: на одном rate plan черновик `suites` согласуется с reference-листами QA-каталога (§13) и с `family.json` в `zain-tests-arco`.
-- [ ] Greenfield: агент выдаёт family blueprint + не вызывает `validate`, пока нет tpl; после adapt — compose + validate.
-- [ ] Design delta MVP: diff-report на обновлённом rate plan для reference suite; `full_replace` и `new_file`; duplicate guard по `tc_id`.
-- [ ] Версия design: `design_tag` в конфиге или в имени output при `new_file`.
+- [ ] Package README: **inputs §2** and no mandatory `build-*.js`.
+- [ ] Optional: JSON schema for §7 `ddrs-project.json`.
+- [ ] Design-build skill: same ER as golden legacy `build-int-voice-input.js` on same rate plan **without** calling that JS in CI/skill.
+- [ ] `ddrs.pyz validate` passes on generated file in workspace (before promote).
+- [ ] Agent does not write canonical `tests-ddrs/` without promote (§3.5).
+- [ ] Two skills §1.1; text without project names (§1.2).
+- [ ] Matrix branch without config = previous build-workbook behavior.
+- [ ] Run skill end-to-end with user confirmation.
+- [ ] Suite discovery: on one rate plan draft `suites` agrees with reference QA catalog sheets (§13) and `family.json` in `zain-tests-arco`.
+- [ ] Greenfield: agent issues family blueprint + does not call `validate` until tpl exists; after adapt — compose + validate.
+- [ ] Design delta MVP: diff-report on updated rate plan for reference suite; `full_replace` and `new_file`; duplicate guard on `tc_id`.
+- [ ] Design version: `design_tag` in config or in output name when `new_file`.
 
 ---
 
-## 13. Reference-артефакты (только дизайн / разработка, не в SKILL.md)
+## 13. Reference artifacts (design / development only, not in SKILL.md)
 
-Имена проектов и пути ниже **не** переносятся в скиллы (§1.2).
+Project names and paths below are **not** copied into skills (§1.2).
 
-| Назначение | Путь |
+| Purpose | Path |
 |------------|------|
-| Пример входного workbook | `C:\Users\elbe0116\Documents\zain-tests\Seagull\diameter-env\bulk-usage\input\international-voice.xlsx` |
-| Rate plan design (образец ожидаемого инпута, §2.1) | `...\bulk-usage\Rate_plan_Configuration_V5.6.xlsx` |
-| QA-каталог TC (**референс, не в ATP3**) | `...\bulk-usage\Rating catalog TC's.xlsx` — может отсутствовать в проекте прогона |
-| Генератор int voice (**reference only**) | `...\bulk-usage\build-int-voice-input.js` — не требовать у пользователя |
+| Example input workbook | `C:\Users\elbe0116\Documents\zain-tests\Seagull\diameter-env\bulk-usage\input\international-voice.xlsx` |
+| Rate plan design (sample expected input, §2.1) | `...\bulk-usage\Rate_plan_Configuration_V5.6.xlsx` |
+| QA TC catalog (**reference, not in ATP3**) | `...\bulk-usage\Rating catalog TC's.xlsx` — may be absent in run project |
+| Int voice generator (**reference only**) | `...\bulk-usage\build-int-voice-input.js` — do not require from user |
 | Human ER spec | `C:\Users\elbe0116\Downloads\ER-FROM-DESIGN-WORKBOOK.md` |
 | ATP3 runner README | `atp3-ddrs-runner/README.md` |
-| Скиллы пакета | `qubership-testing-platform-ai-packages/agent-packages/ddrs-bulk-usage/.apm/skills/` |
-| Seagull scenarios пакет | `agent-packages/seagull-diameter-scenarios/` |
-| Пример тестового репо ATP3 bulk | `zain-tests-arco/tests-ddrs/` |
+| Package skills | `qubership-testing-platform-ai-packages/agent-packages/ddrs-bulk-usage/.apm/skills/` |
+| Seagull scenarios package | `agent-packages/seagull-diameter-scenarios/` |
+| ATP3 bulk test repo example | `zain-tests-arco/tests-ddrs/` |
 
 ---
 
-*Версия документа: 0.12 (2025-12-04). §3.5 Agent workspace; выходы compose в `ddrs-bulk-usage/tests-ddrs/`.*
+*Document version: 0.12 (2025-12-04). §3.5 Agent workspace; compose outputs in `ddrs-bulk-usage/tests-ddrs/`.*
