@@ -32,10 +32,10 @@ sequenceDiagram
         Note over S: reached = downstream_pipeline:<br/>the first bridge that names a downstream pipeline.<br/>Without a bridge job, the child is looked up by its ref<br/>downstream/{pipeline_id}, then by its URL in the logs of the<br/>parent jobs, once every 30 s
         S->>G: GET /api/v4/projects/{downstream_project}/pipelines/{downstream_id}/jobs?per_page=100
         G-->>S: the jobs of the downstream pipeline
-        Note over S: reached = job: the job with the lowest id<br/>in the stage DOWNSTREAM_STAGE
+        Note over S: reached = job: the one job named DOWNSTREAM_STAGE.<br/>More than one job of that name stops the search
         S->>G: GET /api/v4/projects/{downstream_project}/jobs/{job_id}/trace
         G-->>S: the log of the job (404 means not yet)
-        Note over S: reached = run_id: RUN_ID_PATTERN takes the run ID.<br/>"Run {id} found in the job log", then "RUNNER {url}"
+        Note over S: reached = run_id: RUN_ID_PATTERN takes the run ID.<br/>"Run {id} found in the job log", then "RUNNER {url}".<br/>A run ID that ends with punctuation is reported
         S->>O: GET /atp3/api/v1/runs/{run_id}/logs?tail_lines=5000
         O-->>S: the log of the runner (404 means not yet)
         Note over S: reached = runner_log: BUSINESS_ID_PATTERNS take the values.<br/>"FOUND {name}={value}", and "LINK {name}={value} {url}" with the links
@@ -62,16 +62,16 @@ stateDiagram-v2
     off --> [*]: discovery.enabled = false.<br/>Nothing is searched, and the result says so.
     [*] --> start: the pipeline is started with --yes
     start --> downstream_pipeline: GET pipelines/{pipeline_id}/bridges?per_page=100.<br/>A bridge job names the downstream pipeline, or, without one,<br/>its ref downstream/{pipeline_id} or the URL in a job log.
-    downstream_pipeline --> job: GET pipelines/{downstream_id}/jobs?per_page=100.<br/>The first job of the stage DOWNSTREAM_STAGE.
+    downstream_pipeline --> job: GET pipelines/{downstream_id}/jobs?per_page=100.<br/>The one job named DOWNSTREAM_STAGE; more than one of that name stops the search.
     job --> run_id: GET jobs/{job_id}/trace.<br/>RUN_ID_PATTERN matches the log of the job.
     run_id --> runner_log: GET ORCHESTRATOR_URL/atp3/api/v1/runs/{run_id}/logs?tail_lines=5000.<br/>The runner log is read.
     runner_log --> runner_log: The next round takes new values of<br/>BUSINESS_ID_PATTERNS and reports each as FOUND.
     start --> stopped: no run within DISCOVERY_TIMEOUT, or 5 requests fail in a row
     downstream_pipeline --> stopped: no run within DISCOVERY_TIMEOUT, or 5 requests fail in a row
-    job --> stopped: no run within DISCOVERY_TIMEOUT, or 5 requests fail in a row
-    run_id --> stopped: 5 requests fail in a row
+    job --> stopped: no run within DISCOVERY_TIMEOUT, 5 requests fail in a row,<br/>or more than one job named DOWNSTREAM_STAGE
+    run_id --> stopped: 5 requests fail in a row, or 8 answers of 404<br/>for the runner log after the run was found (runner_log_missing)
     runner_log --> stopped: 5 requests fail in a row
-    stopped --> [*]: discovery.stopped = timeout or errors, and<br/>discovery.message says why. The result may be incomplete.
+    stopped --> [*]: discovery.stopped = timeout, errors, duplicate_jobs,<br/>or runner_log_missing, and discovery.message says why. The result may be incomplete.
     runner_log --> [*]: the pipeline ends, and the result holds found<br/>(and links). Nothing is searched anymore.
 ```
 

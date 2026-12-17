@@ -1,17 +1,19 @@
 """Find business identifiers while the GitLab pipeline of run_tests.py runs.
 
-The pipeline starts a downstream pipeline, whose first job runs the test cases. That
-job logs the ID of a run in the test orchestrator, and the orchestrator serves the log
-of the runner, which holds the identifiers of the data the test cases create. The
-identifiers appear long before the pipeline ends, so a Scout follows the chain while
-the caller waits, and reports each identifier the moment it is found:
+The pipeline starts a downstream pipeline, whose job named DOWNSTREAM_STAGE runs the
+test cases. That job logs the ID of a run in the test orchestrator, and the orchestrator
+serves the log of the runner, which holds the identifiers of the data the test cases
+create. The identifiers appear long before the pipeline ends, so a Scout follows the
+chain while the caller waits, and reports each identifier the moment it is found:
 
 1. the bridge job of the pipeline names the downstream pipeline; when the pipeline
    creates its child through the API, no bridge job exists and /bridges stays empty —
    the child is then looked up by its ref, which the template names
    downstream/<pipeline ID>, and, failing that, by its URL in the logs of the parent
    jobs;
-2. the job of the downstream pipeline in the stage DOWNSTREAM_STAGE has a log;
+2. the one job of the downstream pipeline named DOWNSTREAM_STAGE has a log; more than one
+   job of that name stops the search, so the identifiers never depend on which of the
+   same-named jobs is read;
 3. RUN_ID_PATTERN finds the run ID in that log;
 4. GET <ORCHESTRATOR_URL>/atp3/api/v1/runs/<run ID>/logs returns the runner log, and
    every pattern of BUSINESS_ID_PATTERNS is searched in it.
@@ -19,11 +21,17 @@ the caller waits, and reports each identifier the moment it is found:
 Each step waits for the data of the step before it, so a Scout does one round of
 requests per call to advance() and goes as far down the chain as the data allows.
 
+A wrong RUN_ID_PATTERN shows itself instead of ending in a silent timeout: a pattern whose
+value group can capture the characters that follow the run ID adds a "warning" to the plan
+and to every result, a run ID that ends with a separator is reported when it is found, and
+eight answers of 404 for the runner log in a row after the run was found stop the search
+with runner_log_missing.
+
 Config keys, all in .atp-assistant/config.json. ORCHESTRATOR_URL switches the search on,
 and the search then needs the three keys after it:
 
   ORCHESTRATOR_URL       base URL of the orchestrator, http or https
-  DOWNSTREAM_STAGE       stage of the job whose log holds the run ID
+  DOWNSTREAM_STAGE       name of the job whose log holds the run ID
   RUN_ID_PATTERN         regular expression for the run ID in that log
   BUSINESS_ID_PATTERNS   object: identifier name -> regular expression
   DISCOVERY_TIMEOUT      seconds to look for the run; default 420. Once the run is
@@ -68,6 +76,8 @@ TAIL_LINES = 5000
 FALLBACK_INTERVAL = 30.0  # seconds between two attempts of the no-bridge search
 MAX_TRACE_JOBS = 20  # how many job logs of the parent pipeline are read for a child URL
 CHILD_PIPELINE_PATTERN = re.compile(r"/-/pipelines/(\d+)")
+RUNNER_LOG_404_ROUNDS = 8  # consecutive 404 answers for the runner log that stop the search
+SEPARATORS = ",.;:!?)]}\"'<>|="  # characters a log puts after a value, such as a run ID
 
 
 class SourceError(Exception):
@@ -82,16 +92,17 @@ class SourceError(Exception):
 
 
 @dataclass
-class Settings:
+class Settings:  # pylint: disable=too-many-instance-attributes
     """The validated discovery settings."""
 
     orchestrator_url: str
-    stage: str
+    job_name: str
     run_id: re.Pattern
     business: dict
     timeout: float
     interval: float
     slow_interval: float
+    warning: str = ""  # about a RUN_ID_PATTERN that can capture what follows the run ID
 
 
 @dataclass
@@ -143,10 +154,11 @@ def read_settings(config):
             "ORCHESTRATOR_URL must start with http:// or https://",
         )
     business = business_ids.compile_patterns(config["BUSINESS_ID_PATTERNS"])
+    run_id = business_ids.compile_pattern("RUN_ID_PATTERN", config["RUN_ID_PATTERN"])
     return Settings(
         orchestrator_url=url,
-        stage=str(config["DOWNSTREAM_STAGE"]),
-        run_id=business_ids.compile_pattern("RUN_ID_PATTERN", config["RUN_ID_PATTERN"]),
+        job_name=str(config["DOWNSTREAM_STAGE"]),
+        run_id=run_id,
         business=business,
         timeout=read_number(config, "DISCOVERY_TIMEOUT", DEFAULT_TIMEOUT),
         interval=read_number(config, "DISCOVERY_INTERVAL", DEFAULT_INTERVAL),
@@ -155,6 +167,7 @@ def read_settings(config):
             "DISCOVERY_SLOW_INTERVAL",
             DEFAULT_SLOW_INTERVAL,
         ),
+        warning=run_id_pattern_warning(config["RUN_ID_PATTERN"]) or "",
     )
 
 
@@ -189,6 +202,148 @@ def optional(call):
         raise
 
 
+def _close_of_group(source, start):
+    """Return the index of the ')' that closes the group that opens at start, or None."""
+    depth = 1
+    i = start + 1
+    while i < len(source):
+        char = source[i]
+        if char == "\\":
+            i += 2
+            continue
+        if char == "[":
+            i += 1
+            if i < len(source) and source[i] == "^":
+                i += 1
+            if i < len(source) and source[i] == "]":
+                i += 1
+            while i < len(source) and source[i] != "]":
+                i += 2 if source[i] == "\\" else 1
+            i += 1
+            continue
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0:
+                return i
+        i += 1
+    return None
+
+
+def _open_of_group(source, close):
+    """Return the index of the '(' that opens the group closed at close, or None."""
+    depth = 0
+    i = close
+    while i >= 0:
+        char = source[i]
+        if char == "(":
+            depth -= 1
+            if depth == 0:
+                return i
+        elif char == ")":
+            depth += 1
+        i -= 1
+    return None
+
+
+def _group_body(source):
+    """Return the body of the group that captures the value, or None when it cannot be found."""
+    start = source.find("(?P<value>")
+    prefix = len("(?P<value>")
+    if start < 0:  # the group has no name: take the first capturing group
+        i, start = 0, -1
+        while i < len(source) - 1:
+            char = source[i]
+            if char == "\\":
+                i += 2
+                continue
+            if char == "[":
+                i += 1
+                if i < len(source) and source[i] == "^":
+                    i += 1
+                if i < len(source) and source[i] == "]":
+                    i += 1
+                while i < len(source) and source[i] != "]":
+                    i += 2 if source[i] == "\\" else 1
+                i += 1
+                continue
+            if char == "(" and source[i + 1] != "?":
+                start = i
+                break
+            i += 1
+        if start < 0:
+            return None
+    close = _close_of_group(source, start)
+    if close is None:
+        return None
+    first = start + prefix
+    return source[first:close]
+
+
+def _class_takes_terminator(class_text):
+    """Return True when a character class can match a character that follows a value.
+
+    A negated class is safe only when it leaves out a whitespace character and a
+    separator: `[^,]` still captures a space, and `[^ ]` still captures a comma. A
+    positive class is safe when it cannot match a separator at all, as `\\w` cannot.
+    """
+    negated = class_text.startswith("[^")
+    inner = class_text[2:-1] if negated else class_text[1:-1]
+    whitespace = "\\s" in inner or any(char.isspace() for char in inner)
+    separators = (
+        "\\D" in inner or "\\S" in inner or "\\W" in inner or "." in inner or any(char in SEPARATORS for char in inner)
+    )
+    if negated:
+        return not (whitespace and separators)
+    return separators
+
+
+def _takes_terminator(body):
+    """Return True when a group body can capture the characters that follow the value.
+
+    A group that a quantifier bounds to a fixed length cannot, and a group that ends in
+    the characters that follow the value cannot either, as `(?P<value>[^,]+),` cannot.
+    The heuristic reads the source of the pattern; a shape it cannot name is left alone.
+    """
+    quantifier = re.search(r"(?:\{(\d+)(?:,(\d*))?\}|[+*])\??$", body)
+    if not quantifier:
+        return False
+    low, high = quantifier.group(1), quantifier.group(2)
+    if (low is not None and high) or quantifier.start() == 0:  # {m,n} bounds the length; there is no atom
+        return False
+    end = quantifier.start()
+    char = body[end - 1]
+    if char == ")":
+        opening = _open_of_group(body, end - 1)
+        # the slice reads only when opening is not None, so the fallback values never reach it
+        first, last = (opening + 1, end - 1) if opening is not None else (0, 0)
+        return opening is not None and _takes_terminator(body[first:last])
+    if char == "]":
+        opening = body.rfind("[", 0, end)
+        escaped = opening > 0 and body[opening - 1] == "\\"
+        return opening >= 0 and not escaped and _class_takes_terminator(body[opening:end])
+    first = end - 2
+    return body[first:end] in ("\\S", "\\W", "\\D") or char == "."
+
+
+def run_id_pattern_warning(source):
+    """Return the warning about a value group that can capture what follows the run ID, or None.
+
+    The warning is heuristic: it reads the source of the pattern, and a pattern whose
+    group it cannot name gets no warning.
+    """
+    body = _group_body(source)
+    if body is None or not _takes_terminator(body):
+        return None
+    return (
+        f"The value group of RUN_ID_PATTERN ('{body}') is not bounded and can capture the characters "
+        "that follow the run ID in the log, such as a comma or whitespace: the request for the runner log "
+        "would then fail on every round. Bound the group: match a fixed length, or put the characters "
+        "that follow the run ID into the pattern after the group."
+    )
+
+
 class Scout:  # pylint: disable=too-many-instance-attributes
     """Follow the chain from a pipeline to the runner log, one round per advance()."""
 
@@ -203,6 +358,7 @@ class Scout:  # pylint: disable=too-many-instance-attributes
         self.gitlab_get, self.say = gitlab_get, say
         self.started, self.failures = time.monotonic(), 0
         self._next_fallback = 0.0
+        self._runner_404 = 0
         self.state = State(found={name: [] for name in settings.business})
 
     def active(self):
@@ -232,6 +388,8 @@ class Scout:  # pylint: disable=too-many-instance-attributes
 
     def advance(self):
         """Do one round: go down the chain as far as the data allows."""
+        if self.state.stopped:
+            return  # a stopped search stays stopped, also in the round after the pipeline ends
         try:
             self.follow_chain()
             self.failures = 0
@@ -256,6 +414,8 @@ class Scout:  # pylint: disable=too-many-instance-attributes
             "run_id": state.run_id,
             "runner_log_url": state.runner_url,
         }
+        if self.settings.warning:
+            discovery["warning"] = self.settings.warning
         if state.stopped:
             discovery["stopped"] = state.stopped
             discovery["message"] = state.message
@@ -359,18 +519,31 @@ class Scout:  # pylint: disable=too-many-instance-attributes
         return None
 
     def find_job(self):
-        """Take the first job of the stage in the downstream pipeline."""
+        """Take the one job of the given name in the downstream pipeline.
+
+        The name is compared exactly as DOWNSTREAM_STAGE holds it. More than one job of
+        that name stops the search: which of them logs the run ID would be a guess, and
+        the identifiers must not depend on it.
+        """
         state = self.state
         path = f"/pipelines/{state.downstream['id']}/jobs?per_page=100"
         jobs = self.gitlab_get(path, state.downstream.get("project_id"))
         if not isinstance(jobs, list):
             raise SourceError("GitLab returned no list of jobs")
-        named = [job for job in jobs if job.get("stage") == self.settings.stage]
+        named = [job for job in jobs if job.get("name") == self.settings.job_name]
         if not named:
             return False
-        job = min(named, key=lambda each: each.get("id", 0))
+        if len(named) > 1:
+            message = (
+                f"The downstream pipeline {state.downstream['id']} has {len(named)} jobs named "
+                f"'{self.settings.job_name}'. The job that logs the run ID has to be the only one of "
+                "its name: give the jobs unique names, or set DOWNSTREAM_STAGE to the name of one job."
+            )
+            self.stop("duplicate_jobs", message)
+            return False
+        job = named[0]
         state.job_id, state.reached = job["id"], "job"
-        self.say(f"Job '{job.get('name')}' of stage '{self.settings.stage}' found")
+        self.say(f"Job '{job.get('name')}' of the downstream pipeline found")
         return True
 
     def find_run_id(self):
@@ -385,16 +558,35 @@ class Scout:  # pylint: disable=too-many-instance-attributes
         state.run_id, state.reached = values[0], "run_id"
         state.runner_url = runner_log_url(self.settings.orchestrator_url, state.run_id)
         self.say(f"Run {values[0]} found in the job log")
+        if not state.run_id[-1].isalnum():
+            self.say(
+                f"The run ID ends with '{state.run_id[-1]}': RUN_ID_PATTERN may capture the characters that "
+                "follow the run ID in the log."
+            )
         self.say(f"RUNNER {state.runner_url}")
         return True
 
     def read_runner_log(self):
-        """Read the runner log and report each identifier that is new."""
+        """Read the runner log and report each identifier that is new.
+
+        A 404 means that the runner has not logged yet. Eight of them in a row after the
+        run was found stop the search with a message about the run ID, because the likeliest
+        cause is a RUN_ID_PATTERN that captured a character that follows the run ID.
+        """
         state, settings = self.state, self.settings
         url, run_id = settings.orchestrator_url, state.run_id
         text = optional(lambda: fetch_runner_log(url, run_id))
         if text is None:
+            self._runner_404 += 1
+            if self._runner_404 >= RUNNER_LOG_404_ROUNDS:
+                self.stop(
+                    "runner_log_missing",
+                    f"The orchestrator answered 404 for {state.runner_url} on {self._runner_404} rounds in a row "
+                    f"after the run {run_id} was found. The runner log may not exist yet, or the run ID may hold a "
+                    "character that does not belong to it: check RUN_ID_PATTERN.",
+                )
             return
+        self._runner_404 = 0
         state.reached = "runner_log"
         for name, pattern in settings.business.items():
             known = state.found[name]

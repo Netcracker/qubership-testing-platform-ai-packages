@@ -17,7 +17,7 @@ Every setting of the search is a top-level key of `.atp-assistant/config.json`:
 | Key | Used at |
 | --- | --- |
 | `ORCHESTRATOR_URL` | The switch. Without it the search is off, whatever the other keys hold. |
-| `DOWNSTREAM_STAGE` | Step 2 of the chain: the stage whose first job logs the run ID. |
+| `DOWNSTREAM_STAGE` | Step 2 of the chain: the name of the job whose log holds the run ID. |
 | `RUN_ID_PATTERN` | Step 3 of the chain: the run ID in the log of that job. |
 | `BUSINESS_ID_PATTERNS` | Step 4 of the chain: the identifiers in the log of the runner. |
 | `DISCOVERY_TIMEOUT`, `DISCOVERY_INTERVAL`, `DISCOVERY_SLOW_INTERVAL` | The clocks of the search; `DISCOVERY_TIMEOUT` bounds only the search for the run. |
@@ -34,8 +34,9 @@ The search follows a chain of three sources, and each of them has to work for th
 
 1. The pipeline of the project `GITLAB_PROJECT_ID` starts a downstream pipeline. A bridge job of the pipeline names
    it. The downstream pipeline can be in the same project or in another project that the token can read.
-2. The downstream pipeline has a job in the stage `DOWNSTREAM_STAGE`, and the log of that job holds the run ID of the
-   test run in the orchestrator. `RUN_ID_PATTERN` takes it.
+2. The downstream pipeline has one job named `DOWNSTREAM_STAGE`, and the log of that job holds the run ID of the test
+   run in the orchestrator. `RUN_ID_PATTERN` takes it. More than one job of that name stops the search with
+   `duplicate_jobs`, so the identifiers never depend on which of the same-named jobs is read.
 3. The orchestrator at `ORCHESTRATOR_URL` serves the log of the runner for that run ID, and `BUSINESS_ID_PATTERNS`
    find the identifiers in it. The script sends the orchestrator no credentials.
 
@@ -102,7 +103,9 @@ The run is the work of atp-tests-run, and `/atp-run-tests` is its command fronte
    An unknown `--set` name, an empty `ATP_TESTS_GIT_REPO_URL`, `EXECUTION_TYPE`, or `EXECUTION_NAME`, or a boolean
    other than `true` or `false` fails with `invalid_variables` and lists the problems.
 3. With `ORCHESTRATOR_URL` set, `read_settings` of downstream_ids.py checks the three keys that the search needs and
-   compiles `RUN_ID_PATTERN` and every pattern of `BUSINESS_ID_PATTERNS` (`config_incomplete`, `invalid_pattern`).
+   compiles `RUN_ID_PATTERN` and every pattern of `BUSINESS_ID_PATTERNS` (`config_incomplete`, `invalid_pattern`). A
+   value group of `RUN_ID_PATTERN` that can capture the characters that follow the run ID adds `warning` to
+   `discovery` of the plan and of the result; the run starts all the same.
 4. With `BUSINESS_IDS_AS_LINKS` set to `true`, the script resolves the templates before the pipeline starts, also in
    the preflight without `--yes`:
    - the name of the environment configuration file comes from `EXTRA_VARS` of the variables, as
@@ -129,7 +132,7 @@ side while it waits for the pipeline to end:
 | Clock | Rate | Work |
 | --- | --- | --- |
 | Status of the pipeline | `--interval` seconds, 30 by default | `GET /pipelines/<pipeline id>`. Three status requests in a row that fail stop the wait with `poll_failed`. `--timeout` seconds, 1800 by default, stop it with `timeout`; the pipeline keeps running. |
-| The search, one round per call | `DISCOVERY_INTERVAL`, 5 s, until the run ID is known; `DISCOVERY_SLOW_INTERVAL`, 15 s, after it | The chain below. Five requests in a row that fail stop the search. `DISCOVERY_TIMEOUT`, 420 s from the start of the pipeline, ends it while the run is not found; once the run is found, its log is read on every round until the pipeline ends. |
+| The search, one round per call | `DISCOVERY_INTERVAL`, 5 s, until the run ID is known; `DISCOVERY_SLOW_INTERVAL`, 15 s, after it | The chain below. Five requests in a row that fail stop the search. `DISCOVERY_TIMEOUT`, 420 s from the start of the pipeline, ends it while the run is not found; once the run is found, its log is read on every round until the pipeline ends, and eight answers of 404 in a row for that log after the run was found stop the search with `runner_log_missing`. |
 
 The search never stops the wait for the pipeline: a step of the chain that cannot go on is reported and skipped, and
 the wait continues.
@@ -143,17 +146,19 @@ reported as `discovery.reached`, the last step that worked:
 | Step | Request | Setting it uses | Progress line | `reached` |
 | --- | --- | --- | --- | --- |
 | 1. The bridge | `GET /api/v4/projects/<project>/pipelines/<pipeline id>/bridges?per_page=100` | — | `Downstream pipeline <id> found` | `downstream_pipeline` |
-| 2. The job | `GET /api/v4/projects/<downstream project>/pipelines/<downstream id>/jobs?per_page=100` | `DOWNSTREAM_STAGE` | `Job '<name>' of stage '<stage>' found` | `job` |
+| 2. The job | `GET /api/v4/projects/<downstream project>/pipelines/<downstream id>/jobs?per_page=100` | `DOWNSTREAM_STAGE` | `Job '<name>' of the downstream pipeline found` | `job` |
 | 3. The run ID | `GET /api/v4/projects/<downstream project>/jobs/<job id>/trace` | `RUN_ID_PATTERN` | `Run <id> found in the job log`, then `RUNNER <url>` | `run_id` |
 | 4. The runner log | `GET <ORCHESTRATOR_URL>/atp3/api/v1/runs/<run id>/logs?tail_lines=5000` | `BUSINESS_ID_PATTERNS` | `FOUND <name>=<value>` for each new value, and `LINK <name>=<value> <url>` | `runner_log` |
 
 Step 1 takes the first bridge job whose `downstream_pipeline` holds an `id`. When no bridge job names a downstream
 pipeline, the fallbacks of step 1 run instead, at most once every 30 seconds, and the progress line says how the child
 was found: `Downstream pipeline <id> found (ref downstream/<pipeline ID>, no bridge job)` or
-`Downstream pipeline <id> found (URL in the log of a job, no bridge job)`. Step 2 takes the job with the
-lowest `id` among the jobs of the stage. Step 3 takes the first run ID that `RUN_ID_PATTERN` finds in the log of the
-job, and it prints the URL of the runner log with it:
-`<ORCHESTRATOR_URL>/atp3/api/v1/runs/<run id>/logs?tail_lines=5000`, with the run ID quoted as one path segment.
+`Downstream pipeline <id> found (URL in the log of a job, no bridge job)`. Step 2 takes the one job named
+`DOWNSTREAM_STAGE`; more than one job of that name stops the search with `duplicate_jobs`. Step 3 takes the first run
+ID that `RUN_ID_PATTERN` finds in the log of the job, and it prints the URL of the runner log with it:
+`<ORCHESTRATOR_URL>/atp3/api/v1/runs/<run id>/logs?tail_lines=5000`, with the run ID quoted as one path segment. A run
+ID that ends with a punctuation character is reported in the progress output when it is found, because a pattern that
+captured the terminator makes the request of step 4 fail on every round.
 Step 4 reads the last 5000 lines of the runner log on every round, because the identifiers appear one by one while
 the test cases run.
 
@@ -184,9 +189,12 @@ The search ends in one of three ways, and `discovery` of the result says which o
   `links` beside it when they are on. The identifiers are also in the live report `.atp-assistant/last-run.md`,
   rewritten after every progress line.
 - **The search stopped by itself.** `discovery.stopped` is `timeout` when no run was found within `DISCOVERY_TIMEOUT`
-  seconds from the start of the pipeline, or `errors` after five failed requests in a row, and `discovery.message`
-  says why. Once the run is found, the search runs until the pipeline ends, and `stopped` stays empty. One more round
-  runs after the pipeline ends, unless the search stopped with errors. The result says that it may be incomplete.
+  seconds from the start of the pipeline, `errors` after five failed requests in a row, `duplicate_jobs` when the
+  downstream pipeline has more than one job of the name `DOWNSTREAM_STAGE`, or `runner_log_missing` when the
+  orchestrator answered 404 for the runner log on eight rounds in a row after the run was found, and
+  `discovery.message` says why. Once the run is found, the search runs until the pipeline ends, and `stopped` stays
+  empty. One more round runs after the pipeline ends, unless the search stopped with errors. The result says that it
+  may be incomplete.
 - **The search was never on.** `ORCHESTRATOR_URL` is not set. Every result carries `{"enabled": false, "message": ...}`,
   and the message is the literal text
   `No search for business identifiers: ORCHESTRATOR_URL is not set in .atp-assistant/config.json.`, so that a result
@@ -203,8 +211,10 @@ for the identifiers to reach the user:
 2. The downstream pipeline has to be visible to the token, and a bridge job of the pipeline has to name it, or one of
    the fallbacks has to find it: the ref `downstream/<pipeline ID>` that holds the child, or the URL of the child in
    the log of a job.
-3. The stage `DOWNSTREAM_STAGE` has to name the stage whose job logs the run ID, and `RUN_ID_PATTERN` has to match
-   the text of that log.
+3. `DOWNSTREAM_STAGE` has to name the one job whose log holds the run ID, and `RUN_ID_PATTERN` has to match the text
+   of that log and stop before the characters that follow the run ID in it, such as a comma or whitespace: the script
+   puts the value into the URL of the runner log, and a captured comma or space makes that request fail on every round.
+   A pattern that can capture the terminator is named in `discovery.warning` of the plan and of the result.
 4. The orchestrator at `ORCHESTRATOR_URL` has to serve the log of the run without credentials, and the identifiers
    have to appear in the last 5000 lines of that log before the pipeline ends.
 5. The user has to get the `FOUND` reports while the run continues. The agent sends them as soon as it reads them;
