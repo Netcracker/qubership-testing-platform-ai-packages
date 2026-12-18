@@ -8,7 +8,10 @@ comparison folder: the table of the runs, the date filter, the creation and the 
 the config, the comparison of identical runs, the report of one failed testcase with its
 failed step and message, the rejection of unrelated testcase sets, the contents of the
 comparison folder, and the errors: a missing output folder, a missing run, a run that
-matches several, and a wrong threshold. How the agent reads a request is not tested.
+matches several, and a wrong threshold. The module selftest_s3 checks the S3 source
+against a fake S3 endpoint, and the module selftest_golden checks the snapshot format
+against the golden vector of docs/qa/data/Snapshot. How the agent reads a request is not
+tested.
 
 Requires Python 3.9 or later.
 """
@@ -21,6 +24,11 @@ import tempfile
 import unittest
 import uuid
 from pathlib import Path
+
+import selftest_golden
+import selftest_s3
+
+s3_source = selftest_s3.s3_source
 
 sys.dont_write_bytecode = True  # keep __pycache__ out of the package
 PACKAGE = Path(__file__).resolve().parents[1]
@@ -168,7 +176,7 @@ class Harness(unittest.TestCase):
     def assert_error(self, code, stdout, stderr, error):
         """Assert that one run of a script failed with the error code."""
         self.assertEqual(code, 1, stdout)
-        payload = json.loads(stderr)
+        payload = json.loads(stderr.strip().splitlines()[-1])
         self.assertEqual(payload["error"], error, payload)
 
 
@@ -176,13 +184,58 @@ class TestList(Harness):
     """The list of the runs."""
 
     def test_lists_every_run_with_counts(self):
-        """Every run is one row, with its counts and pass rate."""
+        """Every run is one row, with its counts and pass rate, newest first."""
         code, output, _ = self.run_script(LIST_SCRIPT, f"--dir={self.results}")
         self.assertEqual(code, 0)
         self.assertIn(f"| `{RUN_1}` | 20 | 20 | 0 | 0 | 0 | 100.0 |", output)
         self.assertIn(f"| `{RUN_2}` | 20 | 20 | 0 | 0 | 0 | 100.0 |", output)
         self.assertIn(f"| `{RUN_3}` | 20 | 19 | 1 | 0 | 0 | 95.0 |", output)
-        self.assertIn("4 run(s)", output)
+        self.assertIn("4 run(s) in the tree, newest first", output)
+        self.assertLess(output.index(f"`{RUN_4}`"), output.index(f"`{RUN_1}`"))
+
+    def test_the_newest_run_comes_first(self):
+        """The table opens with the newest run of the tree."""
+        code, output, _ = self.run_script(LIST_SCRIPT, f"--dir={self.results}")
+        self.assertEqual(code, 0)
+        rows = [line for line in output.splitlines() if line.startswith("| `20")]
+        self.assertEqual(rows[0].split("`")[1], RUN_4)
+
+    def test_the_list_is_paged(self):
+        """A page holds the newest runs of the tree, and the footer names the way to the next one."""
+        code, output, _ = self.run_script(LIST_SCRIPT, f"--dir={self.results}", "--page-size=2")
+        self.assertEqual(code, 0)
+        self.assertIn(f"| `{RUN_4}` | 20 | 20 | 0 | 0 | 0 | 100.0 |", output)
+        self.assertIn(f"| `{RUN_3}` | 20 | 19 | 1 | 0 | 0 | 95.0 |", output)
+        self.assertNotIn(f"`{RUN_1}`", output)
+        self.assertIn("Page 1 of 2 (2 runs on a page). The next page: page=2.", output)
+        code, output, _ = self.run_script(LIST_SCRIPT, f"--dir={self.results}", "--page=2", "--page-size=2")
+        self.assertEqual(code, 0)
+        self.assertIn(f"| `{RUN_2}` | 20 | 20 | 0 | 0 | 0 | 100.0 |", output)
+        self.assertIn(f"| `{RUN_1}` | 20 | 20 | 0 | 0 | 0 | 100.0 |", output)
+        self.assertIn("Page 2 of 2 (2 runs on a page). This is the last page.", output)
+
+    def test_a_page_beyond_the_end_is_reported(self):
+        """A page past the last one is reported, and the exit code stays 0."""
+        code, output, _ = self.run_script(LIST_SCRIPT, f"--dir={self.results}", "--page=3", "--page-size=2")
+        self.assertEqual(code, 0)
+        self.assertIn("Page 3 is beyond the end: the tree holds 2 pages of 2 runs.", output)
+
+    def test_a_page_of_zero_shows_every_run(self):
+        """A page size of 0 shows the whole tree on one page, without the paging line."""
+        code, output, _ = self.run_script(LIST_SCRIPT, f"--dir={self.results}", "--page-size=0")
+        self.assertEqual(code, 0)
+        self.assertIn(f"`{RUN_1}`", output)
+        self.assertIn(f"`{RUN_4}`", output)
+        self.assertNotIn("Page 1 of", output)
+
+    def test_the_page_size_comes_from_the_config(self):
+        """PAGE_SIZE of the config holds the size of a page, when no option names one."""
+        self.configure(RESULTS_DIR=str(self.results), PAGE_SIZE=3)
+        code, output, _ = self.run_script(LIST_SCRIPT)
+        self.assertEqual(code, 0)
+        self.assertIn(f"`{RUN_2}`", output)
+        self.assertNotIn(f"`{RUN_1}`", output)
+        self.assertIn("Page 1 of 2 (3 runs on a page).", output)
 
     def test_filters_by_date(self):
         """A filter keeps the runs whose id contains the text."""
@@ -218,16 +271,40 @@ class TestConfig(Harness):
         self.assertIn("| `THRESHOLD` | `0.7` |", output)
         self.assertTrue((self.workspace / ".allure-results-compare" / "config.json").is_file())
 
+    def test_rejects_a_wrong_page_size(self):
+        """A page size that is no whole number of 1 or more is refused, and the config keeps its value."""
+        self.run_script(CONFIG_SCRIPT)
+        self.assert_error(*self.run_script(CONFIG_SCRIPT, "--set", "PAGE_SIZE=abc"), "invalid_value")
+        self.assert_error(*self.run_script(CONFIG_SCRIPT, "--set", "PAGE_SIZE=0"), "invalid_value")
+        self.assert_error(*self.run_script(CONFIG_SCRIPT, "--set", "PAGE_SIZE=-2"), "invalid_value")
+        _, output, _ = self.run_script(CONFIG_SCRIPT)
+        self.assertIn("| `PAGE_SIZE` | not set |", output)
+
+    def test_rejects_a_wrong_source(self):
+        """SOURCE accepts only local and s3, and an empty value removes it."""
+        self.run_script(CONFIG_SCRIPT)
+        self.assert_error(*self.run_script(CONFIG_SCRIPT, "--set", "SOURCE=git"), "invalid_value")
+        code, output, _ = self.run_script(CONFIG_SCRIPT, "--set", "SOURCE=s3")
+        self.assertEqual(code, 0)
+        self.assertIn("| `SOURCE` | `s3` |", output)
+        code, output, _ = self.run_script(CONFIG_SCRIPT, "--set", "SOURCE=")
+        self.assertEqual(code, 0)
+        self.assertIn("| `SOURCE` | not set |", output)
+
     def test_sets_and_removes_a_value(self):
         """A set value is written, and an empty value removes the key again."""
         self.run_script(CONFIG_SCRIPT, "--set", f"RESULTS_DIR={self.results}")
-        code, output, _ = self.run_script(CONFIG_SCRIPT, "--set", f"OUTPUT_DIR={self.output}", "--set", "THRESHOLD=0.8")
+        code, output, _ = self.run_script(
+            CONFIG_SCRIPT, "--set", f"OUTPUT_DIR={self.output}", "--set", "THRESHOLD=0.8", "--set", "PAGE_SIZE=10"
+        )
         self.assertEqual(code, 0)
         self.assertIn("`RESULTS_DIR`", output)
         self.assertIn("| `THRESHOLD` | `0.8` |", output)
+        self.assertIn("| `PAGE_SIZE` | `10` |", output)
         code, output, _ = self.run_script(CONFIG_SCRIPT, "--set", "OUTPUT_DIR=")
         self.assertEqual(code, 0)
         self.assertIn("| `OUTPUT_DIR` | not set |", output)
+        self.assertIn("| `PAGE_SIZE` | `10` |", output)
 
     def test_rejects_a_wrong_threshold(self):
         """A threshold outside 0 to 1 is refused, and the config keeps its value."""
@@ -368,5 +445,206 @@ class TestCompare(Harness):
         self.assert_error(*self.compare(f"--vs={RUN_2}"), "bad_argument")
 
 
+class TestS3(Harness):
+    """The scripts against the results tree on a fake S3 endpoint."""
+
+    def setUp(self):
+        """Start the harness, and name the bucket and the prefix of the fake endpoint."""
+        super().setUp()
+        self.bucket = f"bucket-{uuid.uuid4().hex[:8]}"
+        self.prefix = selftest_s3.PREFIX
+        self.sources = []
+
+    def tearDown(self):
+        """Remove the cache folders of the fake sources, and the workspace."""
+        for source in self.sources:
+            shutil.rmtree(s3_source.cache_root(source), ignore_errors=True)
+        super().tearDown()
+
+    def store_of_tree(self):
+        """Return the S3 store of the local results tree, its raw files as the objects."""
+        store = {}
+        for path in sorted(self.results.rglob("*")):
+            if path.is_file():
+                key = f"{self.prefix}{path.relative_to(self.results).as_posix()}"
+                store[key] = path.read_bytes()
+        return store
+
+    def endpoint(self, store, **settings):
+        """Start a fake S3 endpoint for the store, and return (its URL of the tree, its handler)."""
+        _, server, handler = selftest_s3.start_s3(store, bucket=self.bucket, **settings)
+        self.addCleanup(server.shutdown)
+        base = f"http://127.0.0.1:{server.server_address[1]}"
+        self.sources.append(s3_source.S3Source(self.bucket, self.prefix, base, "us-east-1"))
+        return f"{base}/{self.bucket}/{self.prefix}", handler
+
+    def test_lists_the_runs_of_s3_with_counts(self):
+        """The table comes from S3, with the counts of the snapshot or the email file, and no raw download."""
+        store = self.store_of_tree()
+        email = json.dumps(
+            {
+                "test_results": {
+                    "total_count": 20,
+                    "passed_count": 20,
+                    "failed_count": 0,
+                    "broken_count": 0,
+                    "skipped_count": 0,
+                    "pass_rate": 100.0,
+                }
+            }
+        )
+        store[f"{self.prefix}{RUN_2}/allure-results/{selftest_s3.s3_source.EMAIL_FILE}"] = email.encode("utf-8")
+        url, handler = self.endpoint(store)
+        code, output, errors = self.run_script(LIST_SCRIPT, f"--source={url}")
+        self.assertEqual(code, 0, output)
+        self.assertIn(f"Runs of `s3://{self.bucket}/{self.prefix}`", output)
+        self.assertIn(f"| `{RUN_2}` | 20 | 20 | 0 | 0 | 0 | 100.0 |", output)
+        self.assertIn(f"| `{RUN_3}` | - | - | - | - | - | - |", output)
+        self.assertFalse(any(request["path"].endswith("-result.json") for request in handler.requests))
+        self.assertIn("S3: listing the runs", errors)
+        self.assertIn("S3: fetching the counts of 4 runs", errors)
+
+    def test_lists_the_runs_from_the_source_of_the_config(self):
+        """S3_URL of the config names the source, when no --dir is given."""
+        url, _ = self.endpoint(self.store_of_tree())
+        self.configure(OUTPUT_DIR=str(self.output), S3_URL=url)
+        code, output, _ = self.run_script(LIST_SCRIPT)
+        self.assertEqual(code, 0, output)
+        self.assertIn(f"`{RUN_1}`", output)
+
+    def test_an_explicit_dir_wins_over_the_source_of_the_config(self):
+        """A --dir of the command reads the local tree, while the config names S3."""
+        url, _ = self.endpoint(self.store_of_tree())
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output), S3_URL=url)
+        code, output, _ = self.run_script(LIST_SCRIPT, f"--dir={self.results}")
+        self.assertEqual(code, 0, output)
+        self.assertIn(f"| `{RUN_1}` | 20 | 20 | 0 | 0 | 0 | 100.0 |", output)
+        self.assertNotIn("s3://", output)
+
+    def test_a_source_together_with_a_dir_is_an_error(self):
+        """A local folder and an S3 source on one command line are an error."""
+        url, _ = self.endpoint(self.store_of_tree())
+        self.assert_error(*self.run_script(LIST_SCRIPT, f"--dir={self.results}", f"--source={url}"), "s3_bad_source")
+
+    def test_the_counts_come_only_for_the_page(self):
+        """A page of the list fetches the counts of its runs alone: the page comes before the downloads."""
+        store = self.store_of_tree()
+        email = json.dumps({"test_results": {"total_count": 20, "passed_count": 20, "pass_rate": 100.0}})
+        for run in (RUN_3, RUN_4):
+            store[f"{self.prefix}{run}/allure-results/{s3_source.EMAIL_FILE}"] = email.encode("utf-8")
+        url, handler = self.endpoint(store)
+        code, output, _ = self.run_script(LIST_SCRIPT, f"--source={url}", "--page-size=2")
+        self.assertEqual(code, 0, output)
+        self.assertIn(f"| `{RUN_4}` | 20 | 20 | - | - | - | 100.0 |", output)
+        fetched = [
+            request["path"]
+            for request in handler.requests
+            if request["path"].endswith(f"allure-results/{s3_source.EMAIL_FILE}")
+        ]
+        self.assertTrue(fetched, "the two newest runs should have their counts fetched")
+        self.assertFalse(any(f"{RUN_1}/" in path or f"{RUN_2}/" in path for path in fetched))
+
+    def test_a_config_with_both_sources_asks_for_the_source(self):
+        """RESULTS_DIR and S3_URL together need the current source named: the script refuses to pick."""
+        url, _ = self.endpoint(self.store_of_tree())
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output), S3_URL=url)
+        self.assert_error(*self.run_script(LIST_SCRIPT), "source_ambiguous")
+        self.assert_error(*self.compare(f"--run={RUN_4}"), "source_ambiguous")
+        code, output, _ = self.run_script(LIST_SCRIPT, f"--source={url}")
+        self.assertEqual(code, 0, output)
+        code, output, _ = self.run_script(LIST_SCRIPT, f"--dir={self.results}")
+        self.assertEqual(code, 0, output)
+
+    def test_the_current_source_comes_from_the_config(self):
+        """SOURCE of the config picks between the two sources without an explicit one in the request."""
+        url, _ = self.endpoint(self.store_of_tree())
+        self.configure(RESULTS_DIR=str(self.results), OUTPUT_DIR=str(self.output), S3_URL=url, SOURCE="s3")
+        code, output, _ = self.run_script(LIST_SCRIPT)
+        self.assertEqual(code, 0, output)
+        self.assertIn("s3://", output)
+        self.configure(SOURCE="local")
+        code, output, _ = self.run_script(LIST_SCRIPT)
+        self.assertEqual(code, 0, output)
+        self.assertNotIn("s3://", output)
+
+    def test_compares_two_runs_of_s3_through_the_raw_files(self):
+        """Runs without a published snapshot come from their raw files, and the cache keeps the snapshots only."""
+        url, handler = self.endpoint(self.store_of_tree())
+        self.configure(OUTPUT_DIR=str(self.output))
+        source = self.sources[0]
+        code, output, _ = self.compare(f"--source={url}", f"--run={RUN_4}")
+        self.assertEqual(code, 0, output)
+        self.assertIn("COMPARABLE", output)
+        raw = list(s3_source.cache_root(source).glob("**/*-result.json"))
+        self.assertEqual(raw, [])
+        self.assertEqual(len(list(s3_source.cache_root(source).glob("**/snapshot.json"))), 2)
+        self.assertTrue(any(request["path"].endswith("-result.json") for request in handler.requests))
+
+    def test_compares_two_runs_by_their_published_snapshots(self):
+        """Runs with a published snapshot compare by the snapshots alone: no raw file leaves S3."""
+        store = self.store_of_tree()
+        testcases = {
+            f"Tests.Suite.Test {index:02d}": {"name": f"Test {index:02d}", "status": "passed", "steps": []}
+            for index in range(1, 11)
+        }
+        for run in (RUN_3, RUN_4):
+            snapshot = {
+                "schema": "run-snapshot/v1",
+                "run_id": run,
+                "aggregate": {
+                    "total": 10,
+                    "passed": 10,
+                    "failed": 0,
+                    "broken": 0,
+                    "skipped": 0,
+                    "pass_rate": 100.0,
+                },
+                "testcases": testcases,
+            }
+            store[f"{self.prefix}{run}/allure-results/{selftest_s3.s3_source.SNAPSHOT_FILE}"] = json.dumps(
+                snapshot
+            ).encode("utf-8")
+        url, handler = self.endpoint(store)
+        self.configure(OUTPUT_DIR=str(self.output))
+        code, output, _ = self.compare(f"--source={url}", f"--run={RUN_4}", f"--vs={RUN_3}")
+        self.assertEqual(code, 0, output)
+        self.assertIn("COMPARABLE", output)
+        self.assertIn("The testcase sets are identical", output)
+        self.assertFalse(any(request["path"].endswith("-result.json") for request in handler.requests))
+
+    def test_reports_an_unusable_published_snapshot(self):
+        """A published snapshot that fails the check falls back to the raw files, with a note."""
+        store = self.store_of_tree()
+        for run in (RUN_3, RUN_4):
+            snapshot = {"schema": "run-snapshot/v1", "run_id": "another-run", "aggregate": {}, "testcases": {}}
+            store[f"{self.prefix}{run}/allure-results/{selftest_s3.s3_source.SNAPSHOT_FILE}"] = json.dumps(
+                snapshot
+            ).encode("utf-8")
+        url, _ = self.endpoint(store)
+        self.configure(OUTPUT_DIR=str(self.output))
+        code, output, _ = self.compare(f"--source={url}", f"--run={RUN_4}")
+        self.assertEqual(code, 0, output)
+        self.assertIn("COMPARABLE", output)
+        self.assertIn("- Note: the published snapshot is not usable: the run_id", output)
+
+    def test_fails_on_an_unknown_run_on_s3(self):
+        """A run spec that matches nothing on S3 is an error."""
+        url, _ = self.endpoint(self.store_of_tree())
+        self.configure(OUTPUT_DIR=str(self.output))
+        self.assert_error(*self.compare(f"--source={url}", "--run=nothing"), "run_not_found")
+
+    def test_rejects_a_wrong_s3_url(self):
+        """A config value that is no S3 URL is refused, and the config keeps its value."""
+        self.run_script(CONFIG_SCRIPT)
+        self.assert_error(*self.run_script(CONFIG_SCRIPT, "--set", "S3_URL=not-a-url"), "invalid_value")
+        _, output, _ = self.run_script(CONFIG_SCRIPT)
+        self.assertIn("| `S3_URL` | not set |", output)
+
+
 if __name__ == "__main__":
-    unittest.main(verbosity=2)
+    loader = unittest.defaultTestLoader
+    suite = unittest.TestSuite()
+    suite.addTests(loader.loadTestsFromModule(sys.modules[__name__]))
+    suite.addTests(loader.loadTestsFromModule(selftest_s3))
+    suite.addTests(loader.loadTestsFromModule(selftest_golden))
+    unittest.TextTestRunner(verbosity=2).run(suite)

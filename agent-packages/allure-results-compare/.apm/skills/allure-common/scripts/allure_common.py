@@ -2,7 +2,8 @@
 
 The config is `.allure-results-compare/config.json`, found from the working directory
 up. It holds RESULTS_DIR (the folder with the run tree), OUTPUT_DIR (the folder that
-receives the snapshots and the reports of a comparison), and THRESHOLD.
+receives the snapshots and the reports of a comparison), and THRESHOLD. The keys
+S3_URL, S3_ENDPOINT, and S3_REGION name a results tree on S3 as the source instead.
 
 A run is the folder `YYYY-MM-DD/HH-MM-SS` of the results tree, and its Allure results
 are `YYYY-MM-DD/HH-MM-SS/allure-results/*-result.json`. The run id is the two folder
@@ -27,9 +28,24 @@ CONFIG_FILE = "config.json"
 RESULTS_DIR = "RESULTS_DIR"
 OUTPUT_DIR = "OUTPUT_DIR"
 THRESHOLD = "THRESHOLD"
+S3_URL = "S3_URL"
+S3_ENDPOINT = "S3_ENDPOINT"
+S3_REGION = "S3_REGION"
+SOURCE = "SOURCE"
+PAGE_SIZE = "PAGE_SIZE"
 DEFAULT_THRESHOLD = 0.7
+DEFAULT_PAGE_SIZE = 25
 
-TEMPLATE = {RESULTS_DIR: "", OUTPUT_DIR: "", THRESHOLD: DEFAULT_THRESHOLD}
+TEMPLATE = {
+    RESULTS_DIR: "",
+    OUTPUT_DIR: "",
+    THRESHOLD: DEFAULT_THRESHOLD,
+    S3_URL: "",
+    S3_ENDPOINT: "",
+    S3_REGION: "",
+    SOURCE: "",
+    PAGE_SIZE: "",
+}
 
 DAY_DIR = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 TIME_DIR = re.compile(r"^\d{2}-\d{2}-\d{2}$")
@@ -52,9 +68,14 @@ def fail(error, message, **extra) -> NoReturn:
 
 def find_config(start=None):
     """Return the path of the config, found from the working directory up, or None."""
+    return find_in_config_dir(CONFIG_FILE, start)
+
+
+def find_in_config_dir(name, start=None):
+    """Return the path of a file of the config folder, found from the working directory up, or None."""
     current = Path(start or Path.cwd()).resolve()
     while True:
-        candidate = current / CONFIG_DIR / CONFIG_FILE
+        candidate = current / CONFIG_DIR / name
         if candidate.is_file():
             return candidate
         parent = current.parent

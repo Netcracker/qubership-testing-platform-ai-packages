@@ -4,10 +4,15 @@
   compare_results.py --run ID                    compare a run with the one before it
   compare_results.py --run ID --vs ID            compare two named runs
 
-The runs come from the results tree, RESULTS_DIR of the config or --dir. A run id is
-`YYYY-MM-DD/HH-MM-SS`; a part of the id finds the run when it is unique. When only
---run is given, the other run is the one right before it. Of two given runs, the
-earlier one becomes run A and the later one run B.
+The runs come from the results tree, RESULTS_DIR of the config or --dir, or from an S3
+source: --source URL, or the parts --bucket, --prefix, --endpoint, --region, or the S3_
+keys of the config. An explicit --dir wins over the source of the config, and a source
+together with --dir is an error. On S3, a run with a published snapshot.json takes its
+snapshot from there, and the raw files are never downloaded; a run without one takes
+the raw files of that run alone, and the raw files are deleted once the snapshot is
+built. A run id is `YYYY-MM-DD/HH-MM-SS`; a part of the id finds the run when it is
+unique. When only --run is given, the other run is the one right before it. Of two
+given runs, the earlier one becomes run A and the later one run B.
 
 The snapshots and the reports go into `<OUTPUT_DIR>/Compare_<A>-vs-<B>/`, where each
 run id is written without the slash: `Compare_2026-12-14-01-30-28-vs-2026-12-15-01-27-18`.
@@ -34,10 +39,14 @@ import sys
 from difflib import SequenceMatcher, unified_diff
 from pathlib import Path
 
+# The bootstrap of the script, with the imports of the shared code, is the same in
+# every script of the package.
+# pylint: disable=duplicate-code
 sys.dont_write_bytecode = True  # keep __pycache__ out of the skill folder
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "allure-common" / "scripts"))
 common = importlib.import_module("allure_common")
 run_snapshot = importlib.import_module("run_snapshot")
+s3_source = importlib.import_module("s3_source")
 
 MAX_EXAMPLES = 10
 MAX_STEP_DIFF_LINES = 12
@@ -49,16 +58,25 @@ def parse_arguments(argv=None):
     parser = argparse.ArgumentParser(description="Compare the results of two runs of Allure.")
     parser.add_argument("--run", default="", help="a run id, YYYY-MM-DD/HH-MM-SS, or a unique part of one")
     parser.add_argument("--vs", default="", help="the other run; default: the run before --run")
-    parser.add_argument("--dir", default="", help="the results tree; default: RESULTS_DIR of the config")
+    parser.add_argument("--dir", default="", help="the local results tree; default: RESULTS_DIR of the config")
+    parser.add_argument(
+        "--source", default="", help="the results tree on S3, s3://bucket/prefix/ or https://host/bucket/prefix/"
+    )
+    parser.add_argument("--bucket", default="", help="the bucket of the results on S3, instead of --source")
+    parser.add_argument("--prefix", default="", help="the key prefix of the results in the bucket")
+    parser.add_argument("--endpoint", default="", help="the endpoint of an S3-compatible store; default: AWS S3")
+    parser.add_argument(
+        "--region", default="", help="the region of the bucket; default: the environment, else us-east-1"
+    )
     parser.add_argument("--output", default="", help="the output folder; default: OUTPUT_DIR of the config")
     parser.add_argument("--threshold", type=float, default=None, help="the Jaccard threshold; default: THRESHOLD")
     return parser.parse_args(argv)
 
 
-def pick_runs(runs, args):
+def pick_runs(runs, args, place):
     """Return (the id of run A, the id of run B), A the earlier one, or fail."""
     if not runs:
-        common.fail("run_not_found", f"The results tree holds no runs: {args.dir or 'the results folder'}.")
+        common.fail("run_not_found", f"The results tree holds no runs: {place}.")
     if args.vs and not args.run:
         common.fail("bad_argument", "--vs needs --run.")
     if args.run and args.vs:
@@ -103,7 +121,7 @@ def first_failed(entry):
     return " > ".join(path) if path else None
 
 
-def build_comparison(snapshot_a, snapshot_b, threshold):
+def build_comparison(snapshot_a, snapshot_b, threshold, notes=()):
     """Return the comparison of two snapshots, and the lines of the report."""
     names_a = set(snapshot_a["testcases"])
     names_b = set(snapshot_b["testcases"])
@@ -122,7 +140,7 @@ def build_comparison(snapshot_a, snapshot_b, threshold):
             f"UNRELATED: the similarity {similarity:.3f} is below the threshold {threshold:.3f}. "
             "The testcase sets differ too much, and the comparison is not meaningful."
         )
-        return comparison, render(comparison, snapshot_a, snapshot_b)
+        return comparison, render(comparison, snapshot_a, snapshot_b, notes)
 
     comparison["verdict"] = "COMPARABLE"
     comparison["added"] = sorted(names_b - names_a)
@@ -132,7 +150,7 @@ def build_comparison(snapshot_a, snapshot_b, threshold):
     comparison["aggregate_b"] = snapshot_b["aggregate"]
     comparison["aggregate_delta"] = count_deltas(snapshot_a["aggregate"], snapshot_b["aggregate"])
     comparison["step_diffs"] = collect_step_differences(snapshot_a, snapshot_b)
-    return comparison, render(comparison, snapshot_a, snapshot_b)
+    return comparison, render(comparison, snapshot_a, snapshot_b, notes)
 
 
 def collect_status_changes(snapshot_a, snapshot_b):
@@ -183,7 +201,7 @@ def percent(value):
     return f"{value:g}%"
 
 
-def render(comparison, snapshot_a, snapshot_b):
+def render(comparison, snapshot_a, snapshot_b, notes=()):
     """Return the lines of the Markdown report of a comparison."""
     similarity_line = (
         f"- Similarity of the testcase sets (Jaccard): {comparison['set_similarity']:.3f} "
@@ -194,6 +212,7 @@ def render(comparison, snapshot_a, snapshot_b):
         "",
         f"- Run A (earlier): **{comparison['run_a']}**",
         f"- Run B (later): **{comparison['run_b']}**",
+        *[f"- Note: {note}" for note in notes],
         similarity_line,
         "",
         "## Verdict",
@@ -353,26 +372,37 @@ def write_folder(output, comparison, snapshot_a, snapshot_b, lines):
     return folder
 
 
+def threshold_of(args, config):
+    """Return the Jaccard threshold: the option, then the config, then 0.7."""
+    if args.threshold is not None:
+        return args.threshold
+    configured = config.get(common.THRESHOLD)
+    if isinstance(configured, (int, float)) and 0 < configured < 1:
+        return configured
+    return common.DEFAULT_THRESHOLD
+
+
+def snapshots_of(source, base, run_a, run_b):
+    """Return (the two snapshots of the runs, the notes about the fallbacks of S3)."""
+    if source is None:
+        return run_snapshot.build_snapshot(base, run_a), run_snapshot.build_snapshot(base, run_b), []
+    snapshot_a, note_a = run_snapshot.snapshot_of_s3_run(source, run_a)
+    snapshot_b, note_b = run_snapshot.snapshot_of_s3_run(source, run_b)
+    return snapshot_a, snapshot_b, [note for note in (note_a, note_b) if note]
+
+
 def main():
     """Build the snapshots, compare them, write the folder, and print the report."""
     args = parse_arguments()
     common.use_utf8_output()
     config, _ = common.load_config()
-    base = common.results_dir(config, args.dir)
-    runs = common.discover_runs(base)
-    run_a, run_b = pick_runs(runs, args)
-
-    threshold = args.threshold
-    if threshold is None:
-        configured = config.get(common.THRESHOLD)
-        threshold = (
-            configured if isinstance(configured, (int, float)) and 0 < configured < 1 else common.DEFAULT_THRESHOLD
-        )
-
+    source, runs, place, base = s3_source.resolved_runs(
+        {name: getattr(args, name) for name in s3_source.OPTIONS}, config, args.dir
+    )
+    run_a, run_b = pick_runs(runs, args, place)
     output = common.output_dir(config, args.output)
-    snapshot_a = run_snapshot.build_snapshot(base, run_a)
-    snapshot_b = run_snapshot.build_snapshot(base, run_b)
-    comparison, lines = build_comparison(snapshot_a, snapshot_b, threshold)
+    snapshot_a, snapshot_b, notes = snapshots_of(source, base, run_a, run_b)
+    comparison, lines = build_comparison(snapshot_a, snapshot_b, threshold_of(args, config), notes)
     folder = write_folder(output, comparison, snapshot_a, snapshot_b, lines)
     print("\n".join(lines))
     print()

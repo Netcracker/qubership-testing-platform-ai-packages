@@ -20,11 +20,11 @@ allure-config-manage directly instead.
 /allure-config [KEY=value ...]
 ```
 
-| Argument    | Meaning                                                                         |
-| ----------- | ------------------------------------------------------------------------------  |
-| none        | Show the config.                                                                |
-| `KEY=value` | Set `RESULTS_DIR`, `OUTPUT_DIR`, or `THRESHOLD`.                                |
-| `KEY=`      | Remove an optional setting, such as `OUTPUT_DIR`, or return `THRESHOLD` to 0.7. |
+| Argument    | Meaning                                                                                                       |
+| ----------- | ------------------------------------------------------------------------------                                |
+| none        | Show the config.                                                                                              |
+| `KEY=value` | Set `RESULTS_DIR`, `OUTPUT_DIR`, `THRESHOLD`, `S3_URL`, `S3_ENDPOINT`, `S3_REGION`, `SOURCE`, or `PAGE_SIZE`. |
+| `KEY=`      | Remove an optional setting, such as `OUTPUT_DIR`, or return `THRESHOLD` to 0.7.                               |
 
 Put a value with spaces in double quotes.
 

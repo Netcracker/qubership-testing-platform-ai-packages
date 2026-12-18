@@ -1,6 +1,6 @@
 ---
 description: "Compare the results of two runs of Allure, by default the two newest ones"
-argument-hint: "[run=<id>] [vs=<id>] [dir=<path>] [output=<path>] [threshold=<number>] | help"
+argument-hint: "[run=<id>] [vs=<id>] [dir=<path>] [output=<path>] [threshold=<number>] [source=<url>] [bucket=<text>] [prefix=<text>] [endpoint=<url>] [region=<text>] | help"
 ---
 
 # /allure-compare-results

@@ -1,0 +1,27 @@
+{
+  "uuid": "f1e2d3c4b5a9",
+  "name": "Migrate Schema",
+  "fullName": "Tests.Database.Migrate Schema",
+  "historyId": "1a2b3c4d5e6f7089",
+  "status": "failed",
+  "start": 1797299152402,
+  "stop": 1797299152455,
+  "statusDetails": {
+    "message": "The result-level message is not the one the snapshot reports."
+  },
+  "steps": [
+    {
+      "name": "Connect To Database backup-test-f1e2d3c4b5a9",
+      "status": "passed",
+      "steps": [
+        {
+          "name": "Apply Migration 007",
+          "status": "failed",
+          "statusDetails": {
+            "message": "Migration 007 of the schema failed: the statement ALTER TABLE services ADD COLUMN region_id INTEGER REFERENCES regions (id) ON DELETE CASCADE was rolled back after the deadlock detection picked its transaction, and the retry inside the migration runner did not help, because the lock on the table services stayed with the backup job that started at the same minute; the migration was expected to finish in under 30 seconds, and the run stopped with a timeout of 45 seconds instead."
+          }
+        }
+      ]
+    }
+  ]
+}

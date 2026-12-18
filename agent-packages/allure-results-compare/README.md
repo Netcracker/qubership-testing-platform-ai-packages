@@ -1,8 +1,9 @@
 # allure-results-compare
 
 Skills that work with the Allure results of test runs: they list the runs of a results
-tree and compare the results of two runs. One skill lists every run of the tree, by day
-and time, with its testcase counts and pass rate. A second compares the results of two
+tree and compare the results of two runs. The results tree is a local folder, or a prefix
+on S3. One skill lists the runs of the tree, newest first, one page at a time, with its
+testcase counts and pass rate. A second compares the results of two
 runs — by default the two newest ones — and reports what changed: the testcases added and
 removed, the testcases that changed their status with their first failed step and its
 message, the deltas of the counts, and the step-level differences. A third shows and
@@ -51,7 +52,10 @@ one first:
 
 A snapshot holds the testcase set of the run, keyed by the `fullName` of each testcase,
 with its status, duration, and normalized steps, and the first failed step of a testcase
-with its message. A comparison reads no Allure report and needs no Allure installation.
+with its message. On S3 a snapshot also names its source. A comparison reads no Allure
+report and needs no Allure installation. The format of a snapshot is a contract for the
+tools that publish it, with a golden vector to check an implementation against:
+[the snapshot format](docs/snapshot-format.md).
 
 ## Settings
 
@@ -63,7 +67,8 @@ up. `/allure-config` creates the file when there is none.
 {
   "RESULTS_DIR": "C:/allure/Opensearch/Results",
   "OUTPUT_DIR": "D:/allure-compare",
-  "THRESHOLD": 0.7
+  "THRESHOLD": 0.7,
+  "S3_URL": "s3://allure-results/Opensearch/"
 }
 ```
 
@@ -72,13 +77,30 @@ up. `/allure-config` creates the file when there is none.
 | `RESULTS_DIR` | The results tree: the folder with the runs `YYYY-MM-DD/HH-MM-SS`.                        |
 | `OUTPUT_DIR`  | The folder that receives the snapshots and the reports of a comparison.                  |
 | `THRESHOLD`   | The Jaccard similarity below which two testcase sets count as unrelated. Default: 0.7.   |
+| `S3_URL`      | The results tree on S3: `s3://bucket/prefix/` or `https://host/bucket/prefix/`.          |
+| `S3_ENDPOINT` | The endpoint of an S3-compatible store. Default: AWS S3.                                 |
+| `S3_REGION`   | The region of the bucket. Default: the environment, else `us-east-1`.                    |
+| `SOURCE`      | The current source of the runs: `local` or `s3`. Empty: the one source the config holds. |
+| `PAGE_SIZE`   | The runs of one page of the list; 0 shows every run. Default: 25.                        |
+| `PAGE_SIZE`   | The runs of one page of the list; 0 shows every run. Default: 25.                        |
 
-The scripts read the results tree from `RESULTS_DIR`, or from `--dir` of the command. When
-`OUTPUT_DIR` is not set, a comparison fails with `output_dir_missing`: the agent asks you
-for the folder, sets it with `/allure-config`, and runs the comparison again. The results
-may be a local folder, as it is today; a results tree on a remote service comes later, and
-the output stays apart from it either way, because the results are most often on a remote
-service and the folder of a comparison travels with neither.
+The scripts read the results tree from `RESULTS_DIR`, or from `--dir` of the command, or
+from S3: the `S3_` keys of the config, or the `source=`, `bucket=`, `prefix=`, `endpoint=`,
+and `region=` of a command. An explicit `--dir` reads a local tree even when the config
+names S3. When `OUTPUT_DIR` is not set, a comparison fails with `output_dir_missing`: the
+agent asks you for the folder, sets it with `/allure-config`, and runs the comparison
+again. The output stays apart from the source either way, because the results are most
+often on a remote service and the folder of a comparison travels with neither.
+
+The scripts need the credentials of the bucket: from the environment, from
+`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` with the optional `AWS_SESSION_TOKEN`, or
+from `.allure-results-compare/s3-credentials.json` next to the config; without any, the
+requests go unsigned, which suits a public bucket. On S3 the list command counts each run
+from its published snapshot or its email JSON alone, and downloads no raw result file for
+it. The compare command takes the published `snapshot.json` of a run when it passes the
+check, else the raw files of that run, and deletes them once the snapshot is built. The
+downloads land in a cache under the system temporary directory, one folder per source;
+the raw files of a run live there seconds, and the user clears the cache on request.
 
 ## Check the package
 
@@ -90,5 +112,6 @@ The self-test writes a synthetic results tree into a temporary folder, runs the 
 against it, and checks the list of the runs, the creation and the change of the config,
 the comparison of identical runs, the report of one failed testcase with its failed step,
 the rejection of unrelated testcase sets, the contents of the comparison folder, and the
-errors: a missing output folder, an unknown run, and a run that matches several. It does
-not test how the agent reads a request.
+errors: a missing output folder, an unknown run, and a run that matches several. It checks
+the S3 source against a fake S3 endpoint: the signing, the paging of the listing, the
+cache, and the published snapshot. It does not test how the agent reads a request.

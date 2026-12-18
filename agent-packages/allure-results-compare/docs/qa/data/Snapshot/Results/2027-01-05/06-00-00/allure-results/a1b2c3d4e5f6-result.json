@@ -1,0 +1,22 @@
+{
+  "uuid": "a1b2c3d4e5f6",
+  "name": "Connect And Query",
+  "fullName": "Tests.Database.Connect And Query",
+  "historyId": "0f1e2d3c4b5a6978",
+  "status": "passed",
+  "start": 1797299152402,
+  "stop": 1797299152430,
+  "steps": [
+    {
+      "name": "Connect To Database backup-test-a1b2c3d4e5f6",
+      "status": "passed",
+      "steps": [
+        {
+          "name": "Execute Query 42 of 2027-01-05",
+          "status": "passed",
+          "steps": []
+        }
+      ]
+    }
+  ]
+}
