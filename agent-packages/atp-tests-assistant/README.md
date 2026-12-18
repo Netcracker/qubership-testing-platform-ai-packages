@@ -75,8 +75,8 @@ the [user guide](docs/user-guide.md#start-from-the-example-config) describes.
 | `variables`                | The variables of the pipeline. Keep there only what the pipeline receives.                     |
 
 Keep the token out of the config file. A script takes it from the environment variable, or else from the first line of
-`.atp-assistant/gitlab-token`. Do not commit that file, and do not commit `.atp-assistant/last-run.md`, the live report
-of a pipeline run.
+`.atp-assistant/gitlab-token`. Do not commit that file, and do not commit `.atp-assistant/runs/`, the live reports
+of the pipeline runs.
 
 The package writes the config only when you ask: the environment that you set, and the values that you change with
 `/atp-config` or in plain language. `/atp-config` also creates the file when there is none, with the project's own values empty and a sample or a
@@ -145,11 +145,12 @@ The agent reports a run in tables.
 
 - **Plan.** Before anything starts, the variables that would go to the pipeline, in a table of `Parameter` and
   `Value`. A variable that the request changes is marked, and a variable with an empty value is shown as `<not sent>`,
-  because the pipeline keeps the default of its project.
+  because the pipeline keeps the default of its project. The plan also names the file of the live report of this run
+  in `state_file`.
 - **Progress.** While the pipeline runs, the table holds `Result`, `Pipeline`, `Waited`, the variables, `Runner log`,
   and the `Identifiers` found so far. The agent sends the whole table again at the start of the pipeline, when the
   runner log appears, at each identifier or link, and when the pipeline ends, so the last version is always complete.
-  The agent follows the run through the live report `.atp-assistant/last-run.md` at least every 30 seconds, so the
+  The agent follows the run through its state file in `.atp-assistant/runs/` at least every 30 seconds, so the
   updates reach you while the pipeline runs, also when your tool shows the output of a running command only at its end.
 - **Result.** After the pipeline ends, the table holds `Result`, `Pipeline`, `Waited`, `Execution type`, the test case
   or the scope, `Environment`, `Tests repository`, `Tests branch`, `Pipeline branch`, `Jira integration`,
@@ -163,13 +164,15 @@ The progress output has a line `RUNNER <url>` when the run ID is known, and the 
 not when the pipeline ends. A line `FOUND <name>=<value>` is an identifier from the logs, and a line `LINK` after it
 is the identifier as a link. A variable that the config leaves empty is not sent, and the result says `<not sent>`.
 
-The script also writes `.atp-assistant/last-run.md` in the project folder. It holds the current table as Markdown,
+Each run also writes a live report of its own in the project folder, at `.atp-assistant/runs/last-run-<id>.md`; the
+plan of the run names the exact file in `state_file`. The file holds the current table as Markdown,
 rewritten after every progress line, so it survives a closed chat and a summarized conversation. While the run
 continues, the agent reads this file and reports each new identifier from it, at least every 30 seconds: reading a
 file needs no access to the output of a running command, so the identifiers reach you even when your tool shows the
-output of a background command only at its end. A write that fails
+output of a background command only at its end. Each run keeps its own file, so runs of several sessions or
+conversations in the same project folder do not overwrite one another. A write that fails
 does not stop the run. Do not edit the file: the next progress line overwrites it. It holds the variables of the run
-and the identifiers that were found, so add `.atp-assistant/last-run.md` to `.gitignore` when the folder is in a Git
+and the identifiers that were found, so add `.atp-assistant/runs/` to `.gitignore` when the folder is in a Git
 repository.
 
 ### Search for business identifiers
@@ -228,7 +231,7 @@ by one. Each found value is printed as `FOUND <name>=<value>` in the progress ou
 in `found`. The log is read on every round until the pipeline ends: `DISCOVERY_TIMEOUT` bounds only the search for the
 run, not the reading of its log. The agent reports the runner log to you as a link, not as the raw `RUNNER <url>`
 line: a narrow viewer wraps that long line, and the full URL is also in `discovery.runner_log_url` and in
-`.atp-assistant/last-run.md`.
+the state file of the run.
 
 The downstream pipeline comes from the bridge job of the pipeline. When the pipeline creates its child through the
 GitLab API, no bridge job exists, and the search looks for the child itself, at most once every 30 seconds: by its
@@ -321,6 +324,6 @@ search for an environment, the change of the config file, the choice of the repo
 the errors, and the check of the local tests folder. With real Git and a repository served on localhost, it checks
 the clone and the update of the local tests. With a stand-in for the Playwright command line, it checks the local
 run, and needs Node.js for that. With a fake orchestrator, it also checks the run of a pipeline, the progress lines,
-the live `.atp-assistant/last-run.md`, the search for business identifiers, and the links to them. A module of its own
+the live state file of a run in `.atp-assistant/runs/`, the search for business identifiers, and the links to them. A module of its own
 checks the fallbacks of the search when no bridge job names the child pipeline. It does not test how
 the agent reads a request.

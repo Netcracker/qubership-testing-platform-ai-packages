@@ -10,6 +10,12 @@ error.
   run_tests.py [--set VARIABLE=value ...]        show the variables only
   run_tests.py [--set VARIABLE=value ...] --yes  start and wait
 
+The plan of a preflight names the file of the live report in state_file, a fresh
+.atp-assistant/runs/last-run-<id>.md per preflight. The agent passes it back with
+--state-file on --yes; the run keeps the report in that file and prints
+"STATE_FILE <path>" when the file is created. --yes without --state-file writes
+the shared .atp-assistant/runs/last-run.md.
+
 Config keys: GITLAB_URL, GITLAB_PROJECT_ID, and GITLAB_REF (the branch to run the pipeline
 from), and RUN_TESTS_CONFIRM: true, the default, or false. The result without --yes
 reports it as "confirm", which tells the agent whether to ask the user before it runs the
@@ -37,7 +43,7 @@ properties are read from the test repository before the pipeline starts, also wi
 
 Without --yes:
   {"ok": true, "started": false, "confirm": true, "ref": "main", "variables": {...},
-   "changed": ["EXECUTION_NAME"],
+   "changed": ["EXECUTION_NAME"], "state_file": ".atp-assistant/runs/last-run-<id>.md",
    "discovery": {"enabled": true, "searches": ["customerId"], "timeout_seconds": 420}}
 With --yes, when the pipeline ends:
   {"ok": true, "started": true, "succeeded": false,
@@ -74,11 +80,13 @@ import functools
 import importlib
 import json
 import os
+import re
 import sys
 import time
 import urllib.parse
+import uuid
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 sys.dont_write_bytecode = True  # keep __pycache__ out of the skill folder
@@ -97,7 +105,9 @@ SEARCH_OFF = {
     "message": "No search for business identifiers: ORCHESTRATOR_URL is not set in .atp-assistant/config.json.",
 }
 POLL_FAILURES_ALLOWED = 3
-STATE_FILE = "last-run.md"
+STATE_FOLDER = ".atp-assistant/runs"
+DEFAULT_STATE_FILE = "last-run.md"
+STATE_FILE_PATTERN = re.compile(r"last-run[A-Za-z0-9._-]*\.md\Z")
 
 
 def parse_arguments(argv=None):
@@ -107,6 +117,12 @@ def parse_arguments(argv=None):
     parser.add_argument("--yes", action="store_true", help="start the pipeline; without it only show the variables")
     parser.add_argument("--interval", type=float, default=30, help="seconds between two status requests")
     parser.add_argument("--timeout", type=float, default=1800, help="seconds to wait for the pipeline to end")
+    parser.add_argument(
+        "--state-file",
+        dest="state_file",
+        default=None,
+        help="file of the live report relative to the project folder, as the plan names it in state_file",
+    )
     return parser.parse_args(argv)
 
 
@@ -124,6 +140,27 @@ def parse_overrides(items):
             common.fail("bad_argument", f"--set '{item}' is not VARIABLE=value.")
         overrides.append((name, value))
     return overrides
+
+
+def read_state_file(config, value, fresh):
+    """Return (relative, path) of the live report file, or fail with bad_argument.
+
+    The value is the path of the file relative to the project folder, exactly as the plan names it
+    in state_file: .atp-assistant/runs/last-run-<id>.md. A preflight without a value takes a fresh
+    name, and --yes without a value writes the shared .atp-assistant/runs/last-run.md.
+    """
+    relative = value or (
+        f"{STATE_FOLDER}/last-run-{uuid.uuid4()}.md" if fresh else f"{STATE_FOLDER}/{DEFAULT_STATE_FILE}"
+    )
+    parts = PurePosixPath(relative).parts
+    problems = []
+    if "\\" in relative or len(parts) != 3 or parts[0] != ".atp-assistant" or parts[1] != "runs":
+        problems.append("the path must be .atp-assistant/runs/<file>, relative to the project folder")
+    elif not STATE_FILE_PATTERN.fullmatch(parts[2]):
+        problems.append("the file name must be last-run.md or last-run-<id>.md")
+    if problems:
+        common.fail("bad_argument", f"--state-file '{relative}': {'; '.join(problems)}.")
+    return relative, Path(config["CONFIG_DIR"]) / parts[1] / parts[2]
 
 
 def read_config():
@@ -267,7 +304,7 @@ class Run:
 
 
 @dataclass
-class Reporter:
+class Reporter:  # pylint: disable=too-many-instance-attributes
     """Print progress and atomically keep a Markdown snapshot of the run up to date."""
 
     path: Path
@@ -277,6 +314,7 @@ class Reporter:
     started: float = 0.0
     failed: list = field(default_factory=list)
     available: bool = False
+    relative: str = f"{STATE_FOLDER}/{DEFAULT_STATE_FILE}"
 
     def attach(self, run, started):
         """Bind the pipeline and the start time to this report."""
@@ -288,7 +326,7 @@ class Reporter:
         was_available = self.available
         self.refresh()
         if not was_available and self.available:
-            progress("STATE_FILE .atp-assistant/last-run.md")
+            progress(f"STATE_FILE {self.relative}")
             self.refresh()
 
     def refresh(self):
@@ -576,16 +614,17 @@ def load_run_context(args):
     confirm = common.read_confirm(config)
     token = require_token(config) if args.yes else common.read_token(config)
     links = read_links(config, variables, token) if settings else None
-    return config, variables, changed, settings, confirm, token, links
+    state = read_state_file(config, args.state_file, fresh=not args.yes)
+    return config, variables, changed, settings, confirm, token, links, state
 
 
 # pylint: disable=too-many-arguments, too-many-positional-arguments
-def execute_run(args, config, variables, settings, links, token):
+def execute_run(args, config, variables, settings, links, token, state):
     """Start the configured pipeline, report progress, and return its result."""
     gitlab = GitLab(config, token)
     pipeline = start_pipeline(gitlab, variables)
     run = Run(gitlab, pipeline, variables)
-    reporter = Reporter(Path(config["CONFIG_DIR"]) / STATE_FILE, variables, config["GITLAB_REF"])
+    reporter = Reporter(state[1], variables, config["GITLAB_REF"], relative=state[0])
     if settings:
         run.scout = make_scout(settings, links, pipeline["id"], gitlab, reporter)
     started = time.monotonic()
@@ -613,7 +652,7 @@ def main():
     common.use_utf8_output()
     common.report_errors_on_stdout()
     context = load_run_context(args)
-    config, variables, changed, settings, confirm, token, links = context
+    config, variables, changed, settings, confirm, token, links, state = context
     if not args.yes:
         common.succeed(
             started=False,
@@ -621,9 +660,10 @@ def main():
             ref=config["GITLAB_REF"],
             variables=variables,
             changed=changed,
+            state_file=state[0],
             discovery=describe_discovery(settings, links),
         )
-    execute_run(args, config, variables, settings, links, token)
+    execute_run(args, config, variables, settings, links, token, state)
 
 
 if __name__ == "__main__":

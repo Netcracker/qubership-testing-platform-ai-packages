@@ -47,6 +47,7 @@ the value from the config.
 - Map the other arguments to `--set` options as the table says, run the script without `--yes`, and show the
   variables. Show the config before the first run of the conversation, and ask or don't ask for a confirmation, as
   atp-tests-run describes. When a question is due, start the pipeline only after a yes.
-- While the script runs, follow its progress through `.atp-assistant/last-run.md` at least every 30 seconds, and report
+- Pass the plan's `state_file` to the script with `--state-file` on `--yes`, as atp-tests-run describes.
+- While the script runs, follow its progress through the state file at least every 30 seconds, and report
   each business identifier as soon as it appears, as atp-tests-run describes.
 - Report the result, the failures, and the errors as atp-tests-run describes.

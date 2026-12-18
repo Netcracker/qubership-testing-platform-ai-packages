@@ -62,19 +62,22 @@ The run is the work of atp-tests-run, and `/atp-run-tests` is its command fronte
 3. **Preflight.** `run_tests.py` without `--yes` starts nothing. It validates the settings and the variables, and,
    with the links on, reads the properties of the links from the test repository. It prints the variables and the
    plan of the search as the result: `discovery` with `enabled`, `searches` (the names of `BUSINESS_ID_PATTERNS`),
-   `timeout_seconds`, and, with the links on, `links` with the file and the templates. When `discovery.enabled` is
+   `timeout_seconds`, `state_file` (the file of the live report of this run, a fresh
+   `.atp-assistant/runs/last-run-<id>.md` per preflight), and, with the links on, `links` with the file and the
+   templates. When `discovery.enabled` is
    false, the agent says so before the run, not after it.
 4. **Confirmation.** The agent starts the run only after a yes: after the question of the first run, or, when
    `RUN_TESTS_CONFIRM` is true, after a question on a later run.
 5. **The run.** `run_tests.py` with `--yes` runs for minutes, so the agent runs it in the background and follows its
-   progress through the live report `.atp-assistant/last-run.md` at least every 30 seconds: the file is rewritten after
+   progress through the state file of the run, which the preflight names in `state_file` and the agent passes back
+   with `--state-file`, at least every 30 seconds: the file is rewritten after
    every progress line, and reading it needs no access to the output of a running command. When the tool can show that
    output, its lines say the same, and they are the sooner of the two. The agent reports each new event at once,
    without waiting for the pipeline to end: the pipeline link from the row `Pipeline`, the row `Runner log` as the
    runner-log link, and each identifier of the row `Identifiers` and the table under it, with its links. The runner log
    is reported as a link to the user, not as the raw URL of the `RUNNER` line: a narrow viewer can wrap that long line,
    and the wrap must not reach the user. It repeats no identifier it has already reported, and it never changes or
-   opens a URL. It keeps a progress table up to date and mentions the live report in `.atp-assistant/last-run.md` once.
+   opens a URL. It keeps a progress table up to date and mentions the state file once.
    The other progress lines (`Downstream pipeline ... found`, `Run ... found in the job log`,
    `Search for identifiers: ...`) are reported only when the user asks or when the search has stopped.
 6. **The result.** When the script ends, the agent reports the result table. The identifier search keeps three cases
@@ -188,7 +191,7 @@ value. The agent reports one link as the value itself, `[<value>](<url>)`, and s
 The search ends in one of three ways, and `discovery` of the result says which one:
 
 - **The runner log was read.** `reached` is `runner_log`, and `found` holds every value: `{name: [values]}`, with
-  `links` beside it when they are on. The identifiers are also in the live report `.atp-assistant/last-run.md`,
+  `links` beside it when they are on. The identifiers are also in the state file of the run,
   rewritten after every progress line.
 - **The search stopped by itself.** `discovery.stopped` is `timeout` when no run was found within `DISCOVERY_TIMEOUT`
   seconds from the start of the pipeline, `errors` after five failed requests in a row, `duplicate_jobs` when the
@@ -207,7 +210,7 @@ The search ends in one of three ways, and `discovery` of the result says which o
 The search can stop before it reaches the runner log, and the result says how far it got. Each of these has to hold
 for the identifiers to reach the user:
 
-1. The agent has to keep reading the live report `.atp-assistant/last-run.md` while the script runs, at least every 30
+1. The agent has to keep reading the state file of the run while the script runs, at least every 30
    seconds, and to go on until the pipeline ends. The file is exactly for a tool that shows the output of a command
    only when it ends: an agent that stops looking delivers the identifiers at the end, after the pipeline, which is
    usually long after the data was created.
