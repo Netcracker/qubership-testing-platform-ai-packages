@@ -31,8 +31,8 @@ private repository, a GitLab token that can read them.
 3. Set the token in the environment variable `GITLAB_TOKEN`, or put it on the first line of
    `.atp-assistant/gitlab-token`. The token needs the right to read the repositories. Never paste it into the chat: the
    script reads it, and the agent never does. If the folder is in a Git repository, add
-   `.atp-assistant/gitlab-token` and `.atp-assistant/last-run.md` to `.gitignore`. The second file is the live report
-   of a pipeline run, and it holds the variables of the run and the identifiers that were found.
+   `.atp-assistant/gitlab-token` and `.atp-assistant/runs/` to `.gitignore`. The folder holds the live report of each
+   pipeline run, and a report holds the variables of the run and the identifiers that were found.
 
 Without a token the script asks GitLab anonymously, which works for a public repository only.
 
@@ -310,11 +310,11 @@ or the scope, the environment, the repositories and branches, the Jira and Webex
 runner log, and the identifiers. Failed jobs come in their own table, and so do the identifiers, when there are any.
 When the run does not start, the answer is one table of `Field` and `Value` with the error and the remedy.
 
-The script keeps the same current report in `.atp-assistant/last-run.md`, so you can read it while the run continues
-and after the chat is closed. While the script runs, the agent reads the file at least every 30 seconds and reports
-each new identifier from it, so the identifiers reach you before the pipeline ends even when your tool shows the
-output of a running command only at its end.
-The script rewrites the file after every progress line, and the next run replaces it. A value that you give in a
+The script keeps the current report of each run in `.atp-assistant/runs/`, in a file of its own that the plan of the
+run names in `state_file`, so you can read it while the run continues and after the chat is closed. While the script
+runs, the agent reads the file at least every 30 seconds and reports each new identifier from it, so the identifiers
+reach you before the pipeline ends even when your tool shows the output of a running command only at its end.
+The script rewrites the file after every progress line. A value that you give in a
 request is used for that run only, except the environment, which is saved in the config.
 
 To get the identifiers as links to the objects on your servers, type `/atp-config BUSINESS_IDS_AS_LINKS=true`, and

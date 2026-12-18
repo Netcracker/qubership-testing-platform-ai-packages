@@ -6,7 +6,7 @@ __pycache__/
 
 # Local assistant secrets and generated run state
 .atp-assistant/gitlab-token
-.atp-assistant/last-run.md
+.atp-assistant/runs/
 
 # Local setup of allure-results-compare: the folder holds the config only
 .allure-results-compare/

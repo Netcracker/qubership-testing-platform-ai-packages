@@ -274,10 +274,10 @@ class RunCase(RunScriptCase):
         """A run keeps a live Markdown result beside the config and reports its location."""
         self.gitlab.reset(statuses=["running", "success"])
         out, text = self.result("--yes", "--interval", "0.05")
-        state_file = self.project / ".atp-assistant" / "last-run.md"
+        state_file = self.project / ".atp-assistant" / "runs" / "last-run.md"
         self.assertTrue(state_file.is_file())
         content = state_file.read_text(encoding="utf-8")
-        self.assertIn("STATE_FILE .atp-assistant/last-run.md", text)
+        self.assertIn("STATE_FILE .atp-assistant/runs/last-run.md", text)
         self.assertIn("| `Result` | success |", content)
         self.assertIn("| `Pipeline` | [42](<http://gitlab.test/p/42>) |", content)
         self.assertIn("| `Execution type` | scope |", content)
@@ -286,8 +286,41 @@ class RunCase(RunScriptCase):
         self.assertIn("| `Identifiers` | <not searched> |", content)
         self.assertEqual(out["pipeline"]["status"], "success")
         ignore = (Path(__file__).resolve().parents[3] / ".gitignore").read_text(encoding="utf-8")
-        self.assertIn(".atp-assistant/last-run.md", ignore)
+        self.assertIn(".atp-assistant/runs/", ignore)
         self.assertIn(".atp-assistant/gitlab-token", ignore)
+
+    def test_the_plan_names_a_state_file_the_run_uses(self):
+        """The plan names a fresh state file per preflight, and --yes writes the report there."""
+        first, _ = self.result()
+        named = ".atp-assistant/runs/last-run-my.md"
+        named_plan, _ = self.result("--state-file", named)
+        second, _ = self.result()
+        pattern = r"\.atp-assistant/runs/last-run-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.md"
+        self.assertRegex(first["state_file"], pattern)
+        self.assertRegex(second["state_file"], pattern)
+        self.assertNotEqual(first["state_file"], second["state_file"])
+        self.assertEqual(named_plan["state_file"], named)
+        self.gitlab.reset(statuses=["running", "success"])
+        out, text = self.result("--yes", "--interval", "0.05", "--state-file", second["state_file"])
+        self.assertTrue(out["succeeded"])
+        state_file = self.project / second["state_file"]
+        self.assertTrue(state_file.is_file())
+        self.assertIn(f"STATE_FILE {second['state_file']}", text)
+        self.assertIn("| `Result` | success |", state_file.read_text(encoding="utf-8"))
+
+    def test_a_wrong_state_file_is_refused(self):
+        """A --state-file outside .atp-assistant/runs, or with a wrong name, starts nothing."""
+        for value in (
+            "last-run.md",
+            ".atp-assistant/last-run.md",
+            ".atp-assistant/runs/../last-run.md",
+            "C:/atp-assistant/runs/last-run.md",
+            ".atp-assistant/runs/run.md",
+        ):
+            error = self.error_of("--yes", "--state-file", value)
+            self.assertEqual(error["error"], "bad_argument", value)
+            self.assertIn("--state-file", error["message"])
+        self.assertEqual(self.gitlab.requests, [])
 
     def test_the_live_file_changes_before_the_pipeline_finishes(self):
         """The state file is created at start and refreshed as status progress arrives."""
@@ -305,7 +338,7 @@ class RunCase(RunScriptCase):
             encoding="utf-8",
         ) as process:
             self.addCleanup(lambda: process.poll() is None and process.kill())
-            state_file = self.project / ".atp-assistant" / "last-run.md"
+            state_file = self.project / ".atp-assistant" / "runs" / "last-run.md"
             deadline = time.monotonic() + 5
             initial = ""
             while time.monotonic() < deadline and process.poll() is None:
@@ -318,17 +351,17 @@ class RunCase(RunScriptCase):
             self.assertIn("| `Result` | running |", initial)
             stdout, stderr = process.communicate(timeout=5)
             self.assertEqual(process.returncode, 0, stderr + stdout)
-        self.assertIn("STATE_FILE .atp-assistant/last-run.md", stderr)
+        self.assertIn("STATE_FILE .atp-assistant/runs/last-run.md", stderr)
         self.assertIn("| `Result` | success |", state_file.read_text(encoding="utf-8"))
 
     def test_a_failure_to_write_the_live_file_does_not_stop_the_pipeline(self):
         """A read-only or otherwise unusable state-file path is best effort."""
-        state_path = self.project / ".atp-assistant" / "last-run.md"
-        state_path.mkdir()
+        state_path = self.project / ".atp-assistant" / "runs" / "last-run.md"
+        state_path.mkdir(parents=True)
         self.gitlab.reset(statuses=["success"])
         out, text = self.result("--yes", "--interval", "0.05")
         self.assertTrue(out["succeeded"])
-        self.assertNotIn("STATE_FILE .atp-assistant/last-run.md", text)
+        self.assertNotIn("STATE_FILE .atp-assistant/runs/last-run.md", text)
 
     def test_a_result_without_the_search_says_so(self):
         """The plan, the result, and a timeout error say that no search is made, and name the keys."""
@@ -356,7 +389,7 @@ class RunCase(RunScriptCase):
         out, _ = self.result("--yes", "--interval", "0.05")
         self.assertFalse(out["succeeded"])
         self.assertEqual(out["failed_jobs"], [job])
-        state_file = (self.project / ".atp-assistant" / "last-run.md").read_text(encoding="utf-8")
+        state_file = (self.project / ".atp-assistant" / "runs" / "last-run.md").read_text(encoding="utf-8")
         self.assertIn("| Job | Stage | Link |", state_file)
         self.assertIn("| run | test | <http://gitlab.test/j/1> |", state_file)
 
@@ -453,7 +486,7 @@ class DiscoveryCase(RunScriptCase):
         self.assertEqual(info["runner_log_url"], runner_url)
         self.assertEqual(text.count(f"RUNNER {runner_url}"), 1)
         self.assertLess(text.index(f"RUNNER {runner_url}"), text.index("success after"))
-        state_file = (self.project / ".atp-assistant" / "last-run.md").read_text(encoding="utf-8")
+        state_file = (self.project / ".atp-assistant" / "runs" / "last-run.md").read_text(encoding="utf-8")
         self.assertIn(f"[Runner log](<{runner_url}>) (Run ID: {RUN_ID})", state_file)
         self.assertIn(f"customerId={FIRST_ID}", state_file)
         self.assertIn("| `Identifier search` | searched |", state_file)
@@ -569,7 +602,7 @@ class DiscoveryCase(RunScriptCase):
         self.assertIn("ends with ','", text)
         self.assertEqual(out["found"], {"customerId": []})
         self.assertTrue(out["succeeded"])
-        state_file = (self.project / ".atp-assistant" / "last-run.md").read_text(encoding="utf-8")
+        state_file = (self.project / ".atp-assistant" / "runs" / "last-run.md").read_text(encoding="utf-8")
         self.assertIn("not bounded", state_file)
 
 
