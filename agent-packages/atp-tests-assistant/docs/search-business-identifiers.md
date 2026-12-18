@@ -66,15 +66,17 @@ The run is the work of atp-tests-run, and `/atp-run-tests` is its command fronte
    false, the agent says so before the run, not after it.
 4. **Confirmation.** The agent starts the run only after a yes: after the question of the first run, or, when
    `RUN_TESTS_CONFIRM` is true, after a question on a later run.
-5. **The run.** `run_tests.py` with `--yes` runs for minutes, so the agent runs it in the background and reads its
-   progress output every 30 to 60 seconds. It reports each progress line at once, without waiting for the pipeline to
-   end: `Pipeline <id> started: <url>` as the pipeline link, `RUNNER <url>` as the runner-log link, and each
-   `FOUND <name>=<value>` with its `LINK` lines. The runner log is reported as a link to the user, not as the raw URL
-   of the `RUNNER` line: a narrow viewer can wrap that long line, and the wrap must not reach the user. It repeats no
-   identifier it has already reported, and it never changes or opens a URL. It keeps a progress table up to date and
-   mentions the live report in `.atp-assistant/last-run.md` once. The other progress lines
-   (`Downstream pipeline ... found`, `Run ... found in the job log`, `Search for identifiers: ...`) are reported only
-   when the user asks or when the search has stopped.
+5. **The run.** `run_tests.py` with `--yes` runs for minutes, so the agent runs it in the background and follows its
+   progress through the live report `.atp-assistant/last-run.md` at least every 30 seconds: the file is rewritten after
+   every progress line, and reading it needs no access to the output of a running command. When the tool can show that
+   output, its lines say the same, and they are the sooner of the two. The agent reports each new event at once,
+   without waiting for the pipeline to end: the pipeline link from the row `Pipeline`, the row `Runner log` as the
+   runner-log link, and each identifier of the row `Identifiers` and the table under it, with its links. The runner log
+   is reported as a link to the user, not as the raw URL of the `RUNNER` line: a narrow viewer can wrap that long line,
+   and the wrap must not reach the user. It repeats no identifier it has already reported, and it never changes or
+   opens a URL. It keeps a progress table up to date and mentions the live report in `.atp-assistant/last-run.md` once.
+   The other progress lines (`Downstream pipeline ... found`, `Run ... found in the job log`,
+   `Search for identifiers: ...`) are reported only when the user asks or when the search has stopped.
 6. **The result.** When the script ends, the agent reports the result table. The identifier search keeps three cases
    apart, and the answer says which one holds: no search is configured (`discovery.enabled` is false), the runner log
    was not reached (`discovery.reached` is not `runner_log`, and `Identifiers` says `<not searched>`), or the runner
@@ -205,9 +207,10 @@ The search ends in one of three ways, and `discovery` of the result says which o
 The search can stop before it reaches the runner log, and the result says how far it got. Each of these has to hold
 for the identifiers to reach the user:
 
-1. The agent has to read the progress output while the script runs. A tool that shows the output of a command only
-   when it ends delivers the identifiers at the end, after the pipeline, which is usually long after the data was
-   created.
+1. The agent has to keep reading the live report `.atp-assistant/last-run.md` while the script runs, at least every 30
+   seconds, and to go on until the pipeline ends. The file is exactly for a tool that shows the output of a command
+   only when it ends: an agent that stops looking delivers the identifiers at the end, after the pipeline, which is
+   usually long after the data was created.
 2. The downstream pipeline has to be visible to the token, and a bridge job of the pipeline has to name it, or one of
    the fallbacks has to find it: the ref `downstream/<pipeline ID>` that holds the child, or the URL of the child in
    the log of a job.

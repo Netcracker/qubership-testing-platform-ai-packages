@@ -149,6 +149,8 @@ The agent reports a run in tables.
 - **Progress.** While the pipeline runs, the table holds `Result`, `Pipeline`, `Waited`, the variables, `Runner log`,
   and the `Identifiers` found so far. The agent sends the whole table again at the start of the pipeline, when the
   runner log appears, at each identifier or link, and when the pipeline ends, so the last version is always complete.
+  The agent follows the run through the live report `.atp-assistant/last-run.md` at least every 30 seconds, so the
+  updates reach you while the pipeline runs, also when your tool shows the output of a running command only at its end.
 - **Result.** After the pipeline ends, the table holds `Result`, `Pipeline`, `Waited`, `Execution type`, the test case
   or the scope, `Environment`, `Tests repository`, `Tests branch`, `Pipeline branch`, `Jira integration`,
   `Webex notification`, `Identifier search`, `Runner log`, and `Identifiers`, in this order. A failed pipeline adds a
@@ -162,7 +164,10 @@ not when the pipeline ends. A line `FOUND <name>=<value>` is an identifier from 
 is the identifier as a link. A variable that the config leaves empty is not sent, and the result says `<not sent>`.
 
 The script also writes `.atp-assistant/last-run.md` in the project folder. It holds the current table as Markdown,
-rewritten after every progress line, so it survives a closed chat and a summarized conversation. A write that fails
+rewritten after every progress line, so it survives a closed chat and a summarized conversation. While the run
+continues, the agent reads this file and reports each new identifier from it, at least every 30 seconds: reading a
+file needs no access to the output of a running command, so the identifiers reach you even when your tool shows the
+output of a background command only at its end. A write that fails
 does not stop the run. Do not edit the file: the next progress line overwrites it. It holds the variables of the run
 and the identifiers that were found, so add `.atp-assistant/last-run.md` to `.gitignore` when the folder is in a Git
 repository.
