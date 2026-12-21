@@ -4,8 +4,9 @@ name: Release publish
 # `<package>-v<version>`, where <package> is a folder under agent-packages/ and <version> matches the
 # version field of its apm.yml. The workflow runs on a pushed tag, and the release workflow calls it
 # after it creates and pushes a tag itself.
-# The generated notes cover the commits since the previous release of the repository, whatever
-# package they touched; edit the notes if they name commits of other packages.
+# The notes list the commits that touched the package folder since the previous tag of the same
+# package, or since the start of the repository for the first release of the package; merge commits
+# and the release-bump commits are left out.
 
 on:
   push:
@@ -30,6 +31,8 @@ jobs:
         with:
           ref: ${{ inputs.tag || github.ref_name }}
           persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
 
       - name: Check the tag against the package version
         id: tag
@@ -60,6 +63,36 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || github.ref_name }}
+          PACKAGE: ${{ steps.tag.outputs.package }}
         run: |
-          gh release create "$TAG" --title "$TAG" --generate-notes
+          set -euo pipefail
+          previous=""
+          while IFS= read -r tag_name; do
+            if [ "$tag_name" = "$TAG" ]; then break; fi
+            previous="$tag_name"
+          done < <(git tag --list "${PACKAGE}-v*" | sort -V)
+          pattern="^chore\\(${PACKAGE}\\): release"
+          notes="$(mktemp)"
+          {
+            if [ -n "$previous" ]; then
+              echo "Changes in \`${PACKAGE}\` since \`${previous}\`:"
+            else
+              echo "Initial release. The list covers every commit that touched \`agent-packages/${PACKAGE}\` since the start of the repository:"
+            fi
+            echo
+            if [ -n "$previous" ]; then
+              range="${previous}..${TAG}"
+            else
+              range="${TAG}"
+            fi
+            git log --no-merges --invert-grep --grep="$pattern" --pretty=format:"- %h %s" "$range" -- "agent-packages/${PACKAGE}"
+            echo
+            echo
+            if [ -n "$previous" ]; then
+              echo "**Full Changelog**: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/${previous}...${TAG}"
+            else
+              echo "**Full Changelog**: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commits/${TAG}?path=agent-packages/${PACKAGE}"
+            fi
+          } > "$notes"
+          gh release create "$TAG" --title "$TAG" --notes-file "$notes"
           echo "Published release $TAG" >> "$GITHUB_STEP_SUMMARY"
