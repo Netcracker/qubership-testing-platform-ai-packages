@@ -1,0 +1,65 @@
+name: Release publish
+
+# Publishes a GitHub release for the package that the tag names. The tag format is
+# `<package>-v<version>`, where <package> is a folder under agent-packages/ and <version> matches the
+# version field of its apm.yml. The workflow runs on a pushed tag, and the release workflow calls it
+# after it creates and pushes a tag itself.
+# The generated notes cover the commits since the previous release of the repository, whatever
+# package they touched; edit the notes if they name commits of other packages.
+
+on:
+  push:
+    tags:
+      - "*-v*"
+  workflow_call:
+    inputs:
+      tag:
+        description: "Release tag to publish, for example atp-tests-assistant-v0.17.3"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+          persist-credentials: false
+
+      - name: Check the tag against the package version
+        id: tag
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^([a-z0-9][a-z0-9-]*)-v([0-9]+\.[0-9]+\.[0-9]+.*)$ ]]; then
+            echo "Tag '$TAG' does not match '<package>-v<version>'."
+            exit 1
+          fi
+          package="${BASH_REMATCH[1]}"
+          version="${BASH_REMATCH[2]}"
+          manifest="agent-packages/${package}/apm.yml"
+          if [ ! -f "$manifest" ]; then
+            echo "There is no package '${package}' under agent-packages/. Check the tag name."
+            exit 1
+          fi
+          manifest_version="$(awk '/^version:/ { print $2; exit }' "$manifest")"
+          if [ "$manifest_version" != "$version" ]; then
+            echo "Tag '$TAG' names version '${version}', but '${manifest}' declares version '${manifest_version}'."
+            echo "Push a tag that matches the version in apm.yml, or update apm.yml before tagging."
+            exit 1
+          fi
+          echo "package=${package}" >> "$GITHUB_OUTPUT"
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          gh release create "$TAG" --title "$TAG" --generate-notes
+          echo "Published release $TAG" >> "$GITHUB_STEP_SUMMARY"

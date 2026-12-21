@@ -1,0 +1,104 @@
+name: Release package
+
+# Releases one package: bumps the version in agent-packages/<package>/apm.yml, commits the bump,
+# pushes an annotated tag <package>-v<version>, and publishes a GitHub release for the tag. Run it
+# from the Actions tab. Each package is released on its own version scale, so run the workflow once
+# per package that you release. With version type 'none' no commit is created and the tag points at
+# the current commit, which releases the package at its current version.
+
+run-name: Release ${{ github.event.inputs.package }} (${{ github.event.inputs.version-type }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "Package to release"
+        type: choice
+        required: true
+        options:
+          - allure-results-compare
+          - allure-results-compare-opencode
+          - atp-tests-assistant
+          - atp-tests-assistant-opencode
+          - file-compare
+          - file-compare-opencode
+          - seagull-diameter-scenarios
+      version-type:
+        description: "Version type to release; 'none' releases the current version without a bump"
+        type: choice
+        required: true
+        default: "patch"
+        options:
+          - major
+          - minor
+          - patch
+          - none
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - name: Check out the branch to release from
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install yq
+        run: |
+          sudo wget -qO /usr/local/bin/yq https://github.com/mikefarah/yq/releases/download/v4.53.3/yq_linux_amd64
+          sudo chmod +x /usr/local/bin/yq
+          yq --version
+
+      - name: Compute the release version
+        id: tag
+        env:
+          PACKAGE: ${{ inputs.package }}
+          VERSION_TYPE: ${{ inputs.version-type }}
+        run: |
+          set -euo pipefail
+          manifest="agent-packages/${PACKAGE}/apm.yml"
+          if [ ! -f "$manifest" ]; then
+            echo "There is no manifest '${manifest}'."
+            exit 1
+          fi
+          current="$(yq -r '.version' "$manifest")"
+          if [ "$VERSION_TYPE" = "none" ]; then
+            new_version="$current"
+          else
+            IFS='.' read -r major minor patch <<< "$current"
+            case "$VERSION_TYPE" in
+              major) major=$((major + 1)); minor=0; patch=0 ;;
+              minor) minor=$((minor + 1)); patch=0 ;;
+              patch) patch=$((patch + 1)) ;;
+            esac
+            new_version="${major}.${minor}.${patch}"
+            yq -i ".version = \"${new_version}\"" "$manifest"
+          fi
+          tag="${PACKAGE}-v${new_version}"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "Releasing ${PACKAGE} ${current} as ${tag}"
+
+      - name: Commit and push the tag
+        env:
+          PACKAGE: ${{ inputs.package }}
+          VERSION_TYPE: ${{ inputs.version-type }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$VERSION_TYPE" != "none" ]; then
+            git add "agent-packages/${PACKAGE}/apm.yml"
+            git commit -m "chore(${PACKAGE}): release ${TAG#*-v}"
+          fi
+          git tag -a "$TAG" -m "$TAG"
+          git push origin "HEAD:${GITHUB_REF_NAME}" "refs/tags/${TAG}"
+
+  publish:
+    needs: prepare
+    uses: ./.github/workflows/release-publish.yml
+    with:
+      tag: ${{ needs.prepare.outputs.tag }}
