@@ -26,10 +26,10 @@ The similarity of two testcase sets is the Jaccard index. A comparison below the
 `COMPARABLE`; the report of an unrelated pair holds the verdict only, and the step-level differences of a comparable
 pair are informational and never change the verdict.
 
-### OpenCode commands
+### Command files
 
-The package `allure-results-compare-opencode` has one command file for each command skill. When a command skill is
-added, renamed, removed, or gets another `argument-hint`, change the file in its `.apm/prompts/` too, and run its
+The package ships one command file in its `.apm/prompts/` for each command skill. When a command skill is
+added, renamed, removed, or gets another `argument-hint`, change the file in `.apm/prompts/` too, and run the
 self-test.
 
 ### User documentation

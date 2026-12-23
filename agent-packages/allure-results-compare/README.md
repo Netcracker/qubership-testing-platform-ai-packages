@@ -30,6 +30,15 @@ The package instruction
 to a plain request: the agent takes the answer from the script, shows it as printed, and
 does not parse Allure files itself.
 
+## OpenCode
+
+OpenCode shows commands in its `/` menu but not skills, so the package ships one command file beside each command
+skill, in its own `.apm/prompts/`. APM writes the skills to `.agents/skills/` and the commands to
+`.opencode/commands/`, and `/allure-list-results` there loads the command skill of that name and follows it, as in
+Claude Code. OpenCode 2.0.23 or later is required: versions before it ignore the metadata of the command skills, so
+the model can start a command skill on its own. On a harness whose skills already appear as commands, such as Claude
+Code, the command file adds nothing: the skill already appears in the `/` menu under the same name.
+
 ## What a comparison holds
 
 The comparison measures the similarity of the two testcase sets with the Jaccard index.
@@ -112,6 +121,8 @@ The self-test writes a synthetic results tree into a temporary folder, runs the 
 against it, and checks the list of the runs, the creation and the change of the config,
 the comparison of identical runs, the report of one failed testcase with its failed step,
 the rejection of unrelated testcase sets, the contents of the comparison folder, and the
-errors: a missing output folder, an unknown run, and a run that matches several. It checks
+errors: a missing output folder, an unknown run, and a run that matches several. The self-test checks
 the S3 source against a fake S3 endpoint: the signing, the paging of the listing, the
-cache, and the published snapshot. It does not test how the agent reads a request.
+cache, and the published snapshot. A module of its own compares the command files of
+`.apm/prompts/` with the command skills of the package. The self-test does not test how the
+agent reads a request.

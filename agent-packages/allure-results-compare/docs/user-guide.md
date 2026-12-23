@@ -10,9 +10,16 @@ apm install --target claude Netcracker/qubership-testing-platform-ai-packages/ag
 
 The command installs from the default branch. To install a release, add `#<tag>` to the end of the command.
 
-For OpenCode, install
-[allure-results-compare-opencode](../../allure-results-compare-opencode/docs/user-guide.md) instead: it brings this
-package and the commands for the `/` menu of OpenCode.
+For OpenCode, use `--target opencode`:
+
+```bash
+apm install --target opencode Netcracker/qubership-testing-platform-ai-packages/agent-packages/allure-results-compare
+```
+
+OpenCode 2.0.23 or later is required. APM writes the skills to `.agents/skills/` and the commands to
+`.opencode/commands/`. Run `apm compile` once, so that the instruction of the package reaches `AGENTS.md`. OpenCode
+reads the commands, the skills, and the config as they are, so it needs no restart; restart it only when a command
+does not appear in the `/` menu.
 
 You need Python 3.9 or later on the machine. The scripts use only its standard library.
 
@@ -62,6 +69,14 @@ and an empty `SOURCE` a script stops with `source_ambiguous`: name the source in
 request, or set `SOURCE` with `/allure-config`. An explicit `dir=` reads a
 local tree even when the config names S3, and a source together with `dir=` is an error.
 
+To set one key from the command, give it as `KEY=value`, with the value in double quotes
+when it holds spaces:
+
+```text
+/allure-config RESULTS_DIR="C:/allure/Opensearch/Results"
+/allure-config OUTPUT_DIR="D:/allure-compare"
+```
+
 The scripts need the credentials of the bucket. They read them from the environment, from
 `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` with the optional `AWS_SESSION_TOKEN`, or
 from `.allure-results-compare/s3-credentials.json` next to the config, which holds the
@@ -69,6 +84,8 @@ same three under the keys `access_key`, `secret_key`, and `session_token`, or un
 same names the environment uses. Without any
 credentials the requests go unsigned, which suits a public bucket. The scripts never print
 credentials.
+
+Every command of the package takes `help` as its only argument and prints its usage.
 
 ## List the runs
 
@@ -102,7 +119,9 @@ page's runs alone, and they are fetched only after the page is picked: the raw
 
 Without arguments the command compares the two newest runs. With `run=` only, it compares
 that run with the one before it. With `run=` and `vs=`, it compares the two, whichever
-order you name them in: the earlier one becomes run A.
+order you name them in: the earlier one becomes run A. `threshold=<number>` is the Jaccard
+threshold of that comparison alone: the default comes from `THRESHOLD` of the config, else
+0.7.
 
 On S3 a run with a published `snapshot.json` compares by the snapshots alone, and no raw
 file leaves the bucket. A run without one takes the raw files of that run alone, and the
@@ -199,5 +218,6 @@ python agent-packages/allure-results-compare/tests/selftest.py
 ```
 
 The self-test writes a synthetic results tree into a temporary folder and runs the scripts
-against it, and checks the S3 source against a fake S3 endpoint. It does not touch your
+against it, checks the S3 source against a fake S3 endpoint, and compares the command files
+of `.apm/prompts/` with the command skills. It does not touch your
 results and does not need Allure.
