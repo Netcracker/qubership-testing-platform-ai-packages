@@ -1,0 +1,62 @@
+---
+# Runs the self-test of seagull-diameter-scenarios with a Seagull image, by hand. The package tests
+# on pull requests run without an image and skip the Seagull-gated runs; this workflow provides
+# SEAGULL_IMAGE, so the five dry runs and the check of a converted dictionary execute. The default
+# image is the published ghcr.io/netcracker/seagull, which
+# qubership-testing-platform-ddrs-runner builds from its seagull/ folder; name another with the
+# input. The tests of Seagull for Windows skip: no runner provides seagull.exe. Python is pinned
+# to 3.9 and the job to ubuntu-24.04, because the runner images of 26.04 have no Python 3.9 builds
+# in actions/python-versions.
+# More: agent-packages/seagull-diameter-scenarios/docs/user-guide.md (Where Seagull runs)
+
+name: Seagull image tests
+run-name: "Seagull tests with ${{ inputs.image }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      image:
+        description: "The Seagull image to test against"
+        required: false
+        type: string
+        default: ghcr.io/netcracker/seagull:main_latest
+
+permissions: {}
+
+concurrency:
+  group: maintenance-${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  seagull:
+    name: Tests of seagull-diameter-scenarios in the image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.9
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.9"
+
+      - name: Set up Java for the XSD validator tests
+        uses: actions/setup-java@0f481fcb613427c0f801b606911222b5b6f3083a # v5.5.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Pull the Seagull image
+        env:
+          IMAGE: ${{ inputs.image }}
+        run: docker pull "$IMAGE"
+
+      - name: Run the self-test in the image
+        env:
+          SEAGULL_IMAGE: ${{ inputs.image }}
+        run: python agent-packages/seagull-diameter-scenarios/tests/selftest.py
