@@ -33,6 +33,8 @@ import os
 import sys
 from pathlib import Path
 
+from seagull_files import write_text
+
 CONFIG_DIR = ".seagull-diameter"
 CONFIG_NAME = "config.json"
 RUNNERS = ("docker", "windows")
@@ -157,7 +159,7 @@ def save(key: str, value: str, folder: Path, home: Path, use_home: bool = False)
     data = read_file(path)
     data[key] = value
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
+    write_text(path, json.dumps(data, indent=2) + "\n", encoding="utf-8")
     return path
 
 

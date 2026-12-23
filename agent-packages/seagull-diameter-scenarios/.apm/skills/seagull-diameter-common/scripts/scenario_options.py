@@ -28,6 +28,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from seagull_files import write_text
+
 PLACEHOLDER = re.compile(r"@@([A-Za-z][A-Za-z0-9_]*)@@")
 NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
 SEGMENT = re.compile(r"([A-Za-z0-9_-]+)(?:\[(\d+)\])?")
@@ -220,7 +222,7 @@ def save_options(path: Path, options: Options) -> None:
     lines += ["", "[placeholders]"]
     lines += [f"{key} = {holder}" for key, holder in options.placeholders.items()]
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    write_text(path, "\n".join(lines) + "\n", encoding="utf-8")
 
 
 def wrap(value: str, holder: str) -> str:
@@ -251,7 +253,7 @@ def write_values(path: Path, values: dict[str, str]) -> None:
     """Write NAME=value lines with LF line endings."""
     lines = ["# Values of the placeholders of the template next to this file."]
     lines += [f"{name}={value}" for name, value in values.items()]
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    write_text(path, "\n".join(lines) + "\n", encoding="utf-8")
 
 
 def placeholder_names(text: str) -> list[str]:

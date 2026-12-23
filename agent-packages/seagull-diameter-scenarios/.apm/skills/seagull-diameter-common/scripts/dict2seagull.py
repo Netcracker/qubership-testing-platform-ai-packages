@@ -65,6 +65,7 @@ from xml.sax.saxutils import quoteattr
 sys.dont_write_bytecode = True  # keep __pycache__ out of the skill folder
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 dictionary_options = importlib.import_module("dictionary_options")
+write_text = importlib.import_module("seagull_files").write_text
 
 BASE_NAME = "DiameterBaseProtocol"
 ALL_NAME = "diameter-dictionary"  # the output made of all the dictionaries
@@ -492,7 +493,7 @@ def write_dictionary(
     for command in commands:
         text += render_command(command, False, render) + render_command(command, True, render)
     text += FOOTER
-    path.write_text(text, encoding="iso-8859-1", newline="\n", errors="replace")
+    write_text(path, text, encoding="iso-8859-1", errors="replace")
 
 
 def check_command_files(

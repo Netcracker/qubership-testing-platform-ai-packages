@@ -45,6 +45,8 @@ import time
 from dataclasses import dataclass
 from pathlib import Path, PurePath
 
+from seagull_files import write_text
+
 PORT_PATTERN = re.compile(r"((?:source|dest)=[^;\"':]*:)\d+")
 DEST_PATTERN = re.compile(r"(dest=)[^;\"']*")
 DEST_VALUE = re.compile(r"[A-Za-z0-9._-]+:\d{1,5}")
@@ -165,8 +167,8 @@ def prepare(job: Job, work: Path) -> tuple[Path, Path]:
     if job.calls is not None:
         client_text = with_calls(client_text, job.calls)
     server_conf, client_conf = work / "server.xml", work / "client.xml"
-    server_conf.write_text(with_port(server_text, port), encoding=ENCODING, newline="\n")
-    client_conf.write_text(client_text, encoding=ENCODING, newline="\n")
+    write_text(server_conf, with_port(server_text, port), encoding=ENCODING)
+    write_text(client_conf, client_text, encoding=ENCODING)
     return server_conf, client_conf
 
 
@@ -213,7 +215,7 @@ def client_options(output: Path, name: str, dest: str, conf: Path) -> list[str]:
     data = output / "scenario" / "external-data.csv"
     if data.exists():
         text = with_data_file(text, data)
-    conf.write_text(text, encoding=ENCODING, newline="\n")
+    write_text(conf, text, encoding=ENCODING)
     dictionary = output / "dictionary" / "diameter-dictionary.xml"
     scenario = output / "scenario" / f"{name}.client.xml"
     return ["-conf", str(conf), "-dico", str(dictionary), "-scen", str(scenario), "-log", f"../logs/{name}.client"]
