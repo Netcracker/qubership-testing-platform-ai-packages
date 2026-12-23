@@ -65,6 +65,8 @@ scenario_options = importlib.import_module("scenario_options")
 output_folder = importlib.import_module("output_folder")
 seagull_dictionary = importlib.import_module("seagull_dictionary")
 
+write_text = importlib.import_module("seagull_files").write_text
+
 NTP_OFFSET = 2208988800
 NUMERIC = {"Unsigned32", "Unsigned64", "Integer32", "Integer64", "Enumerated"}
 ADDRESS_TYPES = {"Address", "IPAddress"}
@@ -857,7 +859,7 @@ def write_scenarios(
         files = client_files(label, scenario)
         files[f"{label}.stub-server.xml"] = stub_scenario(group, context.resolver)
         for name, text in files.items():
-            (folder / name).write_text(text, encoding="iso-8859-1", newline="\n")
+            write_text(folder / name, text, encoding="iso-8859-1")
         if f"{label}.client.xml.tpl" in files:
             values = folder / f"{label}.client.xml.values"
             scenario_options.write_values(values, scenario.values)
@@ -876,7 +878,7 @@ def write_config(options: argparse.Namespace) -> None:
         "conf.stub-server.xml": stub_config(STUB_ADDRESS),
     }
     for name, text in files.items():
-        (folder / name).write_text(text, encoding="iso-8859-1", newline="\n")
+        write_text(folder / name, text, encoding="iso-8859-1")
 
 
 def repair_notes(steps: list[Any]) -> list[str]:
@@ -982,7 +984,7 @@ def main(argv: list[str]) -> int:
     notes += [f"{what}: {count} time(s)" for what, count in resolver.counters.items()]
     report = "\n".join(notes) + "\n"
     path = options.out / "generation-report.txt"
-    path.write_text(report, encoding="utf-8", newline="\n")
+    write_text(path, report, encoding="utf-8")
     sys.stdout.write(report + seagull_config.current_runner_line() + "\n")
     return 0
 

@@ -31,6 +31,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from seagull_files import write_text
+
 VENDOR_BIT = 128
 MANDATORY_BIT = 64
 POLICIES = ("source", "yes", "no")
@@ -180,4 +182,4 @@ def save_options(path: Path, options: FlagOptions) -> None:
             lines.append(f"xsd = {options.xsd}")
         if options.validate_commands:
             lines.append("commands = yes")
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    write_text(path, "\n".join(lines) + "\n", encoding="utf-8")

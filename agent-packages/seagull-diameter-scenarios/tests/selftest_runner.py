@@ -35,6 +35,7 @@ show_settings = importlib.import_module("show_settings")
 runner = importlib.import_module("seagull_windows_run")
 generate = importlib.import_module("generate_scenarios")
 convert = importlib.import_module("convert_dictionaries")
+write_text = importlib.import_module("seagull_files").write_text
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 SEAGULL_EXE = os.environ.get("SEAGULL_EXE", "")
 
@@ -554,7 +555,7 @@ class WindowsRunTest(unittest.TestCase):
             (work / "logs").mkdir()
             stub_conf = work / "server.xml"
             stub_text = runner.with_port(job.server[1].read_text(encoding=runner.ENCODING), port)
-            stub_conf.write_text(stub_text, encoding=runner.ENCODING, newline="\n")
+            write_text(stub_conf, stub_text, encoding=runner.ENCODING)
             stub = runner.start(SEAGULL_EXE, work / "run", runner.arguments(job, stub_conf, job.server[0], "stub"))
             self.addCleanup(runner.stop, stub)
             runner.time.sleep(runner.SETTLE_SECONDS)

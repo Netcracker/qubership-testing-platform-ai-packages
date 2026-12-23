@@ -38,12 +38,17 @@ from typing import Any
 from xml.sax.saxutils import unescape
 
 sys.dont_write_bytecode = True  # keep __pycache__ out of the skill folder
+# The bootstrap of the script, with the imports of the shared code, is the same in
+# every script of the package.
+# pylint: disable=duplicate-code
 COMMON = Path(__file__).resolve().parents[2] / "seagull-diameter-common" / "scripts"
 sys.path.insert(0, str(COMMON))
 output_folder = importlib.import_module("output_folder")
 scenario_options = importlib.import_module("scenario_options")
 scenario_text = importlib.import_module("scenario_text")
 seagull_config = importlib.import_module("seagull_config")
+
+write_text = importlib.import_module("seagull_files").write_text
 
 OPTIONS_NAME = "scenario-options.ini"
 DATA_NAME = "external-data.csv"
@@ -258,7 +263,7 @@ def write_configs(out: Path, args: argparse.Namespace) -> list[str]:
         data = DRY_RUN_DATA_PATH if "dry-run" in path.name else args.data_path
         text = path.read_text(encoding="iso-8859-1")
         new = client_config(text, data, args.select, args.calls)
-        path.write_text(new, encoding="iso-8859-1", newline="\n")
+        write_text(path, new, encoding="iso-8859-1")
         changed.append(f"{path.name}: {data}")
     return changed
 
@@ -325,8 +330,8 @@ def write_output(
     """Write the new folder: context, scenarios, and data file; return report lines."""
     report = [f"copied {name}" for name in copy_context(source, out)]
     for name, text in converted.items():
-        (out / "scenario" / name).write_text(text, encoding="iso-8859-1", newline="\n")
-    (out / "scenario" / DATA_NAME).write_text(data, encoding="ascii", newline="\n")
+        write_text(out / "scenario" / name, text, encoding="iso-8859-1")
+    write_text(out / "scenario" / DATA_NAME, data, encoding="ascii")
     return report
 
 

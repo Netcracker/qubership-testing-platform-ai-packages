@@ -24,6 +24,9 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True  # keep __pycache__ out of the skill folder
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+write_text = importlib.import_module("seagull_files").write_text
+
 options_module = importlib.import_module("scenario_options")
 
 
@@ -65,7 +68,7 @@ def main(argv: list[str]) -> int:
         rendered = options_module.render(text, collect_values(options, names))
         replaced = options.out.exists()
         options.out.parent.mkdir(parents=True, exist_ok=True)
-        options.out.write_text(rendered, encoding="iso-8859-1", newline="\n")
+        write_text(options.out, rendered, encoding="iso-8859-1")
     except (options_module.OptionsError, OSError, UnicodeEncodeError) as error:
         sys.stderr.write(f"error: {error}\n")
         return 1

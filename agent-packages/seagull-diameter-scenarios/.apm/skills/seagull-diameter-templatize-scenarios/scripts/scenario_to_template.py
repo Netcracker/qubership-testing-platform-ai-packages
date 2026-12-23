@@ -27,11 +27,16 @@ from typing import Any
 from xml.sax.saxutils import unescape
 
 sys.dont_write_bytecode = True  # keep __pycache__ out of the skill folder
+# The bootstrap of the script, with the imports of the shared code, is the same in
+# every script of the package.
+# pylint: disable=duplicate-code
 COMMON = Path(__file__).resolve().parents[2] / "seagull-diameter-common" / "scripts"
 sys.path.insert(0, str(COMMON))
 scenario_options = importlib.import_module("scenario_options")
 scenario_text = importlib.import_module("scenario_text")
 seagull_config = importlib.import_module("seagull_config")
+
+write_text = importlib.import_module("seagull_files").write_text
 
 OPTIONS_NAME = "scenario-options.ini"
 
@@ -102,7 +107,7 @@ def write_one(scenario: Path, out: Path | None, conversion: Conversion) -> list[
     target = folder / f"{scenario.name}.tpl"
     values_file = folder / f"{scenario.name}.values"
     replaced = [p.name for p in (target, values_file) if p.exists()]
-    target.write_text(template, encoding="iso-8859-1", newline="\n")
+    write_text(target, template, encoding="iso-8859-1")
     scenario_options.write_values(values_file, conversion.values)
     count = len(conversion.values)
     summary = f"{scenario.name}: {count} placeholder(s) written to {target.name}"

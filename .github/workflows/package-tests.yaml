@@ -1,0 +1,94 @@
+---
+# Runs the self-test of every package in agent-packages on pull requests and on pushes to main.
+# The self-tests are self-contained: each one starts its services on localhost and uses only the
+# standard library, so no setup beyond Python is needed. Python is pinned to 3.9, the oldest
+# interpreter the packages support, so the gate checks the floor and not a newer one. The jobs pin
+# ubuntu-24.04 for that reason: the runner images of 26.04 have no Python 3.9 builds in
+# actions/python-versions (the first run of this workflow failed on exactly that). The
+# Seagull-gated runs of seagull-diameter-scenarios skip here, as they do on a machine without
+# SEAGULL_IMAGE; the separate "Seagull image tests" workflow runs them by hand. Java is installed
+# for that package's XSD validator tests. The linters run in super-linter, not here.
+# More: agent-packages/<package>/tests/selftest.py
+
+name: Package tests
+run-name: "Ref: ${{ github.ref_name }}. On ${{ github.event_name }}"
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - ".github/**"
+      - "docs/**"
+      - "CODE-OF-CONDUCT.md"
+      - "CONTRIBUTING.md"
+      - "LICENSE"
+      - "README.md"
+      - "SECURITY.md"
+  pull_request:
+    branches:
+      - "**"
+    paths-ignore:
+      - ".github/**"
+      - "docs/**"
+      - "CODE-OF-CONDUCT.md"
+      - "CONTRIBUTING.md"
+      - "LICENSE"
+      - "README.md"
+      - "SECURITY.md"
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests of ${{ matrix.package }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          - atp-tests-assistant
+          - allure-results-compare
+          - file-compare
+          - seagull-diameter-scenarios
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.9
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.9"
+
+      - name: Set up Java for the XSD validator tests
+        if: matrix.package == 'seagull-diameter-scenarios'
+        uses: actions/setup-java@0f481fcb613427c0f801b606911222b5b6f3083a # v5.5.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Run the self-test
+        env:
+          PACKAGE: ${{ matrix.package }}
+        run: python "agent-packages/$PACKAGE/tests/selftest.py"
+
+  matrix-complete:
+    name: Matrix complete
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Fail when a package failed
+        if: needs.tests.result != 'success'
+        run: exit 1
