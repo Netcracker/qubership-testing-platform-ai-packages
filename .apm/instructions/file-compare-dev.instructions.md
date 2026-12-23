@@ -34,10 +34,10 @@ An array compares in the mode of the first rule that matches its path, and other
 modes are `ordered` (the default), `unordered`, and `keyed`; a keyed comparison needs a key, and fails without
 one. The XML elements key by `XML_UNIQUEATTRS`, and the rows of a CSV by `CSV_KEY`.
 
-### OpenCode commands
+### Command files
 
-The package `file-compare-opencode` has one command file for each command skill. When a command skill is
-added, renamed, removed, or gets another `argument-hint`, change the file in its `.apm/prompts/` too, and run its
+The package ships one command file in its `.apm/prompts/` for each command skill. When a command skill is
+added, renamed, removed, or gets another `argument-hint`, change the file in `.apm/prompts/` too, and run the
 self-test.
 
 ### User documentation

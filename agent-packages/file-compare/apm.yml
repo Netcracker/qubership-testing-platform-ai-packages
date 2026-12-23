@@ -1,4 +1,4 @@
 name: file-compare
-version: 0.1.0
-description: Skills that compare two files of a supported format (JSON, XML, CSV, or text), report the differences with the coordinate of the format (JSONPath, XPath, line and column, or row and column), and write a report, a diff, and an HTML view for the agent to analyze, also to show and change their own config.
+version: 0.2.0
+description: Skills that compare two files of a supported format (JSON, XML, CSV, or text), report the differences with the coordinate of the format (JSONPath, XPath, line and column, or row and column), and write a report, a diff, and an HTML view for the agent to analyze, show and change their own config, and ship one command file per command, which APM turns into the slash commands of OpenCode and every other harness that reads commands.
 author: Qubership
