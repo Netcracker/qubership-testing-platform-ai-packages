@@ -8,7 +8,6 @@ in its own folder under `agent-packages/` and installs on its own.
 | Package                                                                                     | Purpose                                                                                |
 | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------                  |
 | [atp-tests-assistant](agent-packages/atp-tests-assistant/README.md)                         | Lists and runs the project's tests in its GitLab pipeline or locally                   |
-| [atp-tests-assistant-opencode](agent-packages/atp-tests-assistant-opencode/README.md)       | The commands of atp-tests-assistant for OpenCode                                       |
 | [allure-results-compare](agent-packages/allure-results-compare/README.md)                   | Lists the runs of Allure results, local or on S3, and compares the results of two runs |
 | [allure-results-compare-opencode](agent-packages/allure-results-compare-opencode/README.md) | The commands of allure-results-compare for OpenCode                                    |
 | [seagull-diameter-scenarios](agent-packages/seagull-diameter-scenarios/README.md)           | Turns recorded Diameter requests and responses into Seagull scenarios                  |
@@ -26,7 +25,6 @@ packages keep their version numbers independent:
 
 ```bash
 apm install --target claude Netcracker/qubership-testing-platform-ai-packages/agent-packages/atp-tests-assistant#atp-tests-assistant-v0.17.3
-apm install --target claude Netcracker/qubership-testing-platform-ai-packages/agent-packages/atp-tests-assistant-opencode#atp-tests-assistant-opencode-v1.4.0
 ```
 
 ### Packages from `main`
@@ -41,14 +39,18 @@ The steps for each package are in its `README` and user guide.
 
 ## Paired packages
 
-Three packages ship in pairs. A `-opencode` package holds the slash commands of its base package for OpenCode,
+Two packages ship in pairs. A `-opencode` package holds the slash commands of its base package for OpenCode,
 which does not show skills in its slash menu:
 
 | Base package             | OpenCode sibling                  |
 | ------------------------ | --------------------------------- |
-| `atp-tests-assistant`    | `atp-tests-assistant-opencode`    |
 | `allure-results-compare` | `allure-results-compare-opencode` |
 | `file-compare`           | `file-compare-opencode`           |
+
+`atp-tests-assistant` used to ship as a pair too; it now carries its commands in its own package, and one install
+serves every harness, including OpenCode. Remove a remaining install of the former sibling with
+`apm uninstall atp-tests-assistant-opencode` before you install the base package: both installs deploy the same
+skills, and the set mixes two versions of them.
 
 Each `-opencode` package declares its base package as a dependency with `git: parent`. APM resolves that dependency
 to the same ref (tag, branch, or commit) from which the `-opencode` package itself was installed, so the base

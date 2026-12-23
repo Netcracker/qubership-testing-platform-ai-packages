@@ -13,6 +13,7 @@ The tests of run_tests.py, manage_config.py, set_local_folder.py, and update_loc
 are in test_run.py, test_config.py, test_local.py, and test_local_update.py, which this
 module loads, as it loads test_local_run.py, the tests of run_local_tests.py, and
 test_scout_fallback.py, the offline tests of the fallbacks of the search for identifiers.
+test_commands.py holds the offline tests of the command prompts of the package.
 test_local_update.py needs git, and test_local_run.py needs Node.js.
 
 Requires Python 3.9 or later.
@@ -695,6 +696,7 @@ def load_tests(loader, tests, _pattern):
     for module in (
         "test_run",
         "test_scout_fallback",
+        "test_commands",
         "test_config",
         "test_local",
         "test_local_update",

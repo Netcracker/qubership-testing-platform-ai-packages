@@ -19,7 +19,6 @@ on:
           - allure-results-compare
           - allure-results-compare-opencode
           - atp-tests-assistant
-          - atp-tests-assistant-opencode
           - file-compare
           - file-compare-opencode
           - seagull-diameter-scenarios
