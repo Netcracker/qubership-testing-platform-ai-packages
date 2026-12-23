@@ -3,8 +3,10 @@
 Skills and compose tools for DDRS bulk usage workbooks (schema v2) and local runs via `tools/ddrs/ddrs.pyz`.
 
 **Design:** [docs/AGENT-DESIGN.md](docs/AGENT-DESIGN.md) (§3.5 agent workspace).  
-**User guide (commands, filters, I/O, Seagull/OCS adapt):** [docs/USER-GUIDE.md](docs/USER-GUIDE.md).  
-**Module overview (Mermaid, data sources, QA checkpoints):** [docs/MODULE-OVERVIEW.md](docs/MODULE-OVERVIEW.md).
+**User guide (short — inputs, folders, filters, local + pipeline run):** [docs/USER-GUIDE.md](docs/USER-GUIDE.md).  
+**How the module works (compose, ER, adapt, subscribers):** [docs/MODULE-WORKFLOW.md](docs/MODULE-WORKFLOW.md).  
+**Module overview (Mermaid, data sources, QA checkpoints):** [docs/MODULE-OVERVIEW.md](docs/MODULE-OVERVIEW.md).  
+**QA: ER formula in filters (prose → compose):** [docs/ER-RECIPE-REFERENCE.md](docs/ER-RECIPE-REFERENCE.md) · template [bulk-rating-filters.template.md](docs/bulk-rating-filters.template.md) · example [bulk-rating-filters.example.md](docs/bulk-rating-filters.example.md).
 
 ## Agent workspace (test repository)
 
@@ -39,6 +41,7 @@ After `apm install`, use in chat:
 | ------- | ------- |
 | **`/ddrs-compose-bulk-workbook`** | From `Rate_plan_Configuration_*.xlsx` → discover → compose input xlsx into sandbox (no upfront `ddrs-project.json`) |
 | **`/ddrs-adapt-template`** | Adapt `shared-ddrs/bulk/<family>/` Seagull templates to your OCS (reference log → AVP diff) |
+| **`/ddrs-apply-subscribers`** | Patch subscriber fields in sandbox input xlsx after customer recreate |
 | **`/ddrs-run-bulk-workbook`** | Validate, dry-run, local run |
 
 Prompt sources: `.apm/prompts/*.prompt.md` → deployed to `.claude/commands/` and/or `.cursor/commands/` in the test repo.
@@ -49,6 +52,7 @@ Prompt sources: `.apm/prompts/*.prompt.md` → deployed to `.claude/commands/` a
 | ----- | ------- |
 | [**ddrs-compose-bulk-workbook**](.apm/skills/ddrs-compose-bulk-workbook/SKILL.md) | Workflow behind `/ddrs-compose-bulk-workbook` |
 | [ddrs-bulk-rating-scope](.apm/skills/ddrs-bulk-rating-scope/SKILL.md) | Scope / QA intent rules — **used inside** `/ddrs-compose-bulk-workbook` (not a separate slash command) |
+| [**ddrs-apply-subscribers**](.apm/skills/ddrs-apply-subscribers/SKILL.md) | Workflow behind `/ddrs-apply-subscribers` |
 | [**ddrs-run-bulk-workbook**](.apm/skills/ddrs-run-bulk-workbook/SKILL.md) | Workflow behind `/ddrs-run-bulk-workbook` |
 | [ddrs-adapt-template](.apm/skills/ddrs-adapt-template/SKILL.md) | Adapt bulk templates to OCS (sandbox or canonical) |
 | ~~ddrs-build-workbook~~ | Deprecated → compose matrix branch |
@@ -70,8 +74,12 @@ Prompt sources: `.apm/prompts/*.prompt.md` → deployed to `.claude/commands/` a
 ## Install package
 
 ```bash
-apm install --target claude Netcracker/qubership-testing-platform-ai-packages/agent-packages/ddrs-bulk-usage#main
+apm install --target claude <your-apm-catalog>/agent-packages/ddrs-bulk-usage@<branch>
 ```
+
+After install, the package **activate** hook runs `pip install -e <package>/tools/compose` and writes
+`.workplace/ddrs-bulk-usage/compose-root.json` in the test repo (compose sources stay in the package
+clone — they are **not** copied into `tools/`). Agents use `python -m ddrs_compose` from that install.
 
 Depends on `tdm-test-data-assistant` for optional TDM subscriber data.
 

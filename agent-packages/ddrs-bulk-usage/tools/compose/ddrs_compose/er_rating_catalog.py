@@ -15,6 +15,12 @@ from typing import Any
 
 from openpyxl import load_workbook
 
+from ddrs_compose.defaults import (
+    DEFAULT_CATALOG_TC_PREFIX,
+    DEFAULT_SUBSCRIBER_ACCOUNT,
+    DEFAULT_SUBSCRIBER_IMSI,
+    DEFAULT_SUBSCRIBER_MSISDN,
+)
 from ddrs_compose.er_intl_voice import HEADERS as STD_HEADERS
 
 STD_HEADERS_FALLBACK = STD_HEADERS
@@ -22,9 +28,9 @@ STD_HEADERS_FALLBACK = STD_HEADERS
 
 @dataclass
 class CatalogSubscriberParams:
-    msisdn: str = "966581107891"
-    imsi: str = "420047526877970"
-    account: str = "2001563282"
+    msisdn: str = DEFAULT_SUBSCRIBER_MSISDN
+    imsi: str = DEFAULT_SUBSCRIBER_IMSI
+    account: str = DEFAULT_SUBSCRIBER_ACCOUNT
 
 
 def _txt(v: Any) -> str:
@@ -84,12 +90,17 @@ def _section_bounds(
             if _get(rows[i], header_col).startswith("Fre Numbers "):
                 return start, i
         return start, len(rows)
-    if mode == "col_b_not_zain":
+    if mode == "col_b_not_tc_prefix":
+        from ddrs_compose.defaults import DEFAULT_CATALOG_TC_PREFIX
+
+        tc_prefix = end.get("tc_prefix")
+        if tc_prefix is None:
+            tc_prefix = DEFAULT_CATALOG_TC_PREFIX
         for i in range(start + 1, len(rows)):
             b = _get(rows[i], header_col)
             if not b:
                 continue
-            if not b.startswith("ZAIN_"):
+            if not b.startswith(str(tc_prefix)):
                 return start, i
         return start, len(rows)
     if mode == "empty_rest":
@@ -161,7 +172,7 @@ def build_catalog_section_rows(
     direction: str | None = None,
     subscriber: CatalogSubscriberParams | None = None,
     b_override: str | None = None,
-    tc_id_prefix_filter: str | None = "ZAIN_",
+    tc_id_prefix_filter: str | None = None,
     extra_columns: list[dict[str, Any]] | None = None,
 ) -> list[list[Any]]:
     """Build schema-v2 AoA from one section of the QA rating catalog.

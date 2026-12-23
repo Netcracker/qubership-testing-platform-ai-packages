@@ -19,7 +19,7 @@ def test_unknown_strategy_raises() -> None:
 
 def test_matrix_fill_passthrough() -> None:
     header = ["ID", "TC ID", "EVENT COST ER"]
-    data = ["1", "ZAIN_001", "0.5"]
+    data = ["1", "CAT_001", "0.5"]
     rows = build_rows(
         {"type": "matrix-fill", "rows": [header, data]},
         ProfileContext(repo_root=Path.cwd()),
@@ -33,7 +33,7 @@ def test_qa_catalog_section_via_registry(tmp_path: Path) -> None:
     ws = wb.active
     ws.title = "National Rates"
     ws.append(["", "Data"])
-    ws.append(["", "ZAIN_DATA_001", "", "Data", "", "10", "SA.Zain", "", "", "1048576", "", "0.5"])
+    ws.append(["", "CAT_DATA_001", "", "Data", "", "10", "MNO.Operator", "", "", "1048576", "", "0.5"])
     cat = tmp_path / "cat.xlsx"
     wb.save(cat)
     rows = build_rows(
@@ -48,7 +48,7 @@ def test_qa_catalog_section_via_registry(tmp_path: Path) -> None:
         },
         ProfileContext(repo_root=tmp_path),
     )
-    assert rows[1][1] == "ZAIN_DATA_001"
+    assert rows[1][1] == "CAT_DATA_001"
     assert rows[1][5] == "Data"
 
 

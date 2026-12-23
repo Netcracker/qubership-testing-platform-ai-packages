@@ -17,7 +17,7 @@ def test_merge_canonical_family_values_fills_empty_sandbox_values(tmp_path: Path
                 "variants": {
                     "voice-mt": {
                         "usage_types": ["Voice MT", "Domestic Voice MT"],
-                        "values": {"USER_NAME": "OCSAC", "MSC_NUMBER": "9665"},
+                        "values": {"USER_NAME": "OCSAC", "MSC_NUMBER": "1005"},
                     }
                 },
             }
@@ -48,7 +48,7 @@ def test_merge_canonical_family_values_fills_empty_sandbox_values(tmp_path: Path
     body = json.loads((ws_bulk / "family.json").read_text(encoding="utf-8"))
     values = body["variants"]["voice-mt"]["values"]
     assert values["USER_NAME"] == "OCSAC"
-    assert values["MSC_NUMBER"] == "9665"
+    assert values["MSC_NUMBER"] == "1005"
     assert body["variants"]["voice-mt"]["usage_types"] == ["Voice MT", "Domestic Voice MT"]
 
 

@@ -49,16 +49,8 @@ def test_suite_has_executable_sampling() -> None:
         SuiteOverride(suite_id="x", entries={"intent_note": "only human"})
     )
     assert suite_has_executable_sampling(
-        SuiteOverride(suite_id="x", entries={"sampling_preset": "roaming_voice_ksa_bands"})
+        SuiteOverride(suite_id="x", entries={"sampling_preset": "roaming_voice_home_bands"})
     )
-
-
-def test_legacy_zain_preset_alias() -> None:
-    from ddrs_compose.sampling_presets import get_sampling_preset, resolve_preset_id
-
-    assert resolve_preset_id("zain_fre_numbers_voice") == "fre_numbers_voice_mo"
-    body = get_sampling_preset("zain_fre_numbers_voice")
-    assert body["tc_id_prefix"] == "FRE_VMO_"
 
 
 def test_collect_executable_sampling_blocks_intent_only() -> None:

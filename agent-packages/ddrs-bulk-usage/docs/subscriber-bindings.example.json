@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "default": {
+    "calling_number": "100500000001",
+    "imsi": "001010000000001",
+    "account_number": "2000000001"
+  },
+  "workbooks": {
+    "international-voice.xlsx": {
+      "calling_number": "100500000101",
+      "imsi": "001010000000101",
+      "account_number": "2000000101"
+    },
+    "sms-usages.xlsx": {
+      "calling_number": "100500000201",
+      "imsi": "001010000000201",
+      "account_number": "2000000201"
+    }
+  }
+}

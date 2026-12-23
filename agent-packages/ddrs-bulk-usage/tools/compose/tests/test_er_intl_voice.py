@@ -13,7 +13,7 @@ def _minimal_rate_plan(path: Path) -> None:
     ws.append(["PK1", "92300", "", "", "", "Pakistan", "", "", "Non-Roaming Banding"])
     ws2 = wb.create_sheet("CrossReferrence")
     ws2.append(["From", "To", "Band", "x", "End"])
-    ws2.append(["Saudi Arabia", "Pakistan", "Home->Pakistan", "", ""])
+    ws2.append(["Home Country", "Pakistan", "Home->Pakistan", "", ""])
     ws3 = wb.create_sheet("RatingElement")
     ws3.append(["Band", "Class", "x", "End", "x2", "x3", "x4", "Rate", "x5", "x6", "x7", "x8", "x9", "x10", "x11", "x12", "x13", "x14", "x15", "x16", "x17", "x18", "Plan"])
     plan_row = [""] * 19
@@ -51,8 +51,8 @@ def _mixed_rate_plan(path: Path) -> None:
     ws.append(["MA2", "MACCT", "", "", "", "Morocco", "", "", "Non-Roaming Banding"])
     ws2 = wb.create_sheet("CrossReferrence")
     ws2.append(["From", "To", "Band", "x", "End"])
-    ws2.append(["Saudi Arabia", "Pakistan", "Home->Pakistan", "", ""])
-    ws2.append(["Saudi Arabia", "Morocco", "Home->Morocco", "", ""])
+    ws2.append(["Home Country", "Pakistan", "Home->Pakistan", "", ""])
+    ws2.append(["Home Country", "Morocco", "Home->Morocco", "", ""])
     ws3 = wb.create_sheet("RatingElement")
     ws3.append(["Band", "Class", "x", "End", "x2", "x3", "x4", "Rate"] + [""] * 10 + ["x", "Plan"])
     for band in ("Home->Pakistan", "Home->Morocco"):

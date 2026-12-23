@@ -12,7 +12,7 @@
   },
   "design_sources": {
     "rate_plan_workbook": "ddrs-bulk-usage/tests-ddrs/design/sources/Rate_plan_Configuration.xlsx",
-    "design_tag": "V5.6",
+    "design_tag": "sample",
     "event_type_definition": null
   },
   "suites": [

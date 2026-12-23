@@ -17,6 +17,8 @@ def write_handoff(
     artifacts: list[dict[str, str]],
     validate_cmd: str | None = None,
     run_cmd: str | None = None,
+    skip_runner_validate: bool = False,
+    repo_gate_warnings: list[str] | None = None,
 ) -> Path:
     layout.ensure_workspace_dirs()
     path = layout.sandbox_root / "handoff.md"
@@ -29,11 +31,25 @@ def write_handoff(
         "",
         summary,
         "",
-        "## Artifacts (sandbox)",
-        "",
-        "| File | Promote to (canonical) |",
-        "|------|-------------------------|",
     ]
+    if repo_gate_warnings:
+        lines.extend(
+            [
+                "## Repo gate warnings",
+                "",
+            ]
+        )
+        for w in repo_gate_warnings:
+            lines.append(f"- {w}")
+        lines.append("")
+    lines.extend(
+        [
+            "## Artifacts (sandbox)",
+            "",
+            "| File | Promote to (canonical) |",
+            "|------|-------------------------|",
+        ]
+    )
     for row in artifacts:
         ws = row.get("workspace", "")
         canon = row.get("canonical", "")
@@ -47,25 +63,56 @@ def write_handoff(
             if canon:
                 target = canon
             lines.append(f"| `{ws}` | `{target}` |")
+    if skip_runner_validate:
+        lines.extend(
+            [
+                "",
+                "## Validate (sandbox)",
+                "",
+                "Skipped — DDRS runner (`tools/ddrs/ddrs.pyz`) was not available for this compose run "
+                "(design-only / `--soft-repo-gate`). Review workbooks in Excel; run validate when the runner "
+                "is installed:",
+                "",
+                "```bash",
+                validate_cmd
+                or (
+                    "python tools/ddrs/ddrs.pyz validate ddrs-bulk-usage/tests-ddrs/input/<book>.xlsx "
+                    "--project ddrs-bulk-usage/tests-ddrs"
+                ),
+                "```",
+                "",
+                "## Optional run (reads Seagull from canonical ddrs-local.json)",
+                "",
+                "Available after runner install and template adapt.",
+                "",
+            ]
+        )
+    else:
+        lines.extend(
+            [
+                "",
+                "## Validate (sandbox)",
+                "",
+                "```bash",
+                validate_cmd
+                or "python tools/ddrs/ddrs.pyz validate ddrs-bulk-usage/tests-ddrs/input/<book>.xlsx",
+                "```",
+                "",
+                "## Optional run (reads Seagull from canonical ddrs-local.json)",
+                "",
+                "```bash",
+                run_cmd
+                or (
+                    "python tools/ddrs/ddrs.pyz run ddrs-bulk-usage/tests-ddrs/input/<book>.xlsx "
+                    "--project ddrs-bulk-usage/tests-ddrs "
+                    "--env environment-configuration/environment-configuration-template-hardcode.json --dry-run"
+                ),
+                "```",
+                "",
+            ]
+        )
     lines.extend(
         [
-            "",
-            "## Validate (sandbox)",
-            "",
-            "```bash",
-            validate_cmd or "python tools/ddrs/ddrs.pyz validate ddrs-bulk-usage/tests-ddrs/input/<book>.xlsx",
-            "```",
-            "",
-            "## Optional run (reads Seagull from canonical ddrs-local.json)",
-            "",
-            "```bash",
-            run_cmd or (
-                "python tools/ddrs/ddrs.pyz run ddrs-bulk-usage/tests-ddrs/input/<book>.xlsx "
-                "--project ddrs-bulk-usage/tests-ddrs "
-                "--env environment-configuration/environment-configuration-template-hardcode.json --dry-run"
-            ),
-            "```",
-            "",
             "## Promote",
             "",
             "Copy approved files from `ddrs-bulk-usage/tests-ddrs/` into `tests-ddrs/`. "

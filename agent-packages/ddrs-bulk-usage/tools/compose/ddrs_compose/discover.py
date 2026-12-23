@@ -49,6 +49,24 @@ from ddrs_compose.project_config import (
 )
 from ddrs_compose.scope_apply import apply_scope_to_payload
 from ddrs_compose.scope_inventory import build_scope_previews, write_scope_inventory_md
+from ddrs_compose.defaults import (
+    DEFAULT_SOURCE_COUNTRY,
+    DEFAULT_SUBSCRIBER_ACCOUNT,
+    DEFAULT_SUBSCRIBER_ACCOUNT_ALT_A,
+    DEFAULT_SUBSCRIBER_IMSI,
+    DEFAULT_SUBSCRIBER_IMSI_ALT_A,
+    DEFAULT_SUBSCRIBER_MSISDN,
+    DEFAULT_SUBSCRIBER_MSISDN_ALT_A,
+    DEFAULT_SUBSCRIBER_MSISDN_ALT_B,
+)
+
+
+def _default_subscriber() -> dict[str, str]:
+    return {
+        "msisdn": DEFAULT_SUBSCRIBER_MSISDN,
+        "imsi": DEFAULT_SUBSCRIBER_IMSI,
+        "account": DEFAULT_SUBSCRIBER_ACCOUNT,
+    }
 
 
 @dataclass
@@ -147,17 +165,13 @@ _INTL_VOICE_TEMPLATE = _ProfileTemplate(
     er_profile_body={
         "type": "rate-plan-intl-voice-pulse-v1",
         "rate_plan_workbook": "$design_sources.rate_plan_workbook",
-        "source_country": "Saudi Arabia",
+        "source_country": DEFAULT_SOURCE_COUNTRY,
         "event_class": "MO Usage",
         "rate_plan": "Voice Charges",
         "costing_rule_match": "Voice International - Pulse",
         "scaling_units_divisor": 30,
         "usage_type": "International Voice",
-        "subscriber": {
-            "msisdn": "966581107891",
-            "imsi": "420047526877970",
-            "account": "2001563282",
-        },
+        "subscriber": _default_subscriber(),
         "groups": [],
     },
 )
@@ -172,12 +186,7 @@ def _qa_catalog_template(**overrides: Any) -> _ProfileTemplate:
         "section_end": overrides.get("section_end") or {"mode": "empty_rest"},
         "columns": overrides["columns"],
         "usage_type": overrides["usage_type"],
-        "subscriber": overrides.get("subscriber")
-        or {
-            "msisdn": "966581107891",
-            "imsi": "420047526877970",
-            "account": "2001563282",
-        },
+        "subscriber": overrides.get("subscriber") or _default_subscriber(),
     }
     for key in ("direction", "b_override", "extra_columns"):
         if key in overrides:
@@ -200,8 +209,8 @@ _QA_IMPORT_TEMPLATES: dict[str, _ProfileTemplate] = {
         workbook_name="roaming-voice.xlsx",
         profile_name="roaming_voice",
         sheet="Roaming Voice",
-        section="KSA",
-        section_end={"mode": "section_header", "section_header": "GCC"},
+        section="Home Region",
+        section_end={"mode": "section_header", "section_header": "Roaming Group"},
         columns={
             "tc_id": 1,
             "event_type": 3,
@@ -211,8 +220,12 @@ _QA_IMPORT_TEMPLATES: dict[str, _ProfileTemplate] = {
             "price": 15,
         },
         usage_type="Roaming Voice",
-        b_override="966581106591",
-        subscriber={"msisdn": "966581105791", "imsi": "420047196575311", "account": "2001563142"},
+        b_override=DEFAULT_SUBSCRIBER_MSISDN_ALT_B,
+        subscriber={
+            "msisdn": DEFAULT_SUBSCRIBER_MSISDN_ALT_A,
+            "imsi": DEFAULT_SUBSCRIBER_IMSI_ALT_A,
+            "account": DEFAULT_SUBSCRIBER_ACCOUNT_ALT_A,
+        },
         extra_columns=[{"name": "VLR", "source": "tadig_vlr", "catalog_col": 8}],
     ),
     "voice-domestic": _qa_catalog_template(
@@ -232,7 +245,7 @@ _QA_IMPORT_TEMPLATES: dict[str, _ProfileTemplate] = {
             "price": 11,
         },
         usage_type="Voice",
-        subscriber={"msisdn": "966581106291", "imsi": "420042565347876", "account": "2001563162"},
+        subscriber=_default_subscriber(),
     ),
     "data": _qa_catalog_template(
         workbook_name="data-usage.xlsx",
@@ -255,7 +268,7 @@ _QA_IMPORT_TEMPLATES: dict[str, _ProfileTemplate] = {
         profile_name="sms_national",
         sheet="National Rates",
         section="Fre Numbers SMS",
-        section_end={"mode": "col_b_not_zain"},
+        section_end={"mode": "col_b_not_tc_prefix"},
         columns={
             "tc_id": 1,
             "event_type": 3,

@@ -16,8 +16,9 @@ COMPOSE_REPORT_FILENAME = "compose-report.md"
 _PACKAGE_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_TEMPLATE_PATH = _PACKAGE_ROOT / "docs" / "bulk-rating-filters.template.md"
 DEFAULT_EXAMPLE_PATH = _PACKAGE_ROOT / "docs" / "bulk-rating-filters.example.md"
+_REGRESSION_SEED = _PACKAGE_ROOT / "docs" / "seeds" / "bulk-rating-filters.regression.md"
 FILTER_SEEDS: dict[str, Path] = {
-    "zain": _PACKAGE_ROOT / "docs" / "seeds" / "bulk-rating-filters.zain.md",
+    "regression": _REGRESSION_SEED,
 }
 KNOWN_FILTER_SEEDS = frozenset(FILTER_SEEDS) | {"example"}
 

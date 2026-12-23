@@ -25,6 +25,8 @@ Work from the **repository root** (parent of `tools/ddrs/`).
 
 Use **AskQuestion** for workbook and env when lists have more than one entry; if exactly one workbook or one env file, confirm in chat instead of a form.
 
+If validate/run fails because **subscriber MSISDN/IMSI/account** no longer match TDM, delegate to **`/ddrs-apply-subscribers`** — do not re-compose from the rate plan for subscriber-only fixes.
+
 ---
 
 ## Step A. Tooling preflight (do first)

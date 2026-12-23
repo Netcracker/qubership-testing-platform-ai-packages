@@ -10,6 +10,15 @@ from typing import Any, Callable
 from openpyxl import load_workbook
 
 from ddrs_compose.compose_readiness import sync_composable_flags
+from ddrs_compose.defaults import (
+    DEFAULT_SOURCE_COUNTRY,
+    DEFAULT_SUBSCRIBER_ACCOUNT,
+    DEFAULT_SUBSCRIBER_ACCOUNT_ALT_A,
+    DEFAULT_SUBSCRIBER_IMSI,
+    DEFAULT_SUBSCRIBER_IMSI_ALT_A,
+    DEFAULT_SUBSCRIBER_MSISDN,
+    DEFAULT_SUBSCRIBER_MSISDN_ALT_A,
+)
 from ddrs_compose.er_intl_voice import DEFAULT_GROUPS
 
 EVENT_CLASS_SHEET = "Eventclass"
@@ -200,7 +209,7 @@ def _intl_voice_profile_body() -> dict[str, Any]:
     return {
         "type": "rate-plan-intl-voice-pulse-v1",
         "rate_plan_workbook": "$design_sources.rate_plan_workbook",
-        "source_country": "Saudi Arabia",
+        "source_country": DEFAULT_SOURCE_COUNTRY,
         "event_class": "MO Usage",
         "rate_plan": "Voice Charges",
         "costing_rule_match": "Voice International - Pulse",
@@ -209,9 +218,9 @@ def _intl_voice_profile_body() -> dict[str, Any]:
         "event_type": "Voice",
         "direction": "MO",
         "subscriber": {
-            "msisdn": "966581107891",
-            "imsi": "420047526877970",
-            "account": "2001563282",
+            "msisdn": DEFAULT_SUBSCRIBER_MSISDN,
+            "imsi": DEFAULT_SUBSCRIBER_IMSI,
+            "account": DEFAULT_SUBSCRIBER_ACCOUNT,
         },
         "groups": list(DEFAULT_GROUPS),
     }
@@ -311,9 +320,9 @@ _SUITE_RULES: list[_SuiteRule] = [
                 "sample_mode": "spread",
             },
             subscriber={
-                "msisdn": "966581106291",
-                "imsi": "420042565347876",
-                "account": "2001563162",
+                "msisdn": DEFAULT_SUBSCRIBER_MSISDN,
+                "imsi": DEFAULT_SUBSCRIBER_IMSI,
+                "account": DEFAULT_SUBSCRIBER_ACCOUNT,
             },
         ),
         match=lambda s: s.has_non_roaming_voice,
@@ -348,9 +357,9 @@ _SUITE_RULES: list[_SuiteRule] = [
             b_empty=False,
             b_from_subscriber_msisdn=True,
             subscriber={
-                "msisdn": "966581105791",
-                "imsi": "420047196575311",
-                "account": "2001563142",
+                "msisdn": DEFAULT_SUBSCRIBER_MSISDN_ALT_A,
+                "imsi": DEFAULT_SUBSCRIBER_IMSI_ALT_A,
+                "account": DEFAULT_SUBSCRIBER_ACCOUNT_ALT_A,
             },
         ),
         match=lambda s: s.has_roaming_voice,

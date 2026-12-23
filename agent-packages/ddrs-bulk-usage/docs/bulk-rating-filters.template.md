@@ -137,7 +137,7 @@ Example:
 
 | Key | Purpose |
 |-----|---------|
-| `sampling_preset` | Built-in recipe patch (`fre_numbers_voice_mo`, `roaming_voice_ksa_bands`, …) |
+| `sampling_preset` | Built-in recipe patch (`fre_numbers_voice_mo`, `roaming_voice_home_bands`, …) |
 | `cost_groups_allow` | Comma list → costcode `cost_groups` filter |
 | `band_allow_patterns` | `fnmatch` on cost band name |
 | `band_deny_patterns` | Exclude matching bands |

@@ -22,6 +22,31 @@ python -m ddrs_compose check-repo
 python -m ddrs_compose ensure-workspace
 ```
 
+**Design-only** (no `ddrs.pyz` / no canonical `tests-ddrs`): add `--soft-repo-gate` (and `--no-canonical` when needed) on discover/compose commands. Runner `validate` is skipped in handoff/manifest.
+
+## Subscriber bindings (compose + post-compose)
+
+**`compose-suites`** / **`compose-suite`** (and **`discover-suites --compose`**) by default:
+
+1. Apply `subscriber-bindings.json` to just-composed xlsx when the file has subscriber fields.
+2. Seed/merge the JSON from the final xlsx (`workbooks.<basename>`).
+
+```bash
+python -m ddrs_compose compose-suites --repo-root <repo> --approve-scope \
+  --no-apply-subscriber-bindings   # plan-only MSISDN in xlsx
+python -m ddrs_compose compose-suites --repo-root <repo> --approve-scope \
+  --no-sync-subscriber-bindings    # do not update JSON after compose
+```
+
+Manual patch after TDM recreate:
+
+```bash
+python -m ddrs_compose apply-subscribers --repo-root <repo> --all
+python -m ddrs_compose apply-subscribers --repo-root <repo> --workbook international-voice.xlsx --dry-run
+```
+
+Bindings default path: `ddrs-bulk-usage/tests-ddrs/design/subscriber-bindings.json` (see `docs/subscriber-bindings.example.json`). Details: `docs/MODULE-WORKFLOW.md` and `docs/USER-GUIDE.md`.
+
 ## Scope filters (human markdown)
 
 ```bash
@@ -29,8 +54,8 @@ python -m ddrs_compose ensure-workspace
 python -m ddrs_compose init-filters --repo-root <repo> \
     --rate-plan path/to/Rate_plan_Configuration.xlsx
 
-# Zain regression seed (full layer 1+2 from package docs/seeds/)
-python -m ddrs_compose init-filters --repo-root <repo> --seed zain --force \
+# Optional package seed (full layer 1+2 — see docs/seeds/ and init-filters --help)
+python -m ddrs_compose init-filters --repo-root <repo> --seed <seed-key> --force \
     --rate-plan path/to/Rate_plan_Configuration.xlsx
 
 # QA checklist for chat (required before compose)

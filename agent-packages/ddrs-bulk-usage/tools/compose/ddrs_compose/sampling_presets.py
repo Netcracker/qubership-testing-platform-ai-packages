@@ -54,8 +54,8 @@ PRESETS: dict[str, dict[str, Any]] = {
         tc_id_prefix="FRE_VMO_",
         case_selection={"exclude_b_regex": "[Xx]", "sample_mode": "spread", "max_rows": 89},
     ),
-    "roaming_voice_ksa_bands": _patch(
-        band_allow_patterns=["*->KSA"],
+    "roaming_voice_home_bands": _patch(
+        band_allow_patterns=["*->Home"],
         band_deny_patterns=["*FUP*"],
         case_selection={"sample_mode": "spread", "max_rows": 93},
     ),
@@ -79,24 +79,11 @@ PRESETS: dict[str, dict[str, Any]] = {
     ),
 }
 
-# Deprecated aliases (Zain-era names) — resolve to canonical preset id.
-PRESET_ALIASES: dict[str, str] = {
-    "zain_fre_numbers_voice": "fre_numbers_voice_mo",
-    "zain_roaming_ksa": "roaming_voice_ksa_bands",
-    "zain_intl_ten_countries": "intl_voice_country_groups",
-    "zain_data_corners": "data_mo_regression_sample",
-    "zain_data_roaming": "data_roaming_bands",
-    "zain_sms_fre": "sms_fre_number_bands",
-    "zain_mt_smoke": "voice_mt_smoke",
-}
-
 
 def resolve_preset_id(name: str) -> str:
     key = name.strip()
     if key in PRESETS:
         return key
-    if key in PRESET_ALIASES:
-        return PRESET_ALIASES[key]
     raise SamplingPresetError(
         f"unknown sampling_preset {key!r} (known: {', '.join(known_preset_names())})"
     )
@@ -104,10 +91,6 @@ def resolve_preset_id(name: str) -> str:
 
 def known_preset_names() -> list[str]:
     return sorted(PRESETS)
-
-
-def known_preset_aliases() -> dict[str, str]:
-    return dict(PRESET_ALIASES)
 
 
 def get_sampling_preset(name: str) -> dict[str, Any]:

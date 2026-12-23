@@ -64,18 +64,18 @@ Executed by the compose skill — numbered for reference only.
 
 1. **`Rate_plan_Configuration_*.xlsx`** (+ optional **`EventTypeDefinition_*.xlsx`**).
 
-2. **Init filters** — generic template, neutral example, or project seed (e.g. Zain):
+2. **Init filters** — generic template (`default`), package examples (`--seed example` or `--seed regression` from `docs/seeds/`), or another `--seed` key documented for **this** test repo:
 
 ```bash
 python -m ddrs_compose init-filters --repo-root <repo> \
   --rate-plan "<Rate_plan_Configuration_*.xlsx>"
 
-# Zain sandbox after package reinstall:
-python -m ddrs_compose init-filters --repo-root <repo> --seed zain --force \
+# Optional: pre-filled layers when the project documents a package seed (see docs/seeds/):
+python -m ddrs_compose init-filters --repo-root <repo> --seed <seed-key> --force \
   --rate-plan "<Rate_plan_Configuration_*.xlsx>"
 ```
 
-Package seeds: `docs/seeds/bulk-rating-filters.zain.md`.
+Do **not** hardcode operator or repository names in chat. Seed keys and paths come from the user’s test repo docs or `init-filters --help`.
 
 3. **QA checklist in chat** (required before any compose):
 
@@ -126,6 +126,7 @@ Or one step: `compose-suites … --save-compose-policy` (only after user said to
 ## Agent must not
 
 - Run `compose-suites`, `compose-suite`, or `discover-suites --compose` without **`--approve-scope`**.
+- Pass **`--approve-scope`** until the user explicitly approved scope in chat (**`GATE_SCOPE`** in `ddrs-compose-bulk-workbook` → **Chat gates**; `--approve-scope` ≠ chat approval).
 - Write `row_selection` into `bulk-rating-filters.md` before the user confirms (use CLI, then `persist-compose-policy` if they want MD).
 - Use `--i-know-no-filters` (CI/dev escape hatch only).
 
@@ -137,6 +138,6 @@ Document in the filters file with QA; do not invent scope silently:
 2. Rate plans — deny_patterns / exclude / allow whitelist.
 3. One rate plan per compose slice where possible.
 4. Event class / charge segment exclusions (offline / special logic → outside bulk).
-5. Compose after scope approved on CLI.
+5. Compose after scope approved **in chat**, then CLI `--approve-scope` (see compose skill **Chat gates**).
 
 After compiled scope passes `filters-validate`, the **same** `/ddrs-compose-bulk-workbook` run continues with `compose-suites`.

@@ -10,9 +10,9 @@ def test_global_event_class_exclude() -> None:
 
 
 def test_band_allow_patterns() -> None:
-    spec = RowFilterSpec(band_allow_patterns=("Home->KSA*",), band_deny_patterns=("FUP",))
+    spec = RowFilterSpec(band_allow_patterns=("Home->Region*",), band_deny_patterns=("FUP",))
     assert rating_element_row_ok(
-        ("Home->KSA Mobile", "MO Roaming", "", 0, "", "", "Roaming", "1", "", "", "", "", "", "", "", "", "", "", "Roaming Voice Charges"),
+        ("Home->Region Mobile", "MO Roaming", "", 0, "", "", "Roaming", "1", "", "", "", "", "", "", "", "", "", "", "Roaming Voice Charges"),
         spec,
         rate_plan="Roaming Voice Charges",
         event_class="MO Roaming",

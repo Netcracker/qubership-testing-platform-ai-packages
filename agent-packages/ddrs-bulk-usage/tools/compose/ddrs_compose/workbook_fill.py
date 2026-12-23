@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +24,14 @@ def fill_workbook_aoa(out_path: Path, rows: list[list[Any]], *, use_template: bo
         raise ValueError("rows must include a header row")
     headers = [str(h) for h in rows[0]]
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    if use_template and repo_root:
+        pyz = repo_root / "tools" / "ddrs" / "ddrs.pyz"
+        if not pyz.is_file():
+            print(
+                f"WARNING: --use-template requested but runner missing ({pyz}); filling via openpyxl",
+                file=sys.stderr,
+            )
+            use_template = False
     if use_template and repo_root:
         run_xlsx_template(repo_root, out_path)
         wb = load_workbook(out_path)
