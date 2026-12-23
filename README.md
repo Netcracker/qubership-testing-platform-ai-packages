@@ -9,7 +9,6 @@ in its own folder under `agent-packages/` and installs on its own.
 | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------                  |
 | [atp-tests-assistant](agent-packages/atp-tests-assistant/README.md)                         | Lists and runs the project's tests in its GitLab pipeline or locally                   |
 | [allure-results-compare](agent-packages/allure-results-compare/README.md)                   | Lists the runs of Allure results, local or on S3, and compares the results of two runs |
-| [allure-results-compare-opencode](agent-packages/allure-results-compare-opencode/README.md) | The commands of allure-results-compare for OpenCode                                    |
 | [seagull-diameter-scenarios](agent-packages/seagull-diameter-scenarios/README.md)           | Turns recorded Diameter requests and responses into Seagull scenarios                  |
 | [file-compare](agent-packages/file-compare/README.md)                                       | Compares two files and reports the differences by format coordinates                   |
 | [file-compare-opencode](agent-packages/file-compare-opencode/README.md)                     | The commands of file-compare for OpenCode                                              |
@@ -39,18 +38,17 @@ The steps for each package are in its `README` and user guide.
 
 ## Paired packages
 
-Two packages ship in pairs. A `-opencode` package holds the slash commands of its base package for OpenCode,
+One package still ships as a pair. A `-opencode` package holds the slash commands of its base package for OpenCode,
 which does not show skills in its slash menu:
 
-| Base package             | OpenCode sibling                  |
-| ------------------------ | --------------------------------- |
-| `allure-results-compare` | `allure-results-compare-opencode` |
-| `file-compare`           | `file-compare-opencode`           |
+| Base package   | OpenCode sibling        |
+| -------------- | ----------------------- |
+| `file-compare` | `file-compare-opencode` |
 
-`atp-tests-assistant` used to ship as a pair too; it now carries its commands in its own package, and one install
-serves every harness, including OpenCode. Remove a remaining install of the former sibling with
-`apm uninstall atp-tests-assistant-opencode` before you install the base package: both installs deploy the same
-skills, and the set mixes two versions of them.
+`atp-tests-assistant` and `allure-results-compare` used to ship as pairs too; they now carry their commands in their
+own packages, and one install serves every harness, including OpenCode. Remove a remaining install of a former
+sibling with `apm uninstall <sibling>` before you install the base package: both installs deploy the same skills,
+and the set mixes two versions of them.
 
 Each `-opencode` package declares its base package as a dependency with `git: parent`. APM resolves that dependency
 to the same ref (tag, branch, or commit) from which the `-opencode` package itself was installed, so the base

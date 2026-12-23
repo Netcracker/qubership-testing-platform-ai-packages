@@ -17,7 +17,6 @@ on:
         required: true
         options:
           - allure-results-compare
-          - allure-results-compare-opencode
           - atp-tests-assistant
           - file-compare
           - file-compare-opencode

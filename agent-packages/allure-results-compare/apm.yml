@@ -1,4 +1,4 @@
 name: allure-results-compare
-version: 0.2.0
-description: Skills that list the runs of a tree of Allure results, local or on S3, compare the results of two runs or of the two newest ones, and report the differences of the testcase sets, the statuses, the counts, and the steps, with the reading of the failures by the agent, also to show and change their own config.
+version: 0.3.0
+description: Skills that list the runs of a tree of Allure results, local or on S3, compare the results of two runs or of the two newest ones, and report the differences of the testcase sets, the statuses, the counts, and the steps, with the reading of the failures by the agent, show and change their own config, and ship one command file per command, which APM turns into the slash commands of OpenCode and every other harness that reads commands.
 author: Qubership

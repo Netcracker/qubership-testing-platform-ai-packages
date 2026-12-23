@@ -10,8 +10,9 @@ failed step and message, the rejection of unrelated testcase sets, the contents 
 comparison folder, and the errors: a missing output folder, a missing run, a run that
 matches several, and a wrong threshold. The module selftest_s3 checks the S3 source
 against a fake S3 endpoint, and the module selftest_golden checks the snapshot format
-against the golden vector of docs/qa/data/Snapshot. How the agent reads a request is not
-tested.
+against the golden vector of docs/qa/data/Snapshot. The module selftest_commands
+compares the command files of .apm/prompts/ with the command skills of the package. How
+the agent reads a request is not tested.
 
 Requires Python 3.9 or later.
 """
@@ -25,6 +26,7 @@ import unittest
 import uuid
 from pathlib import Path
 
+import selftest_commands
 import selftest_golden
 import selftest_s3
 
@@ -647,4 +649,5 @@ if __name__ == "__main__":
     suite.addTests(loader.loadTestsFromModule(sys.modules[__name__]))
     suite.addTests(loader.loadTestsFromModule(selftest_s3))
     suite.addTests(loader.loadTestsFromModule(selftest_golden))
+    suite.addTests(loader.loadTestsFromModule(selftest_commands))
     unittest.TextTestRunner(verbosity=2).run(suite)
