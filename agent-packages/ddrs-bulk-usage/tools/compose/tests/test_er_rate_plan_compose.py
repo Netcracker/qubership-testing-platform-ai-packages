@@ -67,7 +67,7 @@ def _write_costcode_workbook(path: Path, codes: list[tuple[str, str]]) -> None:
         "Banding model",
     ])
     for code, band in codes:
-        cc.append(["n", code, None, None, "", "Free Serv number", band, "Zain", "Non-Roaming Banding model"])
+        cc.append(["n", code, None, None, "", "Free Serv number", band, "MNO", "Non-Roaming Banding model"])
 
     re = wb.create_sheet("RatingElement")
     re.append(["Band"] + [""] * 17 + ["Rate plan"])
@@ -155,12 +155,12 @@ def test_rating_band_b_from_subscriber_msisdn_is_digits(tmp_path: Path) -> None:
         costing_rule_match="Default Costing",
         b_empty=False,
         b_from_subscriber_msisdn=True,
-        msisdn="966581106291",
+        msisdn="100500000001",
     )
     rows = build_rating_band_rows(rp, params)
     body = rows[1:]
     assert len(body) == 2
-    assert all(r[B_COL] == "966581106291" for r in body)
+    assert all(r[B_COL] == "100500000001" for r in body)
     assert all(r[B_COL].isdigit() for r in body)
 
 

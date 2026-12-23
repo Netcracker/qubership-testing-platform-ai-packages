@@ -1,374 +1,194 @@
-# DDRS bulk user guide (`ddrs-bulk-usage`)
+# DDRS bulk — user guide
 
-How to use slash commands and agent skills to **generate** input workbooks, **configure filters**, **adapt** Seagull/OCS for your project, and **run** tests locally.
+How to **use** the `ddrs-bulk-usage` module in your test repository: what to prepare, where files live, filters, local run, and CI via ATP assistant.
 
-**Module map (data sources, Mermaid, all commands, QA checkpoints):** [MODULE-OVERVIEW.md](MODULE-OVERVIEW.md).
-
-Package: `agent-packages/ddrs-bulk-usage` in [qubership-testing-platform-ai-packages](https://github.com/Netcracker/qubership-testing-platform-ai-packages).
+**How the module works inside** (compose pipeline, ER, adapt, agents): [MODULE-WORKFLOW.md](MODULE-WORKFLOW.md).  
+**Diagrams and command index:** [MODULE-OVERVIEW.md](MODULE-OVERVIEW.md).
 
 ---
 
-## Installation
+## Install (once per test repo)
 
 ```bash
-apm install --target claude Netcracker/qubership-testing-platform-ai-packages/agent-packages/ddrs-bulk-usage#main
+apm install --target claude <your-apm-catalog>/agent-packages/ddrs-bulk-usage@<branch>
 ```
 
-Skills (`.agents/skills/` or `.claude/skills/`) and slash commands (`.cursor/commands/`, `.claude/commands/`) appear in the test repository.
+Use the install line from your organization’s APM / package catalog (path or Git remote your team documents).
 
-**Prerequisites in the test repository:**
+Activate installs `python -m ddrs_compose` and writes `.workplace/ddrs-bulk-usage/compose-root.json`.  
+Optional for pipeline runs: install the **atp-tests-assistant** package the same way and follow its user guide.
 
-| Required | Location |
-|----------|----------|
-| Local bulk runner | `tools/ddrs/ddrs.pyz` |
-| Reference families (brownfield) | `tests-ddrs/shared-ddrs/bulk/<family>/` |
-| Environment for runs | `environment-configuration/*.json` |
-| Seagull (real run) | Full install; path via `--seagull` or `tests-ddrs/ddrs-local.json` |
+---
 
-**Agent sandbox** — compose/adapt outputs go here by default, not into canonical `tests-ddrs/`:
+## What you do in chat (slash commands)
+
+| Command | You bring | You get |
+|---------|-----------|---------|
+| **`/ddrs-compose-bulk-workbook`** | Rate plan xlsx (+ optional event catalog, filter intent in words) | Sandbox **`input/*.xlsx`** + design artifacts |
+| **`/ddrs-adapt-template`** | Seagull log from your OCS + family name | Updated `scenario.xml.tpl` / `family.json` |
+| **`/ddrs-apply-subscribers`** | New MSISDN/IMSI/account (chat or JSON file) | Patched input workbooks |
+| **`/ddrs-run-bulk-workbook`** | Workbook name, env (agent asks if needed) | validate / dry-run / run, Allure, `.result.xlsx` |
+
+You do **not** run `python -m ddrs_compose` or edit `ddrs-project.json` by hand for a normal compose — the agent does that.
+
+---
+
+## Input data (what to prepare)
+
+| Input | Required? | Notes |
+|-------|-----------|--------|
+| **`Rate_plan_Configuration_*.xlsx`** | **Yes** for compose | Main design workbook |
+| **`EventTypeDefinition_*.xlsx`** | Optional | Product event names for scope filters; often beside rate plan |
+| **`bulk-rating-filters.md`** | Recommended | You write **QA intent** in prose (see below); agent compiles the rest |
+| **`subscriber-bindings.json`** | Optional | Customer MSISDN/IMSI/account per book; example: [subscriber-bindings.example.json](subscriber-bindings.example.json) |
+| Ready **`*.xlsx`** | Optional | Skip compose → go to run/validate only |
+
+---
+
+## Where files live (test repository)
+
+**Sandbox** (compose/adapt default; safe to iterate):
 
 ```text
 ddrs-bulk-usage/
   handoff.md
+  compose-manifest.json
   tests-ddrs/
-    design/              # filters, plan, reports
-    input/               # *.xlsx, run results
-    shared-ddrs/bulk/    # family drafts after discover/adapt
-tests-ddrs/              # canonical — promote only when asked
+    design/                    ← filters, plan, reports, subscriber-bindings.json
+    input/                     ← *.xlsx to run; *.result.xlsx after run
+    shared-ddrs/bulk/<family>/ ← family.json, scenario.xml.tpl, …
+tests-ddrs/                    ← canonical brownfield; copy here only when you “promote”
 ```
 
----
+| Path | You edit? | Purpose |
+|------|-----------|---------|
+| `design/bulk-rating-filters.md` | **Yes** — only `## QA intent` sections | Scope and ER in your words |
+| `design/subscriber-bindings.json` | **Yes** — customer numbers | Optional; compose can sync/apply (agent explains in chat) |
+| `design/scope-inventory.md`, `ddrs-project.json`, `compose-report.md` | No (agent) | Plan and reports |
+| `input/<book>.xlsx` | Usually no (compose output) | Runner input |
+| `tests-ddrs/input/`, `tests-ddrs/shared-ddrs/` | Promote only | Shared CI / brownfield templates |
 
-## Commands and skills
-
-| Slash | Skill(s) | Purpose |
-|-------|----------|---------|
-| **`/ddrs-compose-bulk-workbook`** | `ddrs-compose-bulk-workbook` (+ `ddrs-bulk-rating-scope` rules inside) | Rate plan → QA intent (prose) → discover → **input `*.xlsx`** |
-| **`/ddrs-adapt-template`** | `ddrs-adapt-template` | **Seagull templates + `family.json`** for your OCS |
-| **`/ddrs-run-bulk-workbook`** | `ddrs-run-bulk-workbook` | validate → dry-run → run, Allure, `.result.xlsx` |
-
-The user invokes a slash command; the agent runs `python -m ddrs_compose` and `ddrs.pyz`. Manual CLI is optional; see [tools/compose/README.md](../tools/compose/README.md).
+Suggested `.gitignore` in the test repo: `ddrs-bulk-usage/temp/`, `**/ddrs-local.json`, `input/*.result.xlsx`, `input/ddrs-results/` (see [README.md](../README.md)).
 
 ---
 
-## 1. Workbook generation — `/ddrs-compose-bulk-workbook`
+## Filters — where and how to fill
 
-### Inputs (from you)
+1. After first compose prep, the agent creates  
+   `ddrs-bulk-usage/tests-ddrs/design/bulk-rating-filters.md`  
+   (from [bulk-rating-filters.template.md](bulk-rating-filters.template.md) or a project seed).
 
-| Parameter | Required | Description |
-|-----------|----------|-------------|
-| **`Rate_plan_Configuration_*.xlsx`** | **Yes** | Rating design (Costcode, RatingElement, Costingrules, …). Path in repo or attachment |
-| **`EventTypeDefinition_*.xlsx`** | No | Catalog of **product** event type names (sheet `C_EventType`) — layer-1 filters and inventory; **not** required for suite discover |
-| **`bulk-rating-filters.md`** | Recommended | QA: only **`## QA intent`** (prose); agent compiles executable sections (`init-filters` creates the template) |
-| **QA matrix xlsx** (`--catalog`) | No | Your case matrix with prices (not EventTypeDefinition); only with explicit `--catalog` on discover |
-| **Ready `input/*.xlsx`** | No | Import without rate-plan generation — go straight to `validate` / run (outside design-compose) |
+2. **You edit only:**
 
-You do **not** need `ddrs-project.json` upfront — it is a **discover output**.
+   - `## QA intent — scope` — what is in/out of bulk (plain language).
+   - `## QA intent — ER` and `### <suite_id>` — how expected cost should be derived (plain language).
 
-### Data sources: four modes
+3. **Do not edit** `## Event types`, `## Per suite overrides`, `## Compiled metadata` — the agent rewrites them after translating your intent.
 
-Target ATP3 path — **design-first (A)**. Other inputs enhance or bypass compose.
+Examples: [bulk-rating-filters.example.md](bulk-rating-filters.example.md). Layer legend: [bulk-rating-qa-scope-layers.md](bulk-rating-qa-scope-layers.md).
 
-| Mode | Input | Discover / compose | When |
-|------|-------|-------------------|------|
-| **A — Design-first** | `Rate_plan_Configuration_*.xlsx` | `discover-suites` scans `Eventclass`, `RatingElement`, `Costcode` → suites and `er_profiles`; rows and **EVENT COST ER** from rate plan (`rate-plan-*` strategies) | Default for `/ddrs-compose-bulk-workbook` |
-| **B — Event type catalog** | `EventTypeDefinition_*.xlsx` | Does not replace A: allow/exclude lists for filters, `scope-inventory.md`; merged into suites on discover. If the file sits **next to** the rate plan, CLI picks it up automatically | Horizontal scope refinement |
-| **C — QA matrix** | xlsx with sections and price column | `discover-suites --catalog` → **`qa-catalog-section`** profiles (copy rows/ER). **Not** automatic; legacy `Rating catalog TC's` is **not** required in repo | You have a ready TC matrix |
-| **D — Ready workbook** | Built xlsx | Skip compose → `ddrs.pyz validate` / `/ddrs-run-bulk-workbook` | Regression, import, external plan |
-
-**Note:** `EventTypeDefinition` supplies **product scope names** (Mobile Voice, …). Workbook columns **`USAGE TYPE`** / **`EVENT TYPE`** come from the suite **ER profile** (`Voice MT`, `Voice`, …) for the runner; they are not a direct copy of a catalog cell. Details: [MODULE-OVERVIEW.md](MODULE-OVERVIEW.md).
-
-### Pipeline
-
-```text
-Rate plan (required) + optional EventTypeDefinition / optional --catalog QA matrix
-  → init-filters → QA: ## QA intent (prose)
-  → discover-suites --rate-plan --force   → plan, suites-draft, family blueprints
-  → agent: compile intent → scope-preview --qa-checklist → filters-validate
-  → **QA question: approve scope?** → compose-suites --approve-scope → input/*.xlsx
-  → validate; if >~200 rows — **question: full / shorten**
-```
-
-Full diagram with adapt/run/promote: [MODULE-OVERVIEW.md](MODULE-OVERVIEW.md) (Mermaid).
-
-- **Discover (A)** derives suites from **rate plan structure**, not from canonical `family.json`. Writes **`ddrs-project.json`**, **`suites-draft.md`**, draft **`shared-ddrs/bulk/<suite>/family.json`**, merges tpl/xml from canonical when brownfield.
-- **Compose** reads the compiled plan and filters, fills workbook rows and **`EVENT COST ER`** where the ER profile allows (no invented prices).
-- Compose does **not** emit OCS AVPs from the rate plan — use **`/ddrs-adapt-template`** for that.
-
-### Output artifacts
-
-| File | Purpose |
-|------|---------|
-| `ddrs-bulk-usage/tests-ddrs/design/bulk-rating-filters.md` | Your filters (editable) |
-| `ddrs-bulk-usage/tests-ddrs/design/scope-inventory.md` | Inventory from rate plan (**read-only**) |
-| `ddrs-bulk-usage/tests-ddrs/design/ddrs-project.json` | Compiled plan (**avoid hand-edits**) |
-| `ddrs-bulk-usage/tests-ddrs/design/suites-draft.md` | Suite table for review |
-| `ddrs-bulk-usage/tests-ddrs/design/compose-report.md` | Compose summary: suites, row counts |
-| `ddrs-bulk-usage/tests-ddrs/input/<workbook>.xlsx` | **Ready input workbook** for validate/run |
-| `ddrs-bulk-usage/tests-ddrs/shared-ddrs/bulk/<family>/` | Runner families (json + tpl after discover/merge) |
-| `ddrs-bulk-usage/handoff.md` | Short handoff for promote/run |
-
-### Input workbook columns (compose)
-
-Typical **input** row fields (bulk v2 schema):
-
-| Column | Role |
-|--------|------|
-| `TC ID` | Case id in Allure |
-| `USAGE TYPE` | Variant from `family.json` |
-| `B` | Called/calling party by direction; for party AVPs in template — **digits only** (compose strips `+`, drops alphabetic costcodes for intl) |
-| `CALLING NUMBER`, `IMSI` | Subscriber / IMSI |
-| `DURATION` | Seconds (voice) or volume (data) |
-| `RG` | Rating group when needed |
-| `EVENT TYPE` | From design when used |
-| `EVENT COST ER` | Expected cost when the ER recipe provides it |
-
-**Output** columns (`STATUS`, `ERROR DESC`, `SESSION ID`, `BUCKET`, `EVENT COST AR`, `TC STATUS`) are **not** filled by compose — the run writes them in **`.result.xlsx`**.
-
-### Agent rules (review)
-
-- Compose does not run without **`--approve-scope`**.
-- If executable rows **> 200**, compose needs **`--row-selection full`** or **`shorten`** (see filters).
-- Nothing is copied to canonical `tests-ddrs/` without explicit **promote**.
+Use **`/ddrs-compose-bulk-workbook`**; the agent runs discover → shows scope checklist → asks approval → compose.
 
 ---
 
-## 2. Filters and ER intent — `ddrs-bulk-rating-scope` skill
+## Local run — what must be in the repo
 
-Filters limit **which design rows** become bulk xlsx rows. **EVENT COST ER** comes from the recipe (compose strategy + parameters), not manual Excel.
+| Item | Location |
+|------|----------|
+| Runner | `tools/ddrs/ddrs.pyz` |
+| Env JSON | `environment-configuration/<env>.json` (e.g. `environment-configuration-template-hardcode.json`) |
+| Seagull (real run) | Path in chat, or `tests-ddrs/ddrs-local.json` → `"seagull": "C:/…/seagull.exe"` (gitignored) |
+| Brownfield families (optional) | `tests-ddrs/shared-ddrs/bulk/<family>/` — merged into sandbox on discover |
 
-### Where QA edits
+**Slash:** `/ddrs-run-bulk-workbook` or `/ddrs-run-bulk-workbook voice-mt.xlsx` (agent picks env and steps).
 
-`ddrs-bulk-usage/tests-ddrs/design/bulk-rating-filters.md` — only:
+**Manual examples** (from repository root):
 
-- **`## QA intent — scope`** — prose: what is in/out of bulk
-- **`## QA intent — ER`** + `### <suite_id>` — prose: how to compute or source ER
-
-Sections **`## Event types`** … **`## Per suite overrides`** and **`## Compiled metadata`** are written by the **agent** after translating intent. QA does not edit them.
-
-Reference: `scope-inventory.md`. Layers: [bulk-rating-qa-scope-layers.md](bulk-rating-qa-scope-layers.md).
-
-### Intent compile — part of `/ddrs-compose-bulk-workbook`
-
-No separate slash. In the same **`/ddrs-compose-bulk-workbook`** run, after QA prose in **QA intent**, the agent runs: `show-qa-intent` → translation table in chat → `apply-compiled` → `preview-er-sample` → confirmation → `stamp-compiled-metadata` → `scope-preview` → compose.
-
-If intent changed, the agent rebuilds compiled sections **in that same compose run** (`filters-validate` warning, not a separate scenario).
-
-### Compiled layers (agent)
-
-| Layer | MD sections | Question |
-|-------|-------------|----------|
-| **1 — Horizontal scope** | Event types, Rate plans, Event classes, Charge segments, global row filters | What enters bulk at all? |
-| **2 — Per-suite sampling** | `sampling_preset`, `band_*`, **`max_rows`** | How many rows in xlsx? |
-| **2b — ER recipe** | `er_preset`, `er_strategy`, `scaling_units_divisor`, `costing_rule_match`, … | How to fill **EVENT COST ER** |
-
-- Executable keys live under **`## Per suite overrides`**; prose only in **QA intent**.
-- **`max_rows`** — hard cap for the runner; omit for full matrix (e.g. intl).
-
-### Typical layer-2 keys (per suite)
-
-| Key | Effect |
-|-----|--------|
-| `sampling_preset` | Built-in sampling preset (see example MD) |
-| `cost_groups_allow` / `band_allow_patterns` | Explicit allow lists |
-| `max_rows` | Max rows in that suite workbook |
-
-### Order (single `/ddrs-compose-bulk-workbook`)
-
-1. Rate plan + `init-filters` if needed.
-2. QA writes **`## QA intent`** (prose).
-3. Agent: `discover-suites` → intent compile → `scope-preview --qa-checklist` → `filters-validate`.
-4. Chat confirmation → `compose-suites --approve-scope` → validate workbooks.
-
-**`--row-selection` on compose** (not layer 1/2):
-
-| Value | Meaning |
-|-------|---------|
-| *(omitted)* | As in MD; blocks compose if rows > threshold (~200) until you pick full/shorten |
-| **`full`** | Keep `max_rows` from MD; confirm large suites |
-| **`shorten`** | Cap with `shorten_cap` where MD has no stricter `max_rows` |
-
-Optional: `persist-compose-policy` / `compose-suites --save-compose-policy`.
-
----
-
-## 3. Project Seagull and OCS adapt — `/ddrs-adapt-template`
-
-Skill **`ddrs-adapt-template`**. Use when reference templates **do not match** your OCS: AVPs, `Service-Context-Id`, `Origin-Host`/`Realm`, CCR sequence, Result-Code 5xxx.
-
-Compose does **not** replace this step for Diameter constants.
-
-### When to call
-
-- After discover/compose if sandbox **`family.json` → `values`** are empty (greenfield without brownfield merge).
-- After a failed run: OCS rejected CCR or rating mismatch — use a **rejected** or **successful** usage log as new reference.
-- Before a large run if reference `scenario.xml.tpl` was never captured from **your** OCS.
-
-### Inputs (from you)
-
-| Parameter | Description |
-|-----------|-------------|
-| **Family** | Folder name: `voice-domestic`, `voice-international`, `voice-roaming`, `data`, `sms`, … |
-| **Reference trace** | Seagull log of **one successful** usage on **your** OCS (CCR-I/U/T for voice/data; CCR-E for sms) |
-| **Variant** | Which `usage_types` / variant in `family.json` matches the log |
-
-**Family folder** (agent read/write):
-
-| Stage | Path |
-|-------|------|
-| Sandbox work | `ddrs-bulk-usage/tests-ddrs/shared-ddrs/bulk/<family>/` |
-| After promote | `tests-ddrs/shared-ddrs/bulk/<family>/` |
-
-Files: `family.json`, `scenario.xml.tpl`, `conf.client.xml.tpl`, `dictionary.xml` (or shared `bulk/dictionary.xml`).
-
-### Agent steps (skill)
-
-1. **Decode log** — `ddrs_decode` from `tools/ddrs/ddrs.pyz` + `dictionary.xml` → AVP tree per command.
-2. **Compare to `scenario.xml.tpl`** — per CCR order; if `CC-Request-Type` sequence mismatches (voice/data: 1,2,3; sms: 4) — **stop**, fix sequence first.
-3. **Diff table** for you:
-
-   | Group | Action |
-   |-------|--------|
-   | **Add** | AVP in reference, missing in tpl |
-   | **Change** | Value differs (project constants → `family.json` `values` + `@@NAME@@`) |
-   | **Remove candidate** | AVP only in tpl — remove only if you agree |
-
-   Session-specific values stay **tokens** (`@@MSISDN@@`, `@@CALLED_PARTY@@`, …); do not copy real MSISDN/IMSI from the log.
-
-4. **Edits after your confirmation** — only agreed diff rows.
-5. **Check** — `ddrs.pyz validate` (whole family in repo) and `run --dry-run` on a workbook for that family.
-
-### Runner tokens (do not hardcode from log)
-
-| Token | Workbook source |
-|-------|-----------------|
-| `MSISDN` | `CALLING NUMBER` |
-| `CALLING_PARTY`, `CALLED_PARTY` | `CALLING NUMBER` and `B` (swap when `mt: true` in `family.json`) |
-| `IMSI` | `IMSI` |
-| `CC_TIME` | `DURATION` (voice) |
-| `OCTETS_*` | `DURATION` / data fields |
-| `RATING_GROUP` | `RG` or `values.RATING_GROUP` |
-| `SESSION_ID`, `DESTINATION_*`, timestamps | runner computes from env/profile |
-
-Project constants (e.g. `Service-Context-Id`) — in **`variants.<name>.values`**, as `@@UPPER_CASE@@` in tpl.
-
-### Edit constraints (skill)
-
-- Do not change CCR count or order in `<traffic>`.
-- Voice: keep `@@CC_TIME@@`; data: `@@OCTETS_T_TOTAL@@`.
-- In `family.json` only `kind`, `mt`, `variants`; in variant — `usage_types`, `values`.
-- New variant — unique `[a-z0-9-]+`, no `usage_types` overlap with other families.
-
-### Adapt output
-
-- Updated **`scenario.xml.tpl`**, **`family.json`** if needed, rarely `conf.client.xml.tpl`.
-- Optional handoff: `ddrs-bulk-usage/tests-ddrs/design/adapt-template-handoff.md` after `family-propose`.
-
-Repeat if OCS returns 5xxx again — prefer reference from the **actual** rejected CCR.
-
----
-
-## 4. Local run — `/ddrs-run-bulk-workbook`
-
-### Inputs
-
-| Parameter | When the agent asks |
-|-----------|---------------------|
-| **Workbook** | `*.xlsx` from `tests-ddrs/input/` or `ddrs-bulk-usage/tests-ddrs/input/` (not `.result.xlsx`) |
-| **Env** | file from `environment-configuration/*.json` |
-| **Seagull** | only for **real** run (not dry-run) |
-
-Slash examples:
-
-```text
-/ddrs-run-bulk-workbook
-/ddrs-run-bulk-workbook voice-mt.xlsx
-/ddrs-run-bulk-workbook sandbox international-voice.xlsx
-/ddrs-run-bulk-workbook fre-numbers-voice.xlsx dry only
-```
-
-### Flow
-
-1. Check `tools/ddrs/ddrs.pyz` and (for live) Seagull.
-2. **`validate`** — workbook schema and families.
-3. **`run --dry-run`** — render scenarios, **no** OCS traffic (unless you skip dry).
-4. **`run`** with `--seagull` — real usages on OCS (chat confirmation).
-
-**`--project`:**
-
-- Workbook in `tests-ddrs/input/` → **`--project` not needed**.
-- Sandbox workbook → `--project ddrs-bulk-usage/tests-ddrs`.
-
-Promoted example:
+Sandbox workbook:
 
 ```bash
-python tools/ddrs/ddrs.pyz run tests-ddrs/input/<book>.xlsx \
-  --env environment-configuration/<env>.json \
-  --seagull "C:/path/to/seagull.exe"
-```
+python tools/ddrs/ddrs.pyz validate ddrs-bulk-usage/tests-ddrs/input/voice-mt.xlsx \
+  --project ddrs-bulk-usage/tests-ddrs
 
-Sandbox example:
-
-```bash
-python tools/ddrs/ddrs.pyz run ddrs-bulk-usage/tests-ddrs/input/<book>.xlsx \
+python tools/ddrs/ddrs.pyz run ddrs-bulk-usage/tests-ddrs/input/voice-mt.xlsx \
   --project ddrs-bulk-usage/tests-ddrs \
-  --env environment-configuration/<env>.json \
-  --seagull "C:/path/to/seagull.exe"
+  --env environment-configuration/environment-configuration-template-hardcode.json \
+  --dry-run
+
+python tools/ddrs/ddrs.pyz run ddrs-bulk-usage/tests-ddrs/input/voice-mt.xlsx \
+  --project ddrs-bulk-usage/tests-ddrs \
+  --env environment-configuration/environment-configuration-template-hardcode.json \
+  --seagull "C:/path/to/Seagull/seagull.exe"
 ```
 
-### Run outputs
+After **promote**, workbook under `tests-ddrs/input/` — same commands **without** `--project`.
 
-| Artifact | Path |
-|----------|------|
-| **Result workbook** | next to input: `<book>.result.xlsx` |
-| **Allure** | `<input-dir>/ddrs-results/<timestamp>/allure-results/` |
-
-**`.result.xlsx`** output columns per row include:
-
-| Column | Meaning |
-|--------|---------|
-| `STATUS` | Usage creation / stages |
-| `ERROR DESC` | Runner/OCS error text |
-| `SESSION ID` | Diameter session |
-| `BUCKET` | Bucket on success |
-| `EVENT COST AR` | Actual cost (ECA) |
-| `EVENT COST AR (ND)` | When present |
-| `TC STATUS` | PASSED / FAILED for the case |
-
-The agent summarizes FAILED rows by `TC ID`, `TC STATUS`, `ERROR DESC`.
-
-**Seagull:** if IDE shows `exit 255` / no log — run the same command in a **local PowerShell/cmd** shell.
+Results: `<book>.result.xlsx` beside the input; Allure under `input/ddrs-results/<timestamp>/`.
 
 ---
 
-## 5. Promote to canonical
+## Run on GitLab pipeline (ATP assistant)
 
-Only when explicitly asked:
+Use when you want the **ATP3 DDRS runner in CI**, not Seagull on your PC.
 
-1. Review `ddrs-bulk-usage/handoff.md` and `compose-report.md`.
-2. `validate` sandbox books.
-3. Copy approved `input/`, `shared-ddrs/`, optionally `design/` → `tests-ddrs/`.
+### Setup
 
-Handoff template: [handoff.template.md](handoff.template.md).
+1. Install **atp-tests-assistant** in the same test repo (see that package’s `docs/user-guide.md` after install).
+2. Create **`.atp-assistant/config.json`** at the **test repository root** (copy from atp-tests-assistant `docs/config.example.json`).
+3. **GitLab token** — not in `config.json`: set env `GITLAB_TOKEN` or first line of `.atp-assistant/gitlab-token` (gitignore). Needs permission to **run pipeline** on the ATP pipeline project.
+
+### Settings that matter for DDRS bulk
+
+File: `.atp-assistant/config.json`
+
+| Key | Meaning |
+|-----|---------|
+| `GITLAB_URL` | GitLab base URL |
+| `GITLAB_PROJECT_ID` | ATP **pipeline** project (not the test repo) |
+| `GITLAB_REF` | Branch of the pipeline project |
+| `RUN_TESTS_CONFIRM` | `true` — agent asks before each run (recommended) |
+| `variables` | Sent to GitLab when starting the pipeline |
+
+Inside **`variables`** (typical DDRS bulk scope run):
+
+| Variable | Example / role |
+|----------|----------------|
+| `ATP_APPLICATION_VERSION` | Runner image, e.g. `atp3-ddrs-runner:2.0.0-…` |
+| `ATP_TESTS_GIT_REPO_URL` | URL of **this** test repository |
+| `ATP_TESTS_GIT_REPO_BRANCH` | Branch pipeline checks out (must contain your xlsx path) |
+| `PIPELINE_RUNTIME_CONFIG` | Pipeline env file, e.g. `environments/atp3dev-devops-orchestrator.yaml` |
+| `EXECUTION_TYPE` | `scope` for a workbook path, or `test` for a named test case |
+| `EXECUTION_NAME` | Path in repo, e.g. `ddrs-bulk-usage/tests-ddrs/input/voice-mt.xlsx` or `tests-ddrs/input/voice-mt.xlsx` after promote |
+| `EXTRA_VARS` | Comma-separated runner overrides, e.g. `DDRS_OCS_HOST=…,DDRS_OCS_PORT=3868,DDRS_ECA_HOST=…,DDRS_ECA_USER=…,DDRS_ECA_PASS=…` |
+| `ENABLE_JIRA_INTEGRATION`, `SEND_WEBEX_NOTIFICATION` | Optional notifications |
+
+**Passwords:** keep `DDRS_ECA_PASS` (and similar) only in local `config.json` or pass once via agent `--set EXTRA_VARS=…` — do not commit secrets.
+
+Change environment for one run: **`/atp-set-environment`** `<name>` (sets `PIPELINE_RUNTIME_CONFIG`).  
+Show or edit config: **`/atp-config`**.
+
+### Chat commands
+
+| You say | Agent does |
+|---------|------------|
+| `/atp-run-tests` run scope `ddrs-bulk-usage/tests-ddrs/input/voice-mt.xlsx` | Sets vars, shows table, starts pipeline after confirm |
+| `/atp-run-tests` on `CI-Ivory` (example env name) | `atp-environment-set` then run with that `PIPELINE_RUNTIME_CONFIG` |
+| Change branch for this run | `--set ATP_TESTS_GIT_REPO_BRANCH=my-branch` |
+
+The pipeline clones **`ATP_TESTS_GIT_REPO_BRANCH`** — commit or push workbooks (sandbox or promoted path) to that branch before CI run.
+
+Many test repos add a short **`.atp-assistant/README.md`** beside `config.json` with team-specific pipeline project id and example `EXECUTION_NAME` paths.
 
 ---
 
-## 6. Common issues
+## Promote (optional)
 
-| Symptom | Action |
-|---------|--------|
-| Validate: `B must be digits` | Re-compose; fix alphabetic B or suite mapping |
-| Too many rows | Layer 2: `max_rows`, presets; on compose use `shorten` |
-| OCS 5xxx / wrong rating | `/ddrs-adapt-template` with log from **your** OCS |
-| Wrong calling/called (MT/MO) | Check suite in `suites-draft` / discover; fix compose mapping in package if needed |
-| Empty `values` in family | Brownfield merge from canonical or adapt-template |
-| Seagull 255 | Local console, `--seagull` path, full Seagull distribution |
+When sandbox books are approved, ask the agent to **promote**: copy `ddrs-bulk-usage/tests-ddrs/input/` (and families if needed) into `tests-ddrs/`. Then local run and `EXECUTION_NAME` can use `tests-ddrs/input/…` without `--project`.
 
 ---
 
 ## See also
 
-- [MODULE-OVERVIEW.md](MODULE-OVERVIEW.md) — **data sources A/B/C/D**, Mermaid, commands, QA questions
-- [README.md](../README.md) — install, skill list, safety
-- [AGENT-DESIGN.md](AGENT-DESIGN.md) — package developer architecture
-- [tools/compose/README.md](../tools/compose/README.md) — `ddrs_compose` CLI
+- [MODULE-WORKFLOW.md](MODULE-WORKFLOW.md) — full compose / filters / adapt / subscribers
+- [README.md](../README.md) — package layout, safety
+- [tools/compose/README.md](../tools/compose/README.md) — agent CLI reference

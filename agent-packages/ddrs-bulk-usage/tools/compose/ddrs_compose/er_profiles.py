@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from ddrs_compose.defaults import DEFAULT_A_PARTY
 from ddrs_compose.case_selection import apply_case_selection
 from ddrs_compose.er_intl_voice import IntlVoiceParams, build_intl_voice_rows
 from ddrs_compose.er_rate_plan_compose import (
@@ -157,7 +158,7 @@ def _costcode_pulse(profile: dict[str, Any], ctx: ProfileContext) -> list[list[A
         cost_groups=tuple(groups) if groups else None,
         cost_groups_exclude=tuple(exclude) if exclude else (),
         default_cost_band=profile.get("default_cost_band") or "",
-        a_party=profile.get("a_party") or "SA.Zain",
+        a_party=profile.get("a_party") or DEFAULT_A_PARTY,
         msisdn=msisdn or CostcodePulseParams.msisdn,
         imsi=imsi or CostcodePulseParams.imsi,
         account=account or CostcodePulseParams.account,
@@ -185,7 +186,7 @@ def _rating_band(profile: dict[str, Any], ctx: ProfileContext) -> list[list[Any]
         b_empty=profile.get("b_empty", True) is not False,
         b_from_subscriber_msisdn=profile.get("b_from_subscriber_msisdn") is True,
         a_from_band=profile.get("a_from_band") is True,
-        a_party=profile.get("a_party") or "SA.Zain",
+        a_party=profile.get("a_party") or DEFAULT_A_PARTY,
         msisdn=msisdn or RatingBandParams.msisdn,
         imsi=imsi or RatingBandParams.imsi,
         account=account or RatingBandParams.account,

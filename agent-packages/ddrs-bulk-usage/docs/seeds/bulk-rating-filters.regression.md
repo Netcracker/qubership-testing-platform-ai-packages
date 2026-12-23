@@ -1,17 +1,17 @@
-# Bulk rating scope filters (Zain regression seed)
+# Bulk rating scope filters (regression seed)
 
 Package copy for sandbox testing after `apm install` / `pip install -e tools/compose`.
 
 **Install into sandbox:**
 
 ```bash
-python -m ddrs_compose init-filters --repo-root <test-repo> --seed zain --force \
-  --rate-plan "<path>/Rate_plan_Configuration_V5.6.xlsx"
+python -m ddrs_compose init-filters --repo-root <test-repo> --seed regression --force \
+  --rate-plan "<path>/Rate_plan_Configuration_*.xlsx"
 ```
 
 Writes `ddrs-bulk-usage/tests-ddrs/design/bulk-rating-filters.md` and regenerates `scope-inventory.md`.
 
-Layer guide: `docs/bulk-rating-qa-scope-layers.md`. Suite map: copy in test repo `ddrs-bulk-usage/docs/zain-bulk-rating-filters.seed.md`.
+Layer guide: `docs/bulk-rating-qa-scope-layers.md`.
 
 ---
 
@@ -139,12 +139,12 @@ Executable keys drive compose; `intent_note` is documentation only.
 
 ### voice-roaming
 
-- sampling_preset: roaming_voice_ksa_bands
-- band_allow_patterns: *->KSA
+- sampling_preset: roaming_voice_home_bands
+- band_allow_patterns: *->Home
 - band_deny_patterns: *FUP*
 - sample_mode: spread
 - max_rows: 93
-- intent_note: visited-network→KSA bands; spread sample (696 unique bands in V5.6)
+- intent_note: visited-network→home bands; spread sample on large band sets
 
 ### voice-mt
 

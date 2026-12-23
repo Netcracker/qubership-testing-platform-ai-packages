@@ -11,9 +11,9 @@ def _write_sample_rate_plan(path: Path) -> None:
     wb.remove(wb.active)
     ec = wb.create_sheet("Eventclass")
     ec.append(["Event class name", "Event class description", "Rating Catalogue", "Rating Plan type"])
-    ec.append(["MO Usage", None, "Zain", "Prepaid"])
-    ec.append(["MO Roaming", "MO", "Zain", "Roaming"])
-    ec.append(["Roaming Data", None, "Zain", "Roaming"])
+    ec.append(["MO Usage", None, "MNO", "Prepaid"])
+    ec.append(["MO Roaming", "MO", "MNO", "Roaming"])
+    ec.append(["Roaming Data", None, "MNO", "Roaming"])
     re = wb.create_sheet("RatingElement")
     re.append(["Cost band"] + [""] * 17 + ["Rate plan"])
     re.append(["home"] + ["MO Usage"] + [""] * 16 + ["Voice Charges"])
@@ -22,7 +22,7 @@ def _write_sample_rate_plan(path: Path) -> None:
     re.append(["sms"] + ["MO Usage"] + [""] * 16 + ["SMS Charges"])
     cc = wb.create_sheet("Costcode")
     cc.append(["Costcode name", "Costcode", "Start date", "End date", "desc", "Cost group", "band", "cat", "Banding model"])
-    cc.append(["pk", "92", None, None, "", "Pakistan", "x", "Zain", "Non-Roaming Banding model"])
+    cc.append(["pk", "92", None, None, "", "Pakistan", "x", "MNO", "Non-Roaming Banding model"])
     wb.save(path)
 
 

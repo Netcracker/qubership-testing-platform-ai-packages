@@ -8,6 +8,13 @@ from typing import Any
 
 from openpyxl import load_workbook
 
+from ddrs_compose.defaults import (
+    DEFAULT_A_PARTY,
+    DEFAULT_SOURCE_COUNTRY,
+    DEFAULT_SUBSCRIBER_ACCOUNT,
+    DEFAULT_SUBSCRIBER_IMSI,
+    DEFAULT_SUBSCRIBER_MSISDN,
+)
 from ddrs_compose.er_rate_plan_common import (
     HEADERS,
     is_active,
@@ -33,8 +40,8 @@ DEFAULT_GROUPS = [
 
 @dataclass
 class IntlVoiceParams:
-    source_country: str = "Saudi Arabia"
-    a_party: str = "SA.Zain"
+    source_country: str = DEFAULT_SOURCE_COUNTRY
+    a_party: str = DEFAULT_A_PARTY
     usage_type: str = "International Voice"
     event_type: str = "Voice"
     direction: str = "MO"
@@ -43,9 +50,9 @@ class IntlVoiceParams:
     rate_plan: str = "Voice Charges"
     event_class: str = "MO Usage"
     groups: tuple[str, ...] = tuple(DEFAULT_GROUPS)
-    msisdn: str = "966581107891"
-    imsi: str = "420047526877970"
-    account: str = "2001563282"
+    msisdn: str = DEFAULT_SUBSCRIBER_MSISDN
+    imsi: str = DEFAULT_SUBSCRIBER_IMSI
+    account: str = DEFAULT_SUBSCRIBER_ACCOUNT
     tc_id_prefix: str = "INT_VMO_"
 
 

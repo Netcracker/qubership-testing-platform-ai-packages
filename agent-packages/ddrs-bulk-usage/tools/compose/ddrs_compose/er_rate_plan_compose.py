@@ -8,6 +8,12 @@ from typing import Any
 
 from openpyxl import load_workbook
 
+from ddrs_compose.defaults import (
+    DEFAULT_A_PARTY,
+    DEFAULT_SUBSCRIBER_ACCOUNT,
+    DEFAULT_SUBSCRIBER_IMSI,
+    DEFAULT_SUBSCRIBER_MSISDN,
+)
 from ddrs_compose.case_selection import apply_case_selection
 from ddrs_compose.row_filter import RowFilterSpec, cost_band_ok, rating_element_row_ok
 from ddrs_compose.er_rate_plan_common import (
@@ -36,10 +42,10 @@ class CostcodePulseParams:
     cost_groups: tuple[str, ...] | None = None
     cost_groups_exclude: tuple[str, ...] = ()
     default_cost_band: str = ""
-    a_party: str = "SA.Zain"
-    msisdn: str = "966581106291"
-    imsi: str = "420042565347876"
-    account: str = "2001563162"
+    a_party: str = DEFAULT_A_PARTY
+    msisdn: str = DEFAULT_SUBSCRIBER_MSISDN
+    imsi: str = DEFAULT_SUBSCRIBER_IMSI
+    account: str = DEFAULT_SUBSCRIBER_ACCOUNT
     tc_id_prefix: str = "RP_VMO_"
     b_use_costcode: bool = True
     case_selection: dict[str, Any] | None = None
@@ -59,10 +65,10 @@ class RatingBandParams:
     b_empty: bool = True
     b_from_subscriber_msisdn: bool = False
     a_from_band: bool = False
-    a_party: str = "SA.Zain"
-    msisdn: str = "966581106291"
-    imsi: str = "420047526877970"
-    account: str = "2001563282"
+    a_party: str = DEFAULT_A_PARTY
+    msisdn: str = DEFAULT_SUBSCRIBER_MSISDN
+    imsi: str = DEFAULT_SUBSCRIBER_IMSI
+    account: str = DEFAULT_SUBSCRIBER_ACCOUNT
     tc_id_prefix: str = "RP_"
     direction_override: str | None = None
     case_selection: dict[str, Any] | None = None

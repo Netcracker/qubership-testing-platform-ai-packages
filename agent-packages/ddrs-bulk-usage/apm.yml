@@ -1,4 +1,22 @@
 name: ddrs-bulk-usage
-version: 0.2.0
-description: Compose DDRS bulk workbooks into ddrs-bulk-usage sandbox, adapt templates, and run locally with ddrs.pyz. Includes tools/compose Python package.
+version: 0.3.0
+description: >-
+  DDRS bulk workbook compose (sandbox), template adapt, local run via ddrs.pyz.
+  apm install deploys skills/commands and activates editable tools/compose in
+  the test repo (.workplace); compose sources are not copied into tools/.
 author: Qubership
+
+scripts:
+  activate: scripts/activate.sh
+
+x-workplace:
+  schemaVersion: 1
+  type: module
+  targetRoles: []
+  optional: true
+  standaloneOnly: false
+  contextSkills: []
+  activate:
+    script: scripts/activate.sh
+    markerFile: .workplace/activated/ddrs-bulk-usage.marker
+    movesRuntimeFolder: false

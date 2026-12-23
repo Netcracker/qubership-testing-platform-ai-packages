@@ -1,8 +1,8 @@
 # Agent design: DDRS bulk workbook (case assembly + local run)
 
 > **Status:** v1 — design-in → xlsx-out. **Required user input:** configuration workbook `Rate_plan_Configuration_*.xlsx` (§2.1). **`ddrs-project.json` is not input** — it is a **compiled plan** after `discover-suites` in the sandbox (`ddrs-bulk-usage/tests-ddrs/design/`), optionally promoted to `tests-ddrs/`. Pipeline: rate plan → discover → agree on `suites-draft.md` → `compose-suite(s)` → `validate`. ER is a **named strategy** in compiled `er_profiles`, not hardcoded per family folder.  
-> **Package repository:** `agent-packages/ddrs-bulk-usage` in [qubership-testing-platform-ai-packages](https://github.com/Netcracker/qubership-testing-platform-ai-packages).  
-> **Related repositories:** [atp3-ddrs-runner](https://github.com/Netcracker/atp3-ddrs-runner) (`ddrs.pyz`), project test repository (e.g. `zain-tests-arco`), legacy bulk in `zain-tests/Seagull/diameter-env/bulk-usage`.
+> **Package repository:** `agent-packages/ddrs-bulk-usage` in the QTP AI packages monorepo.
+> **Related repositories:** `atp3-ddrs-runner` (`ddrs.pyz`), the customer **test repository** (sandbox under `ddrs-bulk-usage/tests-ddrs/`), optional legacy bulk trees for migration reference only.
 
 ---
 
@@ -47,7 +47,7 @@ Project specifics are **read from the test repository** the user opened and from
 
 - **Full** automatic materialization of `scenario.xml.tpl` and Seagull templates without OCS (**draft** `family.json` and suite catalog — in compose/discovery scope; **adaptation** — `ddrs-adapt-template`).
 - **seagull-diameter-scenarios** package (authoring single scenarios from traffic capture) — see §8; it does not replace bulk DDRS.
-- Legacy runner `bulk-runner.js` in `zain-tests` — knowledge source and reference scripts; target path — **schema v2 + `ddrs.pyz`**.
+- Legacy runner `bulk-runner.js` in older test repos — knowledge source only; target path — **schema v2 + `ddrs.pyz`**.
 - Mandatory **case list**, **ER formula design**, or `build-*.js` scripts — see §2.
 
 ---
@@ -148,7 +148,7 @@ The agent **does not invent** ER: either a source from the tables below, or the 
 
 | What | Why |
 |-----|--------|
-| **`build-int-voice-input.js`**, `build-fre-numbers-input.js`, `build-data-input.js`, and any **`build-*.js`** | Local helpers in legacy `zain-tests`; **not present** in **ATP3 repo** (e.g. `zain-tests-arco`); not part of `ddrs.pyz` or test contract |
+| **`build-int-voice-input.js`**, `build-fre-numbers-input.js`, `build-data-input.js`, and any **`build-*.js`** | Local helpers in legacy test repos; **not** part of `ddrs.pyz` or the ATP3 test contract |
 | Running **`node build-…`** as mandatory agent step | Depends on Node/SheetJS and foreign code in case repo |
 | **`Rating catalog TC's.xlsx`** | Inspiration reference; may be absent in run repo (§5.1) |
 | **`ddrs-project.json` before first discover** | Not required; file appears as **discover output** (§2.1.2); promote to `tests-ddrs/` optional |
@@ -222,7 +222,7 @@ Dependency: `tdm-test-data-assistant` (subscribers from TDM) — optional for �
 - After run: **`.result.xlsx`** with `EVENT COST AR`, `TC STATUS` (`PASSED` if AR = ER), Allure per row.
 - Documentation: `atp3-ddrs-runner/README.md`, `docs/bulk-pipeline.md`.
 
-### 3.3 Reference project `zain-tests-arco`
+### 3.3 Reference ATP3 test repository layout
 
 Typical layout for local bulk:
 
@@ -277,15 +277,15 @@ flowchart LR
   WS --> Promote[user promote to canon]
 ```
 
-### 3.4 Legacy bulk (`zain-tests/Seagull/diameter-env/bulk-usage`)
+### 3.4 Legacy bulk (pre-ATP3 trees)
 
-Manual and semi-automatic case assembly; **golden ER logic** for Zain. **Not** part of mandatory ATP3 inputs (§2.6).
+Manual and semi-automatic case assembly in older test repositories. **Not** part of mandatory ATP3 inputs (§2.6).
 
 | Artifact | Role |
 |----------|------|
 | `input/international-voice.xlsx` | **Target row shape** for ATP3: ER filled, AR/STATUS/TC STATUS empty before run |
 | `Rating catalog TC's.xlsx` | **Legacy reference only** (often absent in ATP3 repo): manual “inspiration matrix” |
-| `Rate_plan_Configuration_V5.6.xlsx` | Sample **expected** design workbook (§2.1); ER formula — §2.1.1, §6 |
+| `Rate_plan_Configuration_*.xlsx` | Sample **expected** design workbook (§2.1); ER formula — §2.1.1, §6 |
 | `build-int-voice-input.js`, `build-fre-numbers-input.js`, `build-data-input.js` | **Reference only:** local generators; golden for agent development; **do not** run by default |
 | `bulk-runner.js` + `run-bulk-usage.bat` | Old runner (Node); not target ATP3 path |
 
@@ -334,7 +334,7 @@ flowchart LR
 
 `STATUS`, `ERROR DESC`, `SESSION ID`, `BUCKET`, `EVENT COST AR`, `EVENT COST AR (ND)`, `TC STATUS`.
 
-Example target file: `zain-tests/.../input/international-voice.xlsx` (and copy in `zain-tests-arco/tests-ddrs/input/international-voice.xlsx`).
+Example target file: `tests-ddrs/input/international-voice.xlsx` in the customer test repository.
 
 **Write rules:** identifiers as **text** (leading zeros); `EVENT COST ER` — decimal number in sheet currency (SAR), not a “0” placeholder without agreement.
 
@@ -368,7 +368,7 @@ Agent on run-local only **explains** result; does not recalculate ER.
 | QA matrix / CSV / own xlsx | `EVENT COST ER` column | **Yes** — if user **brought** matrix | `ddrs-build-workbook` |
 | Composition from rate plan | ER calculation | **Yes** — **default** for target agent | Package module; rows not from user |
 | `Rate_plan_Configuration_*.xlsx` | Rows + ER ingredients; calc per agreed formula | **Yes** — **expected** input (§2.1) | Package module; golden legacy JS only in development |
-| Ready input workbook (ATP3 sample) | ER already filled | **Yes** — row form reference | `international-voice.xlsx`, `zain-tests-arco/tests-ddrs/input/*` |
+| Ready input workbook (ATP3 sample) | ER already filled | **Yes** — row form reference | `tests-ddrs/input/international-voice.xlsx` and siblings |
 | Manual entry | User | **Yes** | `ddrs-build-workbook` |
 | `Rating catalog TC's.xlsx` | Catalog sections, **L (Price)** → ER | **No** — file may be absent | Legacy reference only; see §2.6 |
 
@@ -572,7 +572,7 @@ Diff implementation — **deterministic package module** (openpyxl + same extrac
 
 When **several** rate plan deliveries in repo, agent asks path / `design_tag` (§2.5).
 
-**Canonical name vs version:** team may keep one `international-voice.xlsx` (`full_replace` + git) **or** pair `…-V5.6.xlsx` / `…-V5.7.xlsx` (`new_file`). Both OK; policy fixed in `suites[].workbook` (`output` + optional `output_alt_pattern`).
+**Canonical name vs version:** team may keep one `international-voice.xlsx` (`full_replace` + git) **or** versioned names such as `…-r12.xlsx` / `…-r13.xlsx` (`new_file`). Both OK; policy fixed in `suites[].workbook` (`output` + optional `output_alt_pattern`).
 
 #### 5.4.5 Batch “all suites” on design update
 
@@ -600,7 +600,7 @@ Rate plan delta **does not apply**; duplicates are matrix responsibility. On xls
 Documented algorithm (human doc at case author; golden — legacy `build-int-voice-input.js`, **not runtime**):
 
 1. **Costcode:** prefix `B` → cost group (Non-Roaming).
-2. **CrossReferrence:** `SOURCE = Saudi Arabia` → `Home-><Country>` band.
+2. **CrossReferrence:** `SOURCE = <home country>` → `Home-><Country>` band.
 3. **RatingElement:** band + `MO Usage` + `Voice Charges` + active row → **Charge rate** (SAR, do not divide by 1e8).
 4. **Costingrules:** pulse rule (e.g. `Voice International - Pulse 60`) → scale unit size (60).
 5. **Outside workbook:** `SCALING_UNITS_DIVISOR` from `inputbinding` (Voice) = **30** (project constant in script).
@@ -662,8 +662,8 @@ Fields `workspace_root` / `canonical_root` (opt.): explicit §3.5 roots; else CL
     }
   },
   "design_sources": {
-    "rate_plan_workbook": "ddrs-bulk-usage/tests-ddrs/design/sources/Rate_plan_Configuration_V5.6.xlsx",
-    "design_tag": "V5.6"
+    "rate_plan_workbook": "ddrs-bulk-usage/tests-ddrs/design/sources/Rate_plan_Configuration_sample.xlsx",
+    "design_tag": "sample"
   },
   "suites": [
     {
@@ -716,7 +716,7 @@ Fields `workspace_root` / `canonical_root` (opt.): explicit §3.5 roots; else CL
 
 ```json
 "design_sources": {
-  "rate_plan_workbook": "tests-ddrs/design/Rate_plan_Configuration_V5.6.xlsx",
+  "rate_plan_workbook": "tests-ddrs/design/Rate_plan_Configuration_sample.xlsx",
   "qa_catalog_workbook": "tests-ddrs/design/my-qa-case-matrix.xlsx"
 },
 "er_profiles": {
@@ -995,7 +995,7 @@ Build `ddrs.pyz`: `atp3-ddrs-runner/ddrs-scripts/build-pyz.sh` → place in `too
 - [ ] Two skills §1.1; text without project names (§1.2).
 - [ ] Matrix branch without config = previous build-workbook behavior.
 - [ ] Run skill end-to-end with user confirmation.
-- [ ] Suite discovery: on one rate plan draft `suites` agrees with reference QA catalog sheets (§13) and `family.json` in `zain-tests-arco`.
+- [ ] Suite discovery: on one rate plan draft `suites` agrees with optional QA catalog sheets (§13) and project `family.json`.
 - [ ] Greenfield: agent issues family blueprint + does not call `validate` until tpl exists; after adapt — compose + validate.
 - [ ] Design delta MVP: diff-report on updated rate plan for reference suite; `full_replace` and `new_file`; duplicate guard on `tc_id`.
 - [ ] Design version: `design_tag` in config or in output name when `new_file`.
@@ -1006,17 +1006,16 @@ Build `ddrs.pyz`: `atp3-ddrs-runner/ddrs-scripts/build-pyz.sh` → place in `too
 
 Project names and paths below are **not** copied into skills (§1.2).
 
-| Purpose | Path |
+| Purpose | Path (relative to workspace / monorepo) |
 |------------|------|
-| Example input workbook | `C:\Users\elbe0116\Documents\zain-tests\Seagull\diameter-env\bulk-usage\input\international-voice.xlsx` |
-| Rate plan design (sample expected input, §2.1) | `...\bulk-usage\Rate_plan_Configuration_V5.6.xlsx` |
-| QA TC catalog (**reference, not in ATP3**) | `...\bulk-usage\Rating catalog TC's.xlsx` — may be absent in run project |
-| Int voice generator (**reference only**) | `...\bulk-usage\build-int-voice-input.js` — do not require from user |
-| Human ER spec | `C:\Users\elbe0116\Downloads\ER-FROM-DESIGN-WORKBOOK.md` |
+| Example input workbook | `<legacy-test-repo>/…/input/international-voice.xlsx` or `tests-ddrs/input/international-voice.xlsx` |
+| Rate plan design (§2.1) | user-provided `Rate_plan_Configuration_*.xlsx` |
+| QA TC catalog (**optional**) | user-provided rating catalog xlsx — may be absent |
+| Int voice generator (**reference only**) | legacy `build-int-voice-input.js` — not required |
+| Human ER spec | optional external markdown (team-owned) |
 | ATP3 runner README | `atp3-ddrs-runner/README.md` |
-| Package skills | `qubership-testing-platform-ai-packages/agent-packages/ddrs-bulk-usage/.apm/skills/` |
-| Seagull scenarios package | `agent-packages/seagull-diameter-scenarios/` |
-| ATP3 bulk test repo example | `zain-tests-arco/tests-ddrs/` |
+| Package skills | `agent-packages/ddrs-bulk-usage/.apm/skills/` |
+| Sandbox compose output | `ddrs-bulk-usage/tests-ddrs/` in the test repository |
 
 ---
 

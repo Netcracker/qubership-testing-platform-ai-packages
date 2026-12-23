@@ -91,8 +91,8 @@ def test_parse_per_suite_sampling_keys(tmp_path: Path) -> None:
 
 ### voice-roaming
 
-- sampling_preset: roaming_voice_ksa_bands
-- band_allow_patterns: *KSA*, Home->*
+- sampling_preset: roaming_voice_home_bands
+- band_allow_patterns: *Region*, Home->*
 - max_rows: 93
 
 ## Compose policy
@@ -103,8 +103,8 @@ require_filters: true
     )
     f = parse_bulk_rating_filters(md)
     ov = f.suite_overrides["voice-roaming"]
-    assert ov.entries["sampling_preset"] == "roaming_voice_ksa_bands"
-    assert ov.get_list("band_allow_patterns") == ["*KSA*", "Home->*"]
+    assert ov.entries["sampling_preset"] == "roaming_voice_home_bands"
+    assert ov.get_list("band_allow_patterns") == ["*Region*", "Home->*"]
     assert ov.get_int("max_rows") == 93
     assert suite_has_executable_sampling(ov)
 

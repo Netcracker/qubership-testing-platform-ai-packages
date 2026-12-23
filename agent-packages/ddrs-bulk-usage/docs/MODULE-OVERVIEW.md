@@ -1,7 +1,7 @@
 # DDRS bulk-usage — module overview
 
 Data map, QA questions, and commands for the `ddrs-bulk-usage` package.  
-Step-by-step user guide: [USER-GUIDE.md](USER-GUIDE.md). Detailed architecture: [AGENT-DESIGN.md](AGENT-DESIGN.md).
+Short user guide: [USER-GUIDE.md](USER-GUIDE.md). Workflow depth: [MODULE-WORKFLOW.md](MODULE-WORKFLOW.md). Architecture: [AGENT-DESIGN.md](AGENT-DESIGN.md).
 
 ---
 
@@ -49,7 +49,7 @@ flowchart TB
   end
 
   subgraph slash_compose["Slash: /ddrs-compose-bulk-workbook"]
-    GATE_REPO{"Repo ready?<br/>pyz + tests-ddrs"}
+    GATE_REPO{"Repo ready?<br/>pyz + tests-ddrs<br/>or --soft-repo-gate"}
     CMD_W["ddrs_compose check-repo<br/>ensure-workspace"]
     CMD_INIT["init-filters<br/>bulk-rating-filters.md"]
     QA_INTENT["QA writes ## QA intent<br/>scope + ER in prose"]
@@ -61,10 +61,12 @@ flowchart TB
     CMD_FVAL["filters-validate --rate-plan"]
     GATE_SCOPE{"<b>QA approves scope</b><br/>in chat?"}
     GATE_ROWS{"Rows &gt; ~200?<br/>choose full / shorten"}
-    CMD_COMPOSE["compose-suites --approve-scope<br/>opt. --row-selection<br/>--use-template --strict"]
+    CMD_COMPOSE["compose-suites --approve-scope<br/>opt. row-selection / soft gate<br/>subscriber apply + seed"]
     ART_XLSX["sandbox input/*.xlsx<br/>compose-report.md"]
     CMD_VAL["ddrs.pyz validate<br/>each book"]
     HANDOFF["handoff.md"]
+    SUB_BIND["subscriber-bindings.json"]
+    CMD_SUB["apply-subscribers<br/>one or --all"]
   end
 
   subgraph slash_adapt["Slash: /ddrs-adapt-template"]
@@ -94,7 +96,7 @@ flowchart TB
   QCAT --> CMD_DISC
   CANON --> CMD_DISC
 
-  GATE_REPO -->|yes| CMD_W
+  GATE_REPO -->|full or soft| CMD_W
   CMD_W --> CMD_INIT
   CMD_INIT --> QA_INTENT
   QA_INTENT --> CMD_DISC
@@ -109,8 +111,12 @@ flowchart TB
   GATE_SCOPE -->|yes| GATE_ROWS
   GATE_ROWS --> CMD_COMPOSE
   CMD_COMPOSE --> ART_XLSX
+  ART_XLSX --> SUB_BIND
+  SUB_BIND -->|optional re-apply| ART_XLSX
   ART_XLSX --> CMD_VAL
   CMD_VAL --> HANDOFF
+  HANDOFF --> CMD_SUB
+  CMD_SUB --> ART_XLSX
 
   READY --> CMD_VAL
   HANDOFF --> GATE_ADAPT
@@ -211,14 +217,15 @@ Skill **`ddrs-bulk-rating-scope`** — scope/ER rules **inside** compose; no sep
 
 | Command | Role |
 |---------|------|
-| `check-repo` | Gate: `tools/ddrs/ddrs.pyz`, `tests-ddrs/` |
+| `check-repo` | Gate: `tools/ddrs/ddrs.pyz`, `tests-ddrs/`; `--soft-repo-gate` warns and exit 0 |
 | `ensure-workspace` | Directories under `ddrs-bulk-usage/tests-ddrs/` |
 | `init-filters` | Create `bulk-rating-filters.md`; optional `scope-inventory.md` |
 | `discover-suites` | **Design-first:** `--rate-plan`, `--force`; optional `--event-catalog`, `--catalog` |
 | `show-qa-intent` / `apply-compiled` / `preview-er-sample` / `stamp-compiled-metadata` | QA intent compile |
 | `scope-preview` | Suite preview; `--qa-checklist` for chat |
 | `filters-validate` | Blockers + sampling/ER warnings |
-| `compose-suite` / `compose-suites` | Write xlsx; **`--approve-scope` required** |
+| `compose-suite` / `compose-suites` | Write xlsx; **`--approve-scope` required**; auto-apply + seed `subscriber-bindings.json`; `--no-sync-*` / `--no-apply-*`; `--soft-repo-gate` skips runner validate in handoff |
+| `apply-subscribers` | Patch subscriber columns after JSON/TDM changes; `--all` / `--workbook` / `--suite`; `--persist-plan` |
 | `persist-compose-policy` | Save `row_selection` in MD after agreement |
 | `list-event-types` | Names from EventTypeDefinition |
 | `list-strategies` | Registered `er_profile.type` values |
@@ -246,10 +253,10 @@ Full examples: [tools/compose/README.md](../tools/compose/README.md).
 |-------|----------|------------------|
 | Compose start | Path to rate plan; EventTypeDefinition / QA catalog? | No rate plan → design-first cannot start |
 | After discover | Agree with suites in `suites-draft.md`? | Recommended before intent compile |
-| QA intent (filters) | QA writes **prose** in sandbox `ddrs-bulk-usage/tests-ddrs/design/bulk-rating-filters.md`: **`## QA intent — scope`** (in/out of bulk) and **`## QA intent — ER`** with **`### <suite_id>`** per discover suite (how to compute **EVENT COST ER** and sampling). Not xlsx columns — layer 0 only; agent compiles to Event types / Per suite overrides. Template and field examples: [bulk-rating-filters.template.md](bulk-rating-filters.template.md), [bulk-rating-filters.example.md](bulk-rating-filters.example.md); layers: [bulk-rating-qa-scope-layers.md](bulk-rating-qa-scope-layers.md) | Needed for meaningful compiled; without it — defaults and `filters-validate` warnings |
+| QA intent (filters) | QA writes **prose** in sandbox `ddrs-bulk-usage/tests-ddrs/design/bulk-rating-filters.md`: **`## QA intent — scope`** (in/out of bulk) and **`## QA intent — ER`** with **`### <suite_id>`** per discover suite (how to compute **EVENT COST ER** and sampling). Not xlsx columns — layer 0 only; agent compiles to Event types / Per suite overrides. Template and field examples: [bulk-rating-filters.template.md](bulk-rating-filters.template.md), [bulk-rating-filters.example.md](bulk-rating-filters.example.md); layers: [bulk-rating-qa-scope-layers.md](bulk-rating-qa-scope-layers.md); ER map (prose vs Python): [ER-RECIPE-REFERENCE.md](ER-RECIPE-REFERENCE.md) | Needed for meaningful compiled; without it — defaults and `filters-validate` warnings |
 | After `preview-er-sample` | ER samples look correct? | Recommended before compose |
-| `scope-preview --qa-checklist` | Approve scope? | **Yes** — no `--approve-scope` without it |
-| Before compose | Rows > threshold → `full` or `shorten`? | **Yes** — else compose refuses |
+| `scope-preview --qa-checklist` | Approve scope? | **Yes** — agent stops turn 1 here; user **yes** in chat required before compose. CLI `--approve-scope` only **after** that yes (not a substitute). |
+| Before compose | Rows ≥ threshold → `full` or `shorten`? | **Yes** — agent must ask; do not default to `full` |
 | Adapt | Which family; reference log; diff Add/Change/Remove | No confirmed diff → no tpl edits |
 | Run | Which xlsx, env; live OCS or dry-run | Live needs Seagull |
 | Promote | Copy to canonical `tests-ddrs/`? | Only on explicit request |

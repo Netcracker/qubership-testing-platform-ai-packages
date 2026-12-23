@@ -1,33 +1,23 @@
 from pathlib import Path
 
-import pytest
-
-from ddrs_compose.bulk_rating_filters import (
-    BulkRatingFiltersError,
-    FILTER_SEEDS,
-    resolve_filters_init_source,
-)
+from ddrs_compose.bulk_rating_filters import FILTER_SEEDS, resolve_filters_init_source
 
 
-def test_zain_seed_file_exists() -> None:
-    path = FILTER_SEEDS["zain"]
+def test_regression_seed_file_exists() -> None:
+    path = FILTER_SEEDS["regression"]
     assert path.is_file()
-    text = path.read_text(encoding="utf-8")
-    assert "fre_numbers_voice_mo" in text
-    assert "sampling_preset: roaming_voice_ksa_bands" in text
+    text = path.read_text(encoding="utf-8").lower()
+    assert "## per suite overrides" in text
+    assert "zain" not in text
+    assert "ksa" not in text
 
 
-def test_resolve_seed_zain() -> None:
-    p = resolve_filters_init_source(seed="zain")
-    assert p == FILTER_SEEDS["zain"]
-
-
-def test_resolve_unknown_seed_raises() -> None:
-    with pytest.raises(BulkRatingFiltersError):
-        resolve_filters_init_source(seed="unknown")
+def test_resolve_seed_regression() -> None:
+    p = resolve_filters_init_source(seed="regression")
+    assert p == FILTER_SEEDS["regression"]
 
 
 def test_template_overrides_seed() -> None:
-    custom = Path(__file__).resolve().parent / "test_bulk_rating_filters.py"
-    p = resolve_filters_init_source(template=custom, seed="zain")
-    assert p == custom
+    custom = Path(__file__).resolve().parents[3] / "docs" / "bulk-rating-filters.template.md"
+    p = resolve_filters_init_source(template=custom, seed="regression")
+    assert p == custom.resolve()

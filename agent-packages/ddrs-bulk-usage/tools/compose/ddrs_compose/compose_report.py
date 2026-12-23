@@ -81,7 +81,13 @@ def print_compose_banner(
     print("=" * 72, file=file)
 
 
-def write_compose_report_md(layout: RepoLayout, results: list[ComposeSuiteResult]) -> Path:
+def write_compose_report_md(
+    layout: RepoLayout,
+    results: list[ComposeSuiteResult],
+    *,
+    runner_validate_skipped: bool = False,
+    repo_gate_warnings: list[str] | None = None,
+) -> Path:
     out = layout.workspace_design(COMPOSE_REPORT_FILENAME)
     filters_note = layout.workspace_design(FILTERS_FILENAME).relative_to(layout.repo_root).as_posix()
     lines = [
@@ -107,5 +113,21 @@ def write_compose_report_md(layout: RepoLayout, results: list[ComposeSuiteResult
                 f"| {r.suite_id} | `{wb}` | {r.row_count} | {r.er_strategy} | {filt or '-'} | {warn} |"
             )
     lines.append("")
+    if runner_validate_skipped:
+        lines.extend(
+            [
+                "## Runner validate",
+                "",
+                "Skipped for this run (design-only / soft repo gate). Install `tools/ddrs/ddrs.pyz` "
+                "and run `ddrs.pyz validate` before promote or local run.",
+                "",
+            ]
+        )
+    if repo_gate_warnings:
+        lines.append("## Repo gate warnings")
+        lines.append("")
+        for w in repo_gate_warnings:
+            lines.append(f"- {w}")
+        lines.append("")
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return out
