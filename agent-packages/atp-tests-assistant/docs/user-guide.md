@@ -10,9 +10,16 @@ apm install --target claude Netcracker/qubership-testing-platform-ai-packages/ag
 
 The command installs from the default branch. To install a release, add `#<tag>` to the end of the command.
 
-For OpenCode, install
-[atp-tests-assistant-opencode](../../atp-tests-assistant-opencode/docs/user-guide.md) instead: it brings this package
-and the commands for the `/` menu of OpenCode.
+For OpenCode, use `--target opencode`:
+
+```bash
+apm install --target opencode Netcracker/qubership-testing-platform-ai-packages/agent-packages/atp-tests-assistant
+```
+
+OpenCode 2.0.23 or later is required. APM writes the skills to `.agents/skills/` and the commands to
+`.opencode/commands/`. Run `apm compile` once, so that the instruction of the package reaches `AGENTS.md`. OpenCode
+reads the commands, the skills, and the config as they are, so it needs no restart; restart it only when a command
+does not appear in the `/` menu.
 
 You need Python 3.9 or later on the machine. The scripts use only its standard library.
 

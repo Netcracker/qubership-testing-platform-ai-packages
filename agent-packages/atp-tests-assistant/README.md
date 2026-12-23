@@ -37,6 +37,15 @@ The package instruction
 [atp-tests-assistant](.apm/instructions/atp-tests-assistant.instructions.md) applies to a plain request: the agent
 takes the answer from the script, shows it as printed, and never reads or asks for the token.
 
+## OpenCode
+
+OpenCode shows commands in its `/` menu but not skills, so the package ships one command file beside each command
+skill, in its own `.apm/prompts/`. APM writes the skills to `.agents/skills/` and the commands to
+`.opencode/commands/`, and `/atp-run-tests` there loads the command skill of that name and follows it, as in Claude
+Code. OpenCode 2.0.23 or later is required: versions before it ignore the metadata of the command skills, so the
+model can start a command skill on its own. On a harness whose skills already appear as commands, such as Claude
+Code, the command file adds nothing: the skill already appears in the `/` menu under the same name.
+
 ## Settings
 
 The package keeps its settings in one file, `.atp-assistant/config.json`. A script looks for it from the working
@@ -325,5 +334,6 @@ the errors, and the check of the local tests folder. With real Git and a reposit
 the clone and the update of the local tests. With a stand-in for the Playwright command line, it checks the local
 run, and needs Node.js for that. With a fake orchestrator, it also checks the run of a pipeline, the progress lines,
 the live state file of a run in `.atp-assistant/runs/`, the search for business identifiers, and the links to them. A module of its own
-checks the fallbacks of the search when no bridge job names the child pipeline. It does not test how
+checks the fallbacks of the search when no bridge job names the child pipeline, and another one compares the command
+files of `.apm/prompts/` with the command skills of the package. It does not test how
 the agent reads a request.
