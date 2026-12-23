@@ -71,7 +71,9 @@ jobs:
             if [ "$tag_name" = "$TAG" ]; then break; fi
             previous="$tag_name"
           done < <(git tag --list "${PACKAGE}-v*" | sort -V)
-          pattern="^chore\\(${PACKAGE}\\): release"
+          # git --grep is a basic regular expression, where \\( groups; a literal parenthesis
+          # goes into a character class, which both regex dialects read the same way.
+          pattern="^chore[(]${PACKAGE}[)]: release"
           notes="$(mktemp)"
           {
             if [ -n "$previous" ]; then
