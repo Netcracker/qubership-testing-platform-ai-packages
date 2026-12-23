@@ -1,9 +1,0 @@
-name: file-compare-opencode
-version: 0.1.0
-description: Slash commands of file-compare for OpenCode, which lists commands but not skills in its slash menu.
-author: Qubership
-dependencies:
-  apm:
-    # The main package from the same repository and the same ref (branch, tag, or commit) as this one.
-    - git: parent
-      path: agent-packages/file-compare

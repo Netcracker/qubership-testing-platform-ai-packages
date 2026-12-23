@@ -11,7 +11,6 @@ in its own folder under `agent-packages/` and installs on its own.
 | [allure-results-compare](agent-packages/allure-results-compare/README.md)                   | Lists the runs of Allure results, local or on S3, and compares the results of two runs |
 | [seagull-diameter-scenarios](agent-packages/seagull-diameter-scenarios/README.md)           | Turns recorded Diameter requests and responses into Seagull scenarios                  |
 | [file-compare](agent-packages/file-compare/README.md)                                       | Compares two files and reports the differences by format coordinates                   |
-| [file-compare-opencode](agent-packages/file-compare-opencode/README.md)                     | The commands of file-compare for OpenCode                                              |
 
 ## Install a package
 
@@ -19,8 +18,7 @@ Run `apm install` in the folder in which you start your agent.
 
 ### Released packages
 
-Install a released package pinned to its release tag. A tag carries the package name as a prefix, and paired
-packages keep their version numbers independent:
+Install a released package pinned to its release tag. A tag carries the package name as a prefix:
 
 ```bash
 apm install --target claude Netcracker/qubership-testing-platform-ai-packages/agent-packages/atp-tests-assistant#atp-tests-assistant-v0.17.3
@@ -36,29 +34,10 @@ apm install --target claude Netcracker/qubership-testing-platform-ai-packages/ag
 
 The steps for each package are in its `README` and user guide.
 
-## Paired packages
+## Former paired packages
 
-One package still ships as a pair. A `-opencode` package holds the slash commands of its base package for OpenCode,
-which does not show skills in its slash menu:
-
-| Base package   | OpenCode sibling        |
-| -------------- | ----------------------- |
-| `file-compare` | `file-compare-opencode` |
-
-`atp-tests-assistant` and `allure-results-compare` used to ship as pairs too; they now carry their commands in their
-own packages, and one install serves every harness, including OpenCode. Remove a remaining install of a former
-sibling with `apm uninstall <sibling>` before you install the base package: both installs deploy the same skills,
-and the set mixes two versions of them.
-
-Each `-opencode` package declares its base package as a dependency with `git: parent`. APM resolves that dependency
-to the same ref (tag, branch, or commit) from which the `-opencode` package itself was installed, so the base
-package always arrives from the same commit as the sibling. From this follow the install rules:
-
-- Install exactly one package of a pair: the `-opencode` package on OpenCode, the base package on every other
-  harness. One install line deploys both sides of the pair, because the `-opencode` package pulls the base
-  package from the same ref.
-- Never install the two packages of a pair from different refs. If you pin the base package to one tag and the
-  `-opencode` package to a tag on a different commit, APM deploys the base package twice, and the installed set
-  mixes two versions of the same skills. If you do install both lines, both must name the same ref.
-- Do not align the version numbers of a pair. The numbers are independent, and the pairing is carried by the
-  ref, not by the numbers.
+`atp-tests-assistant`, `allure-results-compare`, and `file-compare` used to ship with a `-opencode` sibling that
+held their slash commands for OpenCode, which does not show skills in its slash menu. They now carry their commands
+in their own packages, and one install serves every harness, including OpenCode. Remove a remaining install of a
+former sibling with `apm uninstall <sibling>` before you install the base package: both installs deploy the same
+skills, and the set mixes two versions of them.

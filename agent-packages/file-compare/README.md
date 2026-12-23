@@ -26,6 +26,17 @@ The package instruction
 the agent takes the differences from the script, shows the report as printed, and does not
 diff the files itself.
 
+## OpenCode
+
+OpenCode shows commands in its `/` menu but not skills, so the package ships one command
+file beside each command skill, in its own `.apm/prompts/`. APM writes the skills to
+`.agents/skills/` and the commands to `.opencode/commands/`, and `/diff-compare-files`
+there loads the command skill of that name and follows it, as in Claude Code. OpenCode
+2.0.23 or later is required: versions before it ignore the metadata of the command skills,
+so the model can start a command skill on its own. On a harness whose skills already
+appear as commands, such as Claude Code, the command file adds nothing: the skill already
+appears in the `/` menu under the same name.
+
 ## What a comparison holds
 
 Each difference holds the coordinate of its format, so the agent and the scripts can name

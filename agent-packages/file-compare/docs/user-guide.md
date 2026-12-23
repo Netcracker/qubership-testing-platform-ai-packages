@@ -10,9 +10,16 @@ apm install --target claude Netcracker/qubership-testing-platform-ai-packages/ag
 
 The command installs from the default branch. To install a release, add `#<tag>` to the end of the command.
 
-For OpenCode, install
-[file-compare-opencode](../../file-compare-opencode/docs/user-guide.md) instead: it brings this
-package and the commands for the `/` menu of OpenCode.
+For OpenCode, use `--target opencode`:
+
+```bash
+apm install --target opencode Netcracker/qubership-testing-platform-ai-packages/agent-packages/file-compare
+```
+
+OpenCode 2.0.23 or later is required. APM writes the skills to `.agents/skills/` and the commands to
+`.opencode/commands/`. Run `apm compile` once, so that the instruction of the package reaches `AGENTS.md`. OpenCode
+reads the commands, the skills, and the config as they are, so it needs no restart; restart it only when a command
+does not appear in the `/` menu.
 
 You need Python 3.9 or later on the machine. The scripts use only its standard library.
 
@@ -59,6 +66,15 @@ of the path. So `$.users[*]` names the array of `$.users`, and `$[*].tags` names
 `tags` array of every element of the root array. A `keyed` rule carries the `key`: the
 name of a property, or a list of names for a composite key.
 
+To set one key from the command, give it as `KEY=value`, with the value in double quotes
+when it holds spaces:
+
+```text
+/diff-config OUTPUT_DIR="D:/compares"
+```
+
+Every command of the package takes `help` as its only argument and prints its usage.
+
 ## Compare two files
 
 ```text
@@ -71,6 +87,13 @@ name of a property, or a list of names for a composite key.
 The formats come from the extensions: `.json`, `.xml`, `.csv`, and the text of `.txt`,
 `.text`, `.log`, `.md`, and `.list`. Both files must have the same format. The script
 prints the report and writes the folder of the comparison.
+
+`a=` and `b=` name the two files. `output=` is the folder of the comparison for that run,
+in the place of `OUTPUT_DIR`. `mode=`, `key=`, and `array=<pattern=mode[:key]>` set the
+modes of the JSON arrays for that comparison, in the place of `ARRAY_MODE`, `ARRAY_KEY`,
+and `ARRAYS`. `uniqueattrs=<spec>` keys the XML elements, `csv-key=<col>` keys the rows of
+a CSV file, and `whitespace=<none|leading|all>` names the whitespace of a text file that
+does not count, each in the place of its key of the config.
 
 The report holds the verdict, the options the comparison applied, and one row per
 difference: the operation (added, removed, or changed), the coordinate of the format, and
@@ -144,4 +167,5 @@ python agent-packages/file-compare/tests/selftest.py
 ```
 
 The self-test writes sample files into a temporary folder and runs the scripts against
-them. It does not touch your files and does not need a network.
+them, and compares the command files of `.apm/prompts/` with the command skills. It does
+not touch your files and does not need a network.

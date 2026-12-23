@@ -19,7 +19,6 @@ on:
           - allure-results-compare
           - atp-tests-assistant
           - file-compare
-          - file-compare-opencode
           - seagull-diameter-scenarios
       version-type:
         description: "Version type to release; 'none' releases the current version without a bump"

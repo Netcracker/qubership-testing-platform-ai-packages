@@ -9,7 +9,9 @@ the order and reports under the key, the unordered array of primitives, the orde
 that keeps an inserted item in place, the rules of the config and of the command line, the
 XPath of the XML text and attribute changes, the columns of a changed text line, the keyed
 rows of a CSV file, and the errors: a missing file, a format mismatch, a parse error, and
-the wrong values of the config. How the agent reads a request is not tested.
+the wrong values of the config. The module selftest_commands compares the command files of
+.apm/prompts/ with the command skills of the package. How the agent reads a request is not
+tested.
 
 Requires Python 3.9 or later.
 """
@@ -21,6 +23,8 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+import selftest_commands
 
 sys.dont_write_bytecode = True  # keep __pycache__ out of the package
 PACKAGE = Path(__file__).resolve().parents[1]
@@ -456,6 +460,12 @@ class TestArtifacts(Harness):
         self.compare_pair("json", '{"a": [1]}', '{"a": [2]}')
         report = (self.latest_folder() / "report.md").read_text(encoding="utf-8")
         self.assertIn("1 array rule(s)", report)
+
+
+def load_tests(loader, tests, _pattern):
+    """Add the tests of selftest_commands to the tests of this module."""
+    tests.addTests(loader.loadTestsFromModule(selftest_commands))
+    return tests
 
 
 if __name__ == "__main__":
