@@ -50,6 +50,15 @@ flowchart LR
 
 A folder of request and response files that you already have goes straight into the second skill.
 
+## OpenCode
+
+OpenCode shows commands in its `/` menu but not skills, so the package ships one command file beside each command
+skill, in its own `.apm/prompts/`. APM writes the skills to `.agents/skills/` and the commands to
+`.opencode/commands/`, and `/seagull-diameter-steps-extract` there loads the command skill of that name and follows
+it, as in Claude Code. OpenCode 2.0.23 or later is required: versions before it ignore the metadata of the command
+skills, so the model can start a command skill on its own. On a harness whose skills already appear as commands,
+such as Claude Code, the command file adds nothing: the skill already appears in the `/` menu under the same name.
+
 ## What the generated scenarios do
 
 - One scenario for each Diameter session. Seagull refuses an answer whose Session-Id the call has not used, so steps
@@ -95,8 +104,9 @@ conversion does and drops is in [the dictionary conversion page](docs/dictionary
 
 - Python 3.9 or later, with no other package, to run the scripts.
 - For the dry run and for checking converted dictionaries, a Seagull 1.8.3 that starts in one of two ways: Docker with
-  an image tagged `seagull:local` (this repository does not build the image), or a Seagull for Windows. The choice is a
-  setting; see [Where Seagull runs](docs/user-guide.md#where-seagull-runs).
+  the published image `ghcr.io/netcracker/seagull`, or an image tagged `seagull:local` that you build yourself, or a
+  Seagull for Windows. The choice is a setting; see
+  [Where Seagull runs](docs/user-guide.md#where-seagull-runs).
 - Java 11 or later, only to validate dictionaries against their XSD files.
 - The project's Diameter dictionaries in the project format, to find the vendor, the code, and the type of each AVP.
 
@@ -106,7 +116,8 @@ conversion does and drops is in [the dictionary conversion page](docs/dictionary
 python tests/selftest.py
 ```
 
-The self-test generates scenarios from the invented dictionaries and steps in `tests/fixtures`. It also runs the dry run
+The self-test generates scenarios from the invented dictionaries and steps in `tests/fixtures`. A module of its own
+compares the command files of `.apm/prompts/` with the command skills. It also runs the dry run
 in the Seagull image when `SEAGULL_IMAGE` names the image (for example `SEAGULL_IMAGE=seagull:local`) and `sh` and
 `docker` work, and with a Seagull for Windows when `SEAGULL_EXE` names its `seagull.exe`. The tests of the XSD validator
 need Java.

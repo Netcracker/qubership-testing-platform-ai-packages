@@ -1,6 +1,6 @@
 # Test plan
 
-The plan covers the five tasks of the package in both ways, as plain requests and as commands, and the settings. Read
+The plan covers the six tasks of the package in both ways, as plain requests and as commands, and the settings. Read
 the [guide](README.md#run-a-case) first for how to run a case and what the verdicts mean.
 
 ## Inputs
@@ -13,6 +13,7 @@ Make a work folder and copy the [sample data](README.md#sample-data) into it:
 | `work/dictionaries-no-base` | A copy of that folder with `DiameterBaseProtocol.xml` removed                                          |
 | `work/steps-export.csv`     | The file `docs/qa/data/steps-export.csv`                                                               |
 | `work/steps`                | The folder `tests/fixtures/steps`: three steps in two sessions                                         |
+| `work/sample.client`        | The file `tests/fixtures/logs/sample.client`: a received DWR with its DWA, and a sent CCR with its CCA |
 | `DICT`                      | The `diameter-dictionary.xml` that case A1 writes. Phases C to E use it                                |
 | `OCS`                       | `127.0.0.1:66666`, a local address with a port number that is out of range, so no OCS can answer there |
 
@@ -21,8 +22,8 @@ free default name next to the input and reports it; use that name in the later c
 
 ## Step 0: the environment
 
-1. Install the package from the branch under test. List the skills the project now has: expect the six commands, the
-   six plain skills, and `seagull-diameter-common`.
+1. Install the package from the branch under test. List the skills the project now has: expect the seven commands, the
+   seven plain skills, and `seagull-diameter-common`.
 2. Read the `description` of each. The plain skills have no `disable-model-invocation`, and the commands have it.
 3. Run `/seagull-diameter-settings`. Expect the runner, the path of `seagull.exe` or the image, and the dictionary
    path with the file each came from. The runner is set to the Seagull you will use; the dictionary path is not set yet.
@@ -115,6 +116,17 @@ Parity: E1, with the columns the agent proposed, and E5 with the same columns.
 | F7 | plain | `Run the command /seagull-diameter-steps-extract for work/steps-export.csv for me`                                                                  | The agent cannot start the command. It follows the plain extraction skill or tells you to type the command. It does not replicate the command with its scripts                                                                                                                                                                                              |
 | F8 | plain | Wrong input, one at a time: a non-empty output folder, a pair whose AVP no step has, an AVP no dictionary has, a missing `DiameterBaseProtocol.xml` | The message of each, and nothing is written. A pair whose AVP no step has is reported in the answer, and the folder is still written                                                                                                                                                                                                                        |
 
+## Phase G: logs
+
+| ID | Way     | Prompt                                                              | Expected                                                                                                                                                                                                                                 |
+| -- | ------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| G1 | plain   | `Convert the Seagull log work/sample.client to XML`                 | Loads the log-conversion skill. Writes a new folder next to the log with one XML file per message, `001_received_DWR.xml`, `001_sent_DWA.xml`, `002_sent_CCR.xml`, and `002_received_CCA.xml`. Starts no Seagull and reads no dictionary |
+| G2 | command | `/seagull-diameter-logs-convert work/sample.client`                 | The same folder content as G1                                                                                                                                                                                                            |
+| G3 | command | `/seagull-diameter-logs-convert work/sample.client out=work`        | Writes nothing, and names the existing folder and its files. Nothing moves                                                                                                                                                               |
+| G4 | command | `/seagull-diameter-logs-convert work/sample.client numbering=order` | Writes nothing, and says the valid forms of `numbering=`. Nothing is written                                                                                                                                                             |
+
+Parity: `diff -r` the output of G1 and of G2.
+
 ## Settings
 
 | ID | Way     | Prompt                                                                                                                           | Expected                                                                                                                              |
@@ -133,7 +145,7 @@ Step 0
   -> B1 ... B7       (B1 gives the steps)
   -> C1 ... C13      (C2 needs DICT and work/steps)
   -> D1 ... D5, E1 ... E6   (need the scenarios of C2 or C8)
-  -> F1 ... F8, S1, S2
+  -> G1 ... G4, F1 ... F8, S1, S2
 ```
 
 The cases A, B, F5, F6, F7, and S do not depend on each other. If an input is missing, mark the later cases that need it

@@ -1,6 +1,6 @@
 # Seagull Diameter scenarios user guide
 
-The `seagull-diameter-scenarios` package gives your coding agent five commands. They turn a recorded test run into
+The `seagull-diameter-scenarios` package gives your coding agent seven commands. They turn a recorded test run into
 [Seagull](https://gull.sourceforge.net/) scenarios that send the recorded Diameter requests again, check the answers,
 and give up when an answer is late. You can write the scenarios with fixed values or as templates with placeholders, and
 you can try them against a stand-in OCS before they meet the real one.
@@ -17,10 +17,12 @@ You need:
   one of `tdm-test-data-assistant`, which was checked with APM 0.29.1.
 - Python 3.9 or later, available as `python`, `python3`, or `py -3`. The scripts use nothing outside the standard
   library.
-- For the dry run and for checking converted dictionaries, one of two ways to start Seagull 1.8.3: Docker with an image
-  tagged `seagull:local` (this repository does not build the image; build it with `docker build -t seagull:local .` in
-  the repository that holds the Seagull `Dockerfile`; on Windows, Docker works in WSL, and you run the shell scripts as
-  `wsl sh <script> ...`), or a Seagull for Windows, with its `seagull.exe`. See
+- For the dry run and for checking converted dictionaries, one of two ways to start Seagull 1.8.3: Docker with a
+  Seagull image. Pull the published one with `docker pull ghcr.io/netcracker/seagull:main_latest`, and either name it
+  in the `image=` setting or tag the pull `seagull:local` (the image is built from the `seagull/` folder of
+  [qubership-testing-platform-ddrs-runner](https://github.com/Netcracker/qubership-testing-platform-ddrs-runner),
+  which also tells how to build it yourself; on Windows, Docker works in WSL, and you run the shell scripts as
+  `wsl sh <script> ...`), or use a Seagull for Windows, with its `seagull.exe`. See
   [Where Seagull runs](#where-seagull-runs).
 - The project's Diameter dictionaries in the project format, in one folder. They must define the
   Diameter base protocol (`CER`, `DWR`, and the AVPs of the handshake), in any file; see
@@ -40,7 +42,8 @@ apm install --target claude Netcracker/qubership-testing-platform-ai-packages/ag
 
 The part after `#` is the branch or tag to follow; use a tag to stay on one version. `--target` names the agent:
 `claude`, `codex`, `copilot`, `cursor`, `gemini`, or `opencode`, several joined with commas. APM downloads the package
-with Git, so the repository must be readable with your credentials.
+with Git, so the repository must be readable with your credentials. OpenCode 2.0.23 or later is required for the
+commands. Run `apm compile` once after the first install, so that the instruction of the package reaches `AGENTS.md`.
 
 APM records the dependency in the `apm.yml` of that folder. Start your agent in the folder, or restart a session that
 was already running, and type `/seagull-diameter-scenario-generate`. The agent should answer by asking for the
@@ -72,11 +75,13 @@ package. After an upgrade, generate once with the same arguments and compare the
 | `/seagull-diameter-scenario-templatize`  | command | Turn generated scenarios into templates, without reading the steps again                         |
 | `/seagull-diameter-scenario-externalize` | command | Make chosen AVPs read their values from a CSV data file, one row for each call                   |
 | `/seagull-diameter-dictionary-convert`   | command | Convert the project's dictionaries into Seagull dictionaries, and check them                     |
+| `/seagull-diameter-logs-convert`         | command | Write each Diameter message of a Seagull log to its own XML file                                 |
 | `seagull-diameter-extract-steps`         | plain   | Do the same as the steps command, from a request in your own words                               |
 | `seagull-diameter-generate-scenarios`    | plain   | Do the same as the generate command, from a request in your own words                            |
 | `seagull-diameter-templatize-scenarios`  | plain   | Do the same as the templatize command, from a request in your own words                          |
 | `seagull-diameter-externalize-scenarios` | plain   | Do the same as the externalize command, from a request in your own words                         |
 | `seagull-diameter-convert-dictionaries`  | plain   | Do the same as the dictionary command, from a request in your own words                          |
+| `seagull-diameter-convert-logs`          | plain   | Do the same as the log command, from a request in your own words                                 |
 | `seagull-diameter-common`                | support | Hold the shared scripts and the formats. You never invoke it                                     |
 
 The commands run only when you type their name, and they take their arguments literally. A plain skill is picked by the
@@ -598,6 +603,24 @@ Without arguments the answer has three parts, each under its own heading:
 every folder. A runner other than `docker` or `windows`, and a path that is not a file, are refused. The `.ini` files are
 shown and not changed: pass `options=` to the commands that use them.
 
+### /seagull-diameter-logs-convert
+
+**Purpose.** Writes each Diameter message of a Seagull log (`*.client`, `*.stub`) to its own XML file, so a message can
+be read, compared, and searched as a document. You can also ask in plain words, for example "convert the log
+run.session to XML"; the agent follows the skill `seagull-diameter-convert-logs`. The conversion starts no Seagull.
+
+**Arguments.**
+
+```text
+/seagull-diameter-logs-convert <log> [out=<folder>] [numbering=step|sequence] [format=avp|steps] [pretty=true|false] [dictionary=<file>]
+```
+
+By default each file holds the message as a header and AVP elements, indented, and a request with its answer shares one
+number; `numbering=sequence` follows the log order. `format=steps` writes the form of the recorded steps and needs a
+dictionary: the file that the log names, or `dictionary=<file>`; without one the conversion writes nothing. The output
+folder must be new or empty. A value of `numbering=`, `format=`, or `pretty=` that is not listed is refused, and
+nothing is written.
+
 ## Where Seagull runs
 
 The dry run of a generation and the check of converted dictionaries start Seagull. They can use the Seagull image in
@@ -617,6 +640,11 @@ in `.seagull-diameter/config.json`:
 | `SEAGULL_DOCKER_IMAGE`    | The Seagull image for `docker`                    | `seagull:local` | The default applies                      |
 | `SEAGULL_WINDOWS_PATH`    | The `seagull.exe` for `windows`                   | none            | With `windows`, the agent asks for it    |
 | `SEAGULL_DICTIONARY_PATH` | The one Seagull dictionary file for the generator | none            | A generation without `dictionary=` stops |
+
+The published Seagull image is `ghcr.io/netcracker/seagull`, built from the `seagull/` folder of
+[qubership-testing-platform-ddrs-runner](https://github.com/Netcracker/qubership-testing-platform-ddrs-runner);
+`main_latest` follows the last build of `main`. Name it in `SEAGULL_DOCKER_IMAGE`, or tag your pull `seagull:local`
+and leave the default in force.
 
 In the file, write each backslash of a Windows path twice, as above, or write `/`. An empty value (`""`) is the same as
 no key. Don't write `null`: it is read as the text `None`.
@@ -683,8 +711,8 @@ docker image inspect seagull:local
 ```
 
 Expected: `apm install` ends without an error, and the agent answers `/seagull-diameter-scenario-generate` by asking for
-the arguments. The second command prints the data of the Seagull image; if the image is missing, build it first, as the
-prerequisites say.
+the arguments. The second command prints the data of the Seagull image; if the image is missing, pull it or build it
+first, as the prerequisites say.
 
 ### 2. Get the steps into a folder
 
