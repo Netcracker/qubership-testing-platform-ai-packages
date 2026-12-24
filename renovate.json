@@ -15,6 +15,26 @@
   "platformAutomerge": false,
   "packageRules": [
     {
+      "description": "Do not bump the Python version that actions/setup-python installs; it is managed manually",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchPackageNames": [
+        "actions/python-versions"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Do not bump the ubuntu-24.04 runner image; the 26.04 images have no Python 3.9 builds in actions/python-versions",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchPackageNames": [
+        "ubuntu"
+      ],
+      "enabled": false
+    },
+    {
       "description": "Pin GitHub Actions digests without release age delay and automerge immediately",
       "matchManagers": [
         "github-actions"
