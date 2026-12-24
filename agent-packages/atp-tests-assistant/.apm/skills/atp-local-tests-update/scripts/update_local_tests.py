@@ -41,7 +41,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True  # keep __pycache__ out of the skill folder
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "atp-common" / "scripts"))
 common = importlib.import_module("atp_common")
-common.record_usage("atp-local-tests-update", "update_local_tests.py")
+common.record_usage("atp-local-tests-update")
 
 GIT_TIMEOUT = 600
 SHOWN_FILES = 10

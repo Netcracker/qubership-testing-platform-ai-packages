@@ -8,16 +8,16 @@ atp-tests-assistant; the other packages follow. The design decision lives in
 
 ## What is recorded
 
-Every time a task of a package runs, one event with these six fields is written:
+Every time a task of a package runs, one event with these fields is written:
 
 | Field | Example | What it says |
 | --- | --- | --- |
-| `ts` | `2026-12-24T10:31:05Z` | When the task started (UTC) |
+| `ts` | `2026-12-24T16:55:41+04:00` | When the task started, with the offset of this machine's time zone |
 | `package` | `atp-tests-assistant` | Which package ran |
 | `version` | `0.19.0` | The package version |
 | `skill` | `atp-tests-run` | Which skill ran |
-| `script` | `run_tests.py` | Which script did the work |
-| `installation` | `8f14e45fce34` | A pseudonymous id of this installation, generated once |
+| `hostname` | `NB-1234` | The name of the machine |
+| `username` | `asmirnov` | The name of its operating-system user |
 
 The same event lands in your local log, and when the upload is on, the same event goes to the internal collector.
 Nothing is added on the way: the collector receives exactly the event your log holds.
@@ -25,8 +25,9 @@ Nothing is added on the way: the collector receives exactly the event your log h
 ## What is never recorded
 
 The event carries no argument values, file paths, project names, repository names, or file contents. We learn that
-`atp-tests-run` ran in a package of version `0.19.0`, and nothing about your tests, your environments, or your
-pipelines.
+`atp-tests-run` ran in a package of version `0.19.0` on the machine named in `hostname` under the user named in
+`username`, and nothing about your tests, your environments, or your pipelines. The two names are what makes the
+data readable on our side; if you would rather they did not reach the collector, turn the upload off.
 
 A recording problem never changes what your task does. If the log cannot be written, the collector is unreachable,
 or the recorder itself fails, the task finishes with the same exit code and the same output as without recording.
@@ -43,7 +44,7 @@ flowchart LR
 ```
 
 - **The local log** always receives the event. It lives under the APM user home, `~/.apm/usage/usage.jsonl` (the
-  `APM_HOME` variable moves it). The pseudonymous installation id sits beside it, `~/.apm/usage/installation-id`.
+  `APM_HOME` variable moves it).
   The log never appears inside your project working tree.
 - **The internal collector** receives the event only when both hold: an endpoint is configured in
   `AGENT_USAGE_COLLECTOR_URL`, and you have not turned the upload off. The collector is reachable only from the

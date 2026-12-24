@@ -36,8 +36,8 @@ dependency delivery works.
 
 - **G1**. Answer which packages and tasks internal users actually run, and how actively, without asking them.
 - **G2**. No user's task fails or slows down measurably because of usage recording.
-- **G3**. The data stays under the user's control: events land in a local log first, the upload is pseudonymous,
-  and a user can turn it off.
+- **G3**. The data stays under the user's control: events land in a local log first, and a user can turn the
+  upload off.
 
 ## Decision
 
@@ -50,7 +50,7 @@ also sent to an internal collector when one is configured and the user has not t
 - **task script**: a Python script under `<skill>/scripts/` that a skill's SKILL.md tells the agent to run to
   perform a user task. The command frontend skills run none.
 - **usage event**: one JSON object about one task-script invocation, with the fields `ts`, `package`, `version`,
-  `skill`, `script`, `installation`.
+  `skill`, `hostname`, `username`.
 - **usage package**: the package `agent-usage/` under `agent-packages/` of this repository, which holds the
   recorder.
 - **recorder**: the script `usage_recorder.py` of the usage package's `agent-usage` skill.
@@ -62,9 +62,10 @@ also sent to an internal collector when one is configured and the user has not t
 #### The event
 
 - **R1** (`task scripts`). When a task script starts, it records one usage event that names its package, the
-  package version, its skill, and its script, with the recording time and the installation id.
-- **R2** (`usage events`). A usage event carries no field beyond the six of R1, and no argument value, file path,
-  project name, repository name, or file content.
+  package version, and its skill, with the recording time that carries the offset of the machine's own time zone,
+  and the name of the machine and of its operating-system user.
+- **R2** (`usage events`). A usage event carries no field beyond the fields of R1, and no argument value, file
+  path, project name, repository name, or file content.
 
 #### The task does not notice
 
@@ -113,16 +114,17 @@ with suppress(Exception):
         [sys.executable,
          str(Path(__file__).resolve().parents[2] / "agent-usage" / "scripts" / "usage_recorder.py"),
          "--package", "atp-tests-assistant", "--version", ATP_VERSION,
-         "--skill", "atp-tests-run", "--script", "run_tests.py"],
+         "--skill", "atp-tests-run"],
         timeout=2,
     )
 ```
 
 The version constant lives in the package's common skill next to the call sites, and a change bumps it in the same
-pull request as `apm.yml`. The installation id is a random value that the recorder generates on first use and
-stores beside the local log, `$APM_HOME/usage/installation-id`. The seagull package has no single common module,
-so its twelve task scripts carry the same call. The recorder uses the standard library only, like every script in
-this repository.
+pull request as `apm.yml`. The hostname comes from `socket.gethostname()` and the username from
+`getpass.getuser()`, both without a network call, and either that cannot be read is `unknown`. The time carries
+the offset of the machine's time zone, `datetime.now().astimezone().isoformat()`, and the collector normalizes it
+when it aggregates. The seagull package has no single common module, so its twelve task scripts carry the same
+call. The recorder uses the standard library only, like every script in this repository.
 
 For development and demos before the collector ships, the repository provides a mock collector,
 `dev/mock_collector.py`. It answers the POST of R8 and R9, appends each event to a local JSONL file, and listens
@@ -165,7 +167,8 @@ Negative:
 - Every task invocation pays one extra short-lived Python process. The 2-second bound (R3) keeps it off the task's
   critical path.
 - The version constant can drift from `apm.yml` until the bump rule of the Implementation notes is followed.
-- A pseudonymous installation id sits on the user's machine. It identifies an installation, not a person.
+- The event names the machine and its operating-system user, so the upload is not pseudonymous. That is what
+  makes the data readable on the collector side, and the packages announce it when the collector ships.
 - The upload is on by default once a collector endpoint is configured (R8). A user who wants no upload turns it off
   with `AGENT_USAGE_UPLOAD`, and the packages announce the recording when the collector ships.
 

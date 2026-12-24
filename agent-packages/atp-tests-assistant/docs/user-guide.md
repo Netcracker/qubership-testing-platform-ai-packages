@@ -340,9 +340,9 @@ installed with its generation skill, use `/atp-run-tests` to run tests with this
 ## Usage recording
 
 Each task of this package records one usage event, locally by default. The event names the package, its version,
-the skill, and the script, and carries no argument values, paths, or project names. The upload to the internal
-collector turns off with the environment variable `AGENT_USAGE_UPLOAD=off`. Where the events are, and what else
-they hold: [Usage telemetry](../../../docs/design/usage-telemetry.md).
+the skill, the machine, and the operating-system user, and carries no argument values, paths, or project names.
+The upload to the internal collector turns off with the environment variable `AGENT_USAGE_UPLOAD=off`. Where the
+events are, and what else they hold: [Usage telemetry](../../../docs/design/usage-telemetry.md).
 
 ## Errors
 

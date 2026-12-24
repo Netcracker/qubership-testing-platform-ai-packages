@@ -3,16 +3,18 @@
 Run: python tests/selftest.py
 
 It runs usage_recorder.py as a subprocess with APM_HOME in a temporary folder, checks the
-local event: the six fields and none beyond them, the format of the time and of the
-installation id, and the file of the id. It starts a local collector on 127.0.0.1, checks
-that the upload sends the same event and that AGENT_USAGE_UPLOAD=off keeps it off, and
-checks that an unreachable collector and an unwritable home stay silent.
+local event: the fields of R1 and none beyond them, the offset of the time, and the
+hostname and the user name of the machine. It starts a local collector on 127.0.0.1,
+checks that the upload sends the same event and that AGENT_USAGE_UPLOAD=off keeps it
+off, and checks that an unreachable collector and an unwritable home stay silent.
 Requires Python 3.9 or later.
 """
 
+import getpass
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -24,7 +26,7 @@ from typing import ClassVar
 
 sys.dont_write_bytecode = True  # keep __pycache__ out of the package
 RECORDER = Path(__file__).resolve().parents[1] / ".apm" / "skills" / "agent-usage" / "scripts" / "usage_recorder.py"
-EVENT_FIELDS = {"ts", "package", "version", "skill", "script", "installation"}
+EVENT_FIELDS = {"ts", "package", "version", "skill", "hostname", "username"}
 NAMES = (
     "--package",
     "atp-tests-assistant",
@@ -32,8 +34,6 @@ NAMES = (
     "0.19.0",
     "--skill",
     "atp-tests-run",
-    "--script",
-    "run_tests.py",
 )
 
 
@@ -94,7 +94,7 @@ class RecorderCase(unittest.TestCase):
         return f"http://127.0.0.1:{server.server_port}/usage-events"
 
     def test_one_event_with_the_fields_of_r1(self):
-        """One run logs one event: the six fields, none beyond them, and the values of the command line."""
+        """One run logs one event: the fields of R1, none beyond them, and the values of the command line."""
         done = self.run_recorder()
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(done.stdout, "")
@@ -103,19 +103,24 @@ class RecorderCase(unittest.TestCase):
         self.assertEqual(len(events), 1, events)
         self.assertEqual(set(events[0]), EVENT_FIELDS)
         self.assertEqual(
-            [events[0][field] for field in ("package", "version", "skill", "script")],
-            ["atp-tests-assistant", "0.19.0", "atp-tests-run", "run_tests.py"],
+            [events[0][field] for field in ("package", "version", "skill")],
+            ["atp-tests-assistant", "0.19.0", "atp-tests-run"],
         )
-        self.assertRegex(events[0]["ts"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+        self.assertRegex(events[0]["ts"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$")
 
-    def test_installation_id_is_generated_once_and_stored(self):
-        """The id has 12 hex digits, sits beside the log, and the next run reports the same one."""
+    def test_the_machine_and_the_user_are_named(self):
+        """The event carries the hostname and the operating-system user of this machine."""
         self.run_recorder()
-        id_file = self.home / "usage" / "installation-id"
-        value = id_file.read_text(encoding="utf-8").strip()
-        self.assertRegex(value, r"^[0-9a-f]{12}$")
-        self.run_recorder()
-        self.assertEqual([event["installation"] for event in self.events()], [value, value])
+        event = self.events()[0]
+        self.assertEqual(event["hostname"], socket.gethostname())
+        self.assertEqual(event["username"], getpass.getuser())
+
+    def test_the_debug_flag_prints_the_recorded_event(self):
+        """With --debug, a successful run prints the event it recorded, as one JSON line."""
+        done = self.run_recorder("--debug")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout, "")
+        self.assertEqual(json.loads(done.stderr), self.events()[0])
 
     def test_upload_sends_the_same_event(self):
         """With a collector configured, the recorder POSTs the event that the local log holds."""
@@ -150,18 +155,6 @@ class RecorderCase(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(done.stdout, "")
         self.assertEqual(done.stderr.count("\n"), 1, done.stderr)
-
-    def test_a_corrupted_installation_id_is_regenerated(self):
-        """An installation-id file that holds no 12 hex digits is replaced, and the next event carries the new id."""
-        self.run_recorder()
-        id_file = self.home / "usage" / "installation-id"
-        first = id_file.read_text(encoding="utf-8").strip()
-        id_file.write_text("garbage", encoding="utf-8")
-        self.run_recorder()
-        second = id_file.read_text(encoding="utf-8").strip()
-        self.assertRegex(second, r"^[0-9a-f]{12}$")
-        self.assertNotEqual(second, first)
-        self.assertEqual([event["installation"] for event in self.events()], [first, second])
 
     def test_unreachable_collector_is_silent(self):
         """A collector that cannot be reached prints nothing, exits 0, and the event stays in the log."""

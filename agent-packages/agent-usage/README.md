@@ -13,9 +13,10 @@ repository, and the page for users is [Usage telemetry](../../docs/design/usage-
 
 ## What it records
 
-One event per task start: the package, its version, the skill, the script, the time, and a pseudonymous
-installation id of the machine. No argument values, file paths, project names, or file contents. Where the events
-go, the environment variables, and how to turn the upload off: the [user guide](docs/user-guide.md).
+One event per task start: the package, its version, the skill, the time with the offset of the machine's time
+zone, the name of the machine, and the name of its operating-system user. Nothing else: no argument values, file
+paths, project names, or file contents. Where the events go, the environment variables, and how to turn the
+upload off: the [user guide](docs/user-guide.md).
 
 ## Check the package
 

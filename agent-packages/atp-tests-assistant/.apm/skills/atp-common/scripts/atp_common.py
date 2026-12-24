@@ -101,7 +101,7 @@ def use_utf8_output():
             stream.reconfigure(encoding="utf-8")
 
 
-def record_usage(skill, script):
+def record_usage(skill):
     """Record one usage event for ADR-0001 by running the recorder of the agent-usage package.
 
     The recorder is a separate process, so a recording failure never reaches this task:
@@ -126,8 +126,6 @@ def record_usage(skill, script):
                 ATP_VERSION,
                 "--skill",
                 skill,
-                "--script",
-                script,
             ],
             capture_output=True,
             check=False,

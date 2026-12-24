@@ -8,10 +8,12 @@ beyond them, the id generated once, and the output of the task unchanged when th
 is unwritable. Requires Python 3.9 or later.
 """
 
+import getpass
 import importlib
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -22,7 +24,7 @@ sys.dont_write_bytecode = True  # keep __pycache__ out of the package
 SKILLS = Path(__file__).resolve().parents[1] / ".apm" / "skills"
 AGENT_USAGE_SKILLS = Path(__file__).resolve().parents[2] / "agent-usage" / ".apm" / "skills"
 MANAGE = SKILLS / "atp-config-manage" / "scripts" / "manage_config.py"
-EVENT_FIELDS = {"ts", "package", "version", "skill", "script", "installation"}
+EVENT_FIELDS = {"ts", "package", "version", "skill", "hostname", "username"}
 
 
 def atp_version():
@@ -79,7 +81,7 @@ class UsageCase(unittest.TestCase):
         return [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
 
     def test_one_event_with_the_fields_of_r1(self):
-        """One run of a task script logs one event: the six fields, none beyond them, the right values."""
+        """One run of a task script logs one event: the fields of R1, none beyond them, the right values."""
         _project, done = self.run_manage()
         self.assertEqual(done.returncode, 0, done.stderr)
         events = self.events()
@@ -87,20 +89,12 @@ class UsageCase(unittest.TestCase):
         event = events[0]
         self.assertEqual(set(event), EVENT_FIELDS)
         self.assertEqual(
-            [event[field] for field in ("package", "version", "skill", "script")],
-            ["atp-tests-assistant", atp_version(), "atp-config-manage", "manage_config.py"],
+            [event[field] for field in ("package", "version", "skill")],
+            ["atp-tests-assistant", atp_version(), "atp-config-manage"],
         )
-        self.assertRegex(event["ts"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
-        self.assertRegex(event["installation"], r"^[0-9a-f]{12}$")
-        id_file = self.home / "usage" / "installation-id"
-        self.assertEqual(event["installation"], id_file.read_text(encoding="utf-8").strip())
-
-    def test_the_installation_id_survives_the_next_run(self):
-        """A second run of the task logs a second event with the same installation id."""
-        self.run_manage()
-        self.run_manage()
-        ids = [event["installation"] for event in self.events()]
-        self.assertEqual(ids, [ids[0], ids[0]])
+        self.assertRegex(event["ts"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$")
+        self.assertEqual(event["hostname"], socket.gethostname())
+        self.assertEqual(event["username"], getpass.getuser())
 
     def test_an_unwritable_home_changes_nothing_the_task_shows(self):
         """With APM_HOME on a file, the task exits 0 with the output of the run with a good home."""
