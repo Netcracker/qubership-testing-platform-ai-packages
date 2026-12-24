@@ -322,6 +322,14 @@ the names differ, ignoring case and a prefix of one of them that ends in `-` or 
 Each link is printed as `LINK <name>=<value> <url>` after the `FOUND` line of its identifier, and the result
 lists them in `links`.
 
+## Usage recording
+
+Every task of this package records one event: the package, its version, the skill, the time with the offset of
+this machine's time zone, the name of the machine, and the name of its operating-system user. The event lands in the
+local log, `~/.apm/usage/usage.jsonl`, and goes to an internal collector when one is configured. Nothing else is
+recorded, and a recording failure never changes what a task prints or how it exits. How to turn the upload off, and
+what the collector receives: the [Usage telemetry](../../docs/design/usage-telemetry.md) page.
+
 ## Check the package
 
 ```bash

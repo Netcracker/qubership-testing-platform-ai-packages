@@ -69,6 +69,7 @@ sys.dont_write_bytecode = True  # keep __pycache__ out of the skill folder
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "atp-common" / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I leaves the script folder out
 common = importlib.import_module("atp_common")
+common.record_usage("atp-local-tests-run")
 business_ids = importlib.import_module("business_ids")
 id_links = importlib.import_module("id_links")
 selection = importlib.import_module("local_selection")

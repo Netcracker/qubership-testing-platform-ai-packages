@@ -36,6 +36,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True  # keep __pycache__ out of the skill folder
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "atp-common" / "scripts"))
 common = importlib.import_module("atp_common")
+common.record_usage("atp-config-manage")
 
 REQUIRED = ("GITLAB_URL", "GITLAB_PROJECT_ID", "GITLAB_REF")
 OPTIONAL = (

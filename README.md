@@ -5,12 +5,13 @@ in its own folder under `agent-packages/` and installs on its own.
 
 ## Packages
 
-| Package                                                                                     | Purpose                                                                                |
-| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------                  |
-| [atp-tests-assistant](agent-packages/atp-tests-assistant/README.md)                         | Lists and runs the project's tests in its GitLab pipeline or locally                   |
-| [allure-results-compare](agent-packages/allure-results-compare/README.md)                   | Lists the runs of Allure results, local or on S3, and compares the results of two runs |
-| [seagull-diameter-scenarios](agent-packages/seagull-diameter-scenarios/README.md)           | Turns recorded Diameter requests and responses into Seagull scenarios                  |
-| [file-compare](agent-packages/file-compare/README.md)                                       | Compares two files and reports the differences by format coordinates                   |
+| Package                                                                                     | Purpose                                                                                           |
+| ------------------------------------------------------------------------------------------- |---------------------------------------------------------------------------------------------------|
+| [atp-tests-assistant](agent-packages/atp-tests-assistant/README.md)                         | Lists and runs the project's tests in its GitLab pipeline or locally                              |
+| [allure-results-compare](agent-packages/allure-results-compare/README.md)                   | Lists the runs of Allure results, local or on S3, and compares the results of two runs            |
+| [seagull-diameter-scenarios](agent-packages/seagull-diameter-scenarios/README.md)           | Turns recorded Diameter requests and responses into Seagull scenarios                             |
+| [file-compare](agent-packages/file-compare/README.md)                                       | Compares two files and reports the differences by format coordinates                              |
+| [agent-usage](agent-packages/agent-usage/README.md)                                         | Records the usage of the tasks of the packages that depend on it; they pull it in as a dependency |
 
 ## Install a package
 
@@ -38,6 +39,6 @@ The steps for each package are in its `README` and user guide.
 
 `atp-tests-assistant`, `allure-results-compare`, and `file-compare` used to ship with a `-opencode` sibling that
 held their slash commands for OpenCode, which does not show skills in its slash menu. They now carry their commands
-in their own packages, and one install serves every harness, including OpenCode. Remove a remaining install of a
-former sibling with `apm uninstall <sibling>` before you install the base package: both installs deploy the same
+in their own packages, and one installation serves every harness, including OpenCode. Remove a remaining installation
+of a former sibling with `apm uninstall <sibling>` before you install the base package: both installs deploy the same
 skills, and the set mixes two versions of them.

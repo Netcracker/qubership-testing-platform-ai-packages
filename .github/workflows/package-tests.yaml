@@ -1,14 +1,14 @@
 ---
-# Runs the self-test of every package in agent-packages on pull requests and on pushes to main.
-# The self-tests are self-contained: each one starts its services on localhost and uses only the
-# standard library, so no setup beyond Python is needed. Python is pinned to 3.9, the oldest
+# Runs the self-test of every package in agent-packages on pull requests and on pushes to main, and the tests of
+# the mock collector of dev. The self-tests are self-contained: each one starts its services on localhost and uses
+# only the standard library, so no setup beyond Python is needed. Python is pinned to 3.9, the oldest
 # interpreter the packages support, so the gate checks the floor and not a newer one. The jobs pin
 # ubuntu-24.04 for that reason: the runner images of 26.04 have no Python 3.9 builds in
 # actions/python-versions (the first run of this workflow failed on exactly that). The
 # Seagull-gated runs of seagull-diameter-scenarios skip here, as they do on a machine without
 # SEAGULL_IMAGE; the separate "Seagull image tests" workflow runs them by hand. Java is installed
 # for that package's XSD validator tests. The linters run in super-linter, not here.
-# More: agent-packages/<package>/tests/selftest.py
+# More: agent-packages/<package>/tests/selftest.py, dev/test_mock_collector.py
 
 name: Package tests
 run-name: "Ref: ${{ github.ref_name }}. On ${{ github.event_name }}"
@@ -58,6 +58,7 @@ jobs:
           - allure-results-compare
           - file-compare
           - seagull-diameter-scenarios
+          - agent-usage
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -81,9 +82,29 @@ jobs:
           PACKAGE: ${{ matrix.package }}
         run: python "agent-packages/$PACKAGE/tests/selftest.py"
 
+  mock-collector:
+    name: Tests of the mock collector
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.9"
+
+      - name: Run the mock collector tests
+        run: python dev/test_mock_collector.py
+
   matrix-complete:
     name: Matrix complete
-    needs: tests
+    needs: [tests, mock-collector]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -91,4 +112,8 @@ jobs:
     steps:
       - name: Fail when a package failed
         if: needs.tests.result != 'success'
+        run: exit 1
+
+      - name: Fail when the mock collector tests failed
+        if: needs.mock-collector.result != 'success'
         run: exit 1
