@@ -21,11 +21,13 @@ import fnmatch
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
+from contextlib import suppress
 from pathlib import Path
 from typing import NamedTuple, NoReturn
 
@@ -55,6 +57,12 @@ DEFAULT_FOLDERS = {
     CONFIGURATION_FOLDER_KEY: "TestGeneration/environment-configuration",
 }
 PIPELINE_SETTINGS = (("url", "GITLAB_URL"), ("project", "GITLAB_PROJECT_ID"), ("ref", "GITLAB_REF"))
+PACKAGE_NAME = "atp-tests-assistant"
+# A change to the package bumps this constant with the version in apm.yml, in the same pull request.
+ATP_VERSION = "0.19.0"
+# The bound of ADR-0001 R3 on the whole recording call: the task script never waits for the recorder longer than
+# this.
+USAGE_TIMEOUT_SECONDS = 2
 
 
 OUTPUT = {"errors_on_stdout": False}
@@ -91,6 +99,40 @@ def use_utf8_output():
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
+
+
+def record_usage(skill, script):
+    """Record one usage event for ADR-0001 by running the recorder of the agent-usage package.
+
+    The recorder is a separate process, so a recording failure never reaches this task:
+    the call is bounded by 2 seconds, and every error, including a missing recorder, is
+    swallowed (ADR-0001 R3, R5). The recorder is looked for in the deployed layout, as a
+    sibling of the skills of the package, and in the layout of this repository, where the
+    packages sit side by side under agent-packages/.
+    """
+    skills = Path(__file__).resolve().parents[2]
+    candidates = [
+        skills / "agent-usage" / "scripts" / "usage_recorder.py",
+        skills.parents[2] / "agent-usage" / ".apm" / "skills" / "agent-usage" / "scripts" / "usage_recorder.py",
+    ]
+    with suppress(Exception):
+        subprocess.run(
+            [
+                sys.executable,
+                str(next(path for path in candidates if path.is_file())),
+                "--package",
+                PACKAGE_NAME,
+                "--version",
+                ATP_VERSION,
+                "--skill",
+                skill,
+                "--script",
+                script,
+            ],
+            capture_output=True,
+            check=False,
+            timeout=USAGE_TIMEOUT_SECONDS,
+        )
 
 
 def find_config():

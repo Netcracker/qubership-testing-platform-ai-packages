@@ -19,8 +19,10 @@ test_local_update.py needs git, and test_local_run.py needs Node.js.
 Requires Python 3.9 or later.
 """
 
+import atexit
 import importlib
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -32,6 +34,12 @@ from typing import ClassVar
 from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 
 sys.dont_write_bytecode = True  # keep __pycache__ out of the package
+# The usage recorder of ADR-0001 writes only under APM_HOME, so the tests point it at a temporary folder, never at
+# the home of the developer or of CI. A collector configured on this machine receives no event of a test run.
+os.environ["APM_HOME"] = tempfile.mkdtemp(prefix="atp-selftest-apm-home-")
+atexit.register(shutil.rmtree, os.environ["APM_HOME"], ignore_errors=True)
+for variable in ("AGENT_USAGE_COLLECTOR_URL", "AGENT_USAGE_UPLOAD"):
+    os.environ.pop(variable, None)
 SKILLS = Path(__file__).resolve().parents[1] / ".apm" / "skills"
 SCRIPT = SKILLS / "atp-tests-list" / "scripts" / "list_tests.py"
 ENV_SCRIPT = SKILLS / "atp-environments-list" / "scripts" / "list_environments.py"
@@ -701,6 +709,7 @@ def load_tests(loader, tests, _pattern):
         "test_local",
         "test_local_update",
         "test_local_run",
+        "test_usage",
     ):
         tests.addTests(loader.loadTestsFromModule(importlib.import_module(module)))
     return tests

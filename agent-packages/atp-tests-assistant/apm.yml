@@ -1,4 +1,8 @@
 name: atp-tests-assistant
-version: 0.18.1
+version: 0.19.0
 description: Skills that read the project's repositories in GitLab, a sorted list of its Playwright test files, the list of the environments of its GitLab pipeline, and the description of one environment, set the environment of the pipeline in its config file, and run test cases in the pipeline, also to generate test data, report business identifiers also as links, set and check the folder of the local tests, clone and update them, run them locally with Playwright, show and change their own config, and ship one command file per command, which APM turns into the slash commands of OpenCode and every other harness that reads commands.
 author: Qubership
+dependencies:
+  apm:
+    # The recorder of the usage events (ADR-0001). A package of this repository resolves at the same commit.
+    - ../agent-usage
