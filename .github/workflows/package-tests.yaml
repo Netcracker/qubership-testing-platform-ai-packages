@@ -46,7 +46,7 @@ concurrency:
 jobs:
   tests:
     name: Tests of ${{ matrix.package }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       contents: read
@@ -84,7 +84,7 @@ jobs:
   matrix-complete:
     name: Matrix complete
     needs: tests
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       contents: read
