@@ -11,6 +11,7 @@ in its own folder under `agent-packages/` and installs on its own.
 | [allure-results-compare](agent-packages/allure-results-compare/README.md)                   | Lists the runs of Allure results, local or on S3, and compares the results of two runs |
 | [seagull-diameter-scenarios](agent-packages/seagull-diameter-scenarios/README.md)           | Turns recorded Diameter requests and responses into Seagull scenarios                  |
 | [file-compare](agent-packages/file-compare/README.md)                                       | Compares two files and reports the differences by format coordinates                   |
+| [agent-usage](agent-packages/agent-usage/README.md)                                         | Records the usage of the tasks of the packages that depend on it; they pull it in as a dependency |
 
 ## Install a package
 

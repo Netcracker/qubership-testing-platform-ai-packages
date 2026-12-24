@@ -1,0 +1,4 @@
+name: agent-usage
+version: 0.1.0
+description: Records the usage of the tasks of the packages that depend on it. One event per task start, in a local log, uploaded to an internal collector unless the user turns the upload off.
+author: Qubership
