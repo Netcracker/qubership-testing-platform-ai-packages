@@ -53,3 +53,10 @@ Scripts run on the user's machine: use only the standard library of Python 3.9.
 - Run the linters with the configurations in `.github/linters/` of the repository root.
 - The selftests also run in CI: `package-tests.yaml` runs them for every pull request and push to
   main, and `seagull-image-tests.yaml` runs the Seagull-gated ones by hand, with the published image.
+
+### ADR records
+
+The records in `docs/adr/` of the repository root govern the code under `agent-packages/` along the paths that the
+reading guide in `docs/adr/README.md` maps. Read the guide before you change governed code, and end the commit
+message and the pull request description of the change with the `Implements:` and `Defers:` trailers that the
+guide names.
