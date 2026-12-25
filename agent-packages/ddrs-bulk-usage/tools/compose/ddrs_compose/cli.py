@@ -53,6 +53,7 @@ from ddrs_compose.workbook_subscriber import (
     bindings_triple_from_cli,
     default_bindings_path,
     load_subscriber_bindings,
+    normalize_subscriber_bindings_file,
     persist_subscribers_to_plan,
     resolve_subscriber_bindings_path,
     resolve_workbook_path,
@@ -980,6 +981,27 @@ def cmd_persist_compose_policy(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_normalize_subscriber_bindings(args: argparse.Namespace) -> int:
+    layout = RepoLayout.from_repo(Path(args.repo_root), args.workspace_root, args.canonical_root)
+    layout.ensure_workspace_dirs()
+    bindings_path = (
+        Path(args.bindings_file).resolve()
+        if args.bindings_file
+        else default_bindings_path(layout)
+    )
+    try:
+        changed = normalize_subscriber_bindings_file(bindings_path)
+    except SubscriberBindingsError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    rel = bindings_path.relative_to(layout.repo_root).as_posix()
+    if changed:
+        print(f"normalized {rel} (UTF-8, no BOM)")
+    else:
+        print(f"ok {rel} (already UTF-8, no BOM)")
+    return 0
+
+
 def cmd_apply_subscribers(args: argparse.Namespace) -> int:
     layout = RepoLayout.from_repo(Path(args.repo_root), args.workspace_root, args.canonical_root)
     layout.ensure_workspace_dirs()
@@ -1424,6 +1446,18 @@ def build_parser() -> argparse.ArgumentParser:
         help="Do not clear STATUS / AR / TC STATUS columns in the sheet",
     )
     sp.set_defaults(func=cmd_apply_subscribers)
+
+    sp = sub.add_parser(
+        "normalize-subscriber-bindings",
+        parents=[common],
+        help="Rewrite subscriber-bindings.json as UTF-8 without BOM (fixes PowerShell utf8 saves)",
+    )
+    sp.add_argument(
+        "--bindings-file",
+        default="",
+        help="subscriber-bindings.json (default: sandbox design/subscriber-bindings.json)",
+    )
+    sp.set_defaults(func=cmd_normalize_subscriber_bindings)
 
     sp = sub.add_parser("compose-intl-voice", parents=[common], help="Build international-voice workbook only")
     sp.add_argument("rate_plan", help="Rate_plan_Configuration xlsx")

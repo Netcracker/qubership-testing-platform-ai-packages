@@ -60,6 +60,8 @@ QA **never** chooses CLI flags. Ask in plain language (or infer from files/chat)
 
 **Not part of compose:** customer recreated **after** compose → **`/ddrs-apply-subscribers`** (see that skill), not re-compose.
 
+**If compose logs `subscriber bindings` WARNING but workbooks were built:** do not rerun compose for ER. Run **`normalize-subscriber-bindings`**, then **`apply-subscribers`** (see apply-subscribers skill troubleshooting).
+
 ## Non-negotiable invariants
 
 - **Design in → plan → xlsx.** Pipeline: rate plan → `discover-suites` → review `suites-draft.md` → `compose-suite(s)` → `validate`.

@@ -63,7 +63,7 @@ tests-ddrs/                    ← canonical brownfield; copy here only when you
 | Path | You edit? | Purpose |
 |------|-----------|---------|
 | `design/bulk-rating-filters.md` | **Yes** — only `## QA intent` sections | Scope and ER in your words |
-| `design/subscriber-bindings.json` | **Yes** — customer numbers | Optional; compose can sync/apply (agent explains in chat) |
+| `design/subscriber-bindings.json` | **Yes** — customer numbers | Optional; compose can sync/apply. Save as **UTF-8 without BOM** (PowerShell: `-Encoding utf8NoBOM`); agent can run `normalize-subscriber-bindings` if a save tool added a BOM. |
 | `design/scope-inventory.md`, `ddrs-project.json`, `compose-report.md` | No (agent) | Plan and reports |
 | `input/<book>.xlsx` | Usually no (compose output) | Runner input |
 | `tests-ddrs/input/`, `tests-ddrs/shared-ddrs/` | Promote only | Shared CI / brownfield templates |

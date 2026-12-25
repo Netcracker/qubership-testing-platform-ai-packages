@@ -92,14 +92,48 @@ def _opt_str(v: Any) -> str | None:
     return s or None
 
 
+def _json_bindings_error(path: Path, exc: json.JSONDecodeError) -> SubscriberBindingsError:
+    msg = f"{path}: invalid JSON: {exc}"
+    detail = str(exc)
+    if "BOM" in detail or path.read_bytes().startswith(b"\xef\xbb\xbf"):
+        msg += (
+            " Save as UTF-8 without BOM (PowerShell: -Encoding utf8NoBOM), or run "
+            "`python -m ddrs_compose normalize-subscriber-bindings --repo-root <repo>`."
+        )
+    return SubscriberBindingsError(msg)
+
+
 def _read_json_file(path: Path) -> dict[str, Any]:
     try:
         payload = json.loads(path.read_text(encoding="utf-8-sig"))
     except json.JSONDecodeError as exc:
-        raise SubscriberBindingsError(f"{path}: invalid JSON: {exc}") from exc
+        raise _json_bindings_error(path, exc) from exc
     if not isinstance(payload, dict):
         raise SubscriberBindingsError(f"{path}: top-level must be an object")
     return payload
+
+
+def _write_json_file(path: Path, raw: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(raw, indent=2) + "\n", encoding="utf-8")
+
+
+def normalize_subscriber_bindings_file(path: Path) -> bool:
+    """Rewrite bindings as UTF-8 JSON without BOM. Returns True if bytes changed."""
+    if not path.is_file():
+        raise SubscriberBindingsError(f"bindings file not found: {path}")
+    raw = _read_json_file(path)
+    normalized = json.dumps(raw, indent=2) + "\n"
+    before = path.read_bytes()
+    had_bom = before.startswith(b"\xef\xbb\xbf")
+    try:
+        current = path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        current = ""
+    changed = had_bom or current != normalized
+    if changed:
+        _write_json_file(path, raw)
+    return changed
 
 
 def load_subscriber_bindings(path: Path) -> SubscriberBindings:
@@ -214,7 +248,7 @@ def sync_subscriber_bindings_file(
     if isinstance(meta, dict):
         meta["last_synced_from_compose"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-    path.write_text(json.dumps(raw, indent=2) + "\n", encoding="utf-8")
+    _write_json_file(path, raw)
     return path
 
 
@@ -346,14 +380,17 @@ def after_compose_subscriber_step(
 
     did_sync = False
     if sync_bindings and composed_paths:
-        updates = {p.name: read_subscriber_from_workbook(p) for p in composed_paths}
-        default_triple: SubscriberTriple | None = None
-        if bindings is not None and bindings.default.has_any():
-            default_triple = bindings.default
-        sync_subscriber_bindings_file(bindings_path, updates, default_triple=default_triple)
-        did_sync = True
-        rel = bindings_path.relative_to(layout.repo_root).as_posix()
-        print(f"NOTE: synced subscriber-bindings -> {rel}", file=sys.stderr)
+        try:
+            updates = {p.name: read_subscriber_from_workbook(p) for p in composed_paths}
+            default_triple: SubscriberTriple | None = None
+            if bindings is not None and bindings.default.has_any():
+                default_triple = bindings.default
+            sync_subscriber_bindings_file(bindings_path, updates, default_triple=default_triple)
+            did_sync = True
+            rel = bindings_path.relative_to(layout.repo_root).as_posix()
+            print(f"NOTE: synced subscriber-bindings -> {rel}", file=sys.stderr)
+        except SubscriberBindingsError as exc:
+            print(f"WARNING: subscriber bindings sync: {exc}", file=sys.stderr)
 
     return ComposeSubscriberStepResult(
         bindings_path=bindings_path,
@@ -541,7 +578,7 @@ def persist_subscribers_to_plan(
     path = sandbox_config_path(layout)
     if not path.is_file():
         raise SubscriberBindingsError(f"sandbox plan missing for persist: {path}")
-    raw = json.loads(path.read_text(encoding="utf-8"))
+    raw = _read_json_file(path)
     wb_block = raw.setdefault("workbook", {})
     if not isinstance(wb_block, dict):
         wb_block = {}
@@ -586,7 +623,7 @@ def persist_subscribers_to_plan(
         if triple.account_number:
             sub["account"] = triple.account_number
 
-    path.write_text(json.dumps(raw, indent=2) + "\n", encoding="utf-8")
+    _write_json_file(path, raw)
     return path
 
 
