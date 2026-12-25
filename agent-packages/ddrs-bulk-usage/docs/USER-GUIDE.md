@@ -16,7 +16,10 @@ apm install --target claude <your-apm-catalog>/agent-packages/ddrs-bulk-usage@<b
 Use the install line from your organization’s APM / package catalog (path or Git remote your team documents).
 
 Activate installs `python -m ddrs_compose` and writes `.workplace/ddrs-bulk-usage/compose-root.json`.  
+The same `apm install` pulls **seagull-diameter-scenarios** (transitive dependency) — used by **`/ddrs-adapt-template`** to decode reference logs without `ddrs.pyz`.  
 Optional for pipeline runs: install the **atp-tests-assistant** package the same way and follow its user guide.
+
+**Python 3.9+** is required on the machine where the agent runs shell commands (compose, adapt decode, lint).
 
 ---
 
@@ -25,7 +28,7 @@ Optional for pipeline runs: install the **atp-tests-assistant** package the same
 | Command | You bring | You get |
 |---------|-----------|---------|
 | **`/ddrs-compose-bulk-workbook`** | Rate plan xlsx (+ optional event catalog, filter intent in words) | Sandbox **`input/*.xlsx`** + design artifacts |
-| **`/ddrs-adapt-template`** | Seagull log from your OCS + family name | Updated `scenario.xml.tpl` / `family.json` |
+| **`/ddrs-adapt-template`** | Family name + Seagull log (path or chat attachment), or folder of decoded step XML | Updated `scenario.xml.tpl` / `family.json` (no `ddrs.pyz` required for adapt) |
 | **`/ddrs-apply-subscribers`** | New MSISDN/IMSI/account (chat or JSON file) | Patched input workbooks |
 | **`/ddrs-run-bulk-workbook`** | Workbook name, env (agent asks if needed) | validate / dry-run / run, Allure, `.result.xlsx` |
 
@@ -88,6 +91,19 @@ Suggested `.gitignore` in the test repo: `ddrs-bulk-usage/temp/`, `**/ddrs-local
 Examples: [bulk-rating-filters.example.md](bulk-rating-filters.example.md). Layer legend: [bulk-rating-qa-scope-layers.md](bulk-rating-qa-scope-layers.md).
 
 Use **`/ddrs-compose-bulk-workbook`**; the agent runs discover → shows scope checklist → asks approval → compose.
+
+---
+
+## Adapt template — what you need
+
+| Item | Required for adapt? |
+|------|---------------------|
+| Python 3.9+ | **Yes** |
+| `apm install` of **ddrs-bulk-usage** (installs **seagull-diameter-scenarios** too) | **Yes** |
+| Reference **Seagull log** or decoded `*_sent_CCR.xml` folder | **Yes** |
+| `shared-ddrs/bulk/<family>/` (`dictionary.xml` or shared bulk dictionary) | **Yes** |
+| `tools/ddrs/ddrs.pyz` | **No** (optional full workbook validate after adapt) |
+| `seagull.exe` | **No** |
 
 ---
 

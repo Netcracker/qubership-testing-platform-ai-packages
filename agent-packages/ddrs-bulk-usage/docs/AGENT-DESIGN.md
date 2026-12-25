@@ -747,10 +747,11 @@ Fields `workspace_root` / `canonical_root` (opt.): explicit §3.5 roots; else CL
 
 | Path | Package | Seagull launch | Impact on bulk workbook |
 |--------|-------|----------------|---------------------------|
-| **Scenario authoring** | `seagull-diameter-scenarios` | Docker / `seagull.exe` via `seagull_run.py` | Indirect: traffic capture → templates; ATP3 bulk uses **its own** `scenario.xml.tpl` in `shared-ddrs/bulk/` |
+| **Scenario authoring** | `seagull-diameter-scenarios` | Docker / `seagull.exe` via `seagull_run.py` | Indirect: traffic capture → `*.client.xml`; bulk uses **its own** `scenario.xml.tpl` |
+| **Adapt reference decode** | `seagull-diameter-scenarios` (transitive dep of `ddrs-bulk-usage`) | **None** — `log_to_xml.py` only | `ddrs-adapt-template`: log → step XML → diff → `scenario.xml.tpl` / `family.json` |
 | **Bulk DDRS** | runner + `ddrs-run-local` | `ddrs.pyz run --seagull ...` | Direct: one xlsx row → one Seagull process, CCR sequence from family template |
 
-**seagull-diameter-scenarios** does not replace bulk: stepwise scenario generation from `Step-NNN-request/response.txt`, dictionaries, placeholders (`scenario-options.ini`, `.seagull-diameter/config.json`).
+**seagull-diameter-scenarios** does not replace bulk run/compose. **`apm install ddrs-bulk-usage` must install it** for adapt decode (`dependencies.apm`). Authoring from `Step-NNN-request/response.txt` remains optional upstream work.
 
 ### 8.2 Project Seagull specifics affecting bulk run
 
@@ -815,7 +816,7 @@ Transitional repo name: until refactor remains **`ddrs-run-local`**.
 
 **Principle:** for QA the package keeps **two commands** (§1.1) + separate `ddrs-adapt-template`. Everything else — **phases inside compose** or **deterministic package code** (not separate slash skills), to avoid fragmenting dialogue.
 
-Allowed **external** skills from other packages: `tdm-test-data-assistant` (subscribers), if needed `seagull-diameter-scenarios` (tpl authoring before bulk).
+Allowed **external** skills from other packages: `tdm-test-data-assistant` (subscribers). **`seagull-diameter-convert-logs`** is **required** for adapt reference decode (transitive package, not optional).
 
 #### Table 1 — parts of “design → runnable bulk” path
 
@@ -955,7 +956,9 @@ flowchart TB
 
 | Component | Role |
 |-----------|------|
-| `tools/ddrs/ddrs.pyz` | validate, template, run, decode (adapt) |
+| `seagull-diameter-scenarios` (`log_to_xml.py`) | adapt reference decode (no pyz) |
+| `lint_bulk_family.py` (adapt skill) | post-adapt checks without pyz |
+| `tools/ddrs/ddrs.pyz` | validate, template, run; optional full check after adapt |
 | Python 3.9+ with **openpyxl** | xlsx write (runner already uses openpyxl in image; on QA machine — for agent/ER script) |
 | Seagull `seagull.exe` | locally on Windows |
 | Design xlsx | in repo or path from user |

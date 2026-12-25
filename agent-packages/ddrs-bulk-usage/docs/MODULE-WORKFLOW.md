@@ -170,10 +170,19 @@ Compose does **not** replace this step for Diameter constants.
 | Parameter | Description |
 |-----------|-------------|
 | **Family** | Folder name: `voice-domestic`, `voice-international`, `voice-roaming`, `data`, `sms`, … |
-| **Reference trace** | Seagull log of **one successful** usage on **your** OCS |
+| **Reference trace** | Seagull log (path or chat attachment), **or** a folder of decoded step XML (`format=steps`) |
 | **Variant** | Which `usage_types` / variant in `family.json` matches the log |
 
 **Paths:** sandbox `ddrs-bulk-usage/tests-ddrs/shared-ddrs/bulk/<family>/`; after promote `tests-ddrs/shared-ddrs/bulk/<family>/`.
+
+### Decode and verify (no pyz required for adapt)
+
+1. **Decode** (when user gave a log): `log_to_xml.py` from installed **seagull-diameter-convert-logs** (`--format steps`, family `dictionary.xml`) → `ddrs-bulk-usage/temp/adapt-…/`. **Seagull.exe is not used.**
+2. **Diff** reference XML vs `scenario.xml.tpl`; user confirms the table; agent edits tpl + `family.json`.
+3. **Minimum check:** `lint_bulk_family.py` on the family folder (stdlib, ships with adapt skill).
+4. **Full check (optional):** `ddrs.pyz validate` + `run --dry-run` when `tools/ddrs/ddrs.pyz` exists in the repo.
+
+Smoke checklist: [docs/qa/adapt-smoke.md](qa/adapt-smoke.md).
 
 ### Runner tokens (do not hardcode from log)
 

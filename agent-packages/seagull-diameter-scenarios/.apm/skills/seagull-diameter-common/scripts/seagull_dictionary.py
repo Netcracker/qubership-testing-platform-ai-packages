@@ -11,11 +11,34 @@ Requires Python 3.9 or later and nothing outside the standard library.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from xml.etree import ElementTree
 
 VALUES_PREFIX = "values:"
+_XML_COMMENT = re.compile(r"<!--(.*?)-->", re.DOTALL)
+
+
+def _legalize_xml_comments(text: str) -> str:
+    """Make dictionary XML parseable.
+
+    Seagull dictionary files use ``<!-- ==== -->`` and ``<!-- ---- -->`` rulers. XML forbids ``--``
+    inside comments, so those lines break ElementTree. Enumeration hints stay as ``<!-- values: ... -->``;
+    other comments are dropped because defines do not need them.
+    """
+
+    def repl(match: re.Match[str]) -> str:
+        inner = match.group(1)
+        stripped = inner.strip()
+        if stripped.startswith(VALUES_PREFIX):
+            fixed = inner
+            while "--" in fixed:
+                fixed = fixed.replace("--", "- -")
+            return f"<!--{fixed}-->"
+        return ""
+
+    return _XML_COMMENT.sub(repl, text)
 
 
 @dataclass
@@ -33,7 +56,7 @@ def _body(path: Path) -> str:
     """Return the text from <protocol on; a comment may come before the declaration."""
     text = path.read_text(encoding="iso-8859-1")
     _, marker, body = text.partition("<protocol")
-    return marker + body
+    return _legalize_xml_comments(marker + body)
 
 
 def read_dictionary(path: Path) -> ElementTree.Element:

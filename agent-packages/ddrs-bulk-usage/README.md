@@ -40,7 +40,7 @@ After `apm install`, use in chat:
 | Command | Purpose |
 | ------- | ------- |
 | **`/ddrs-compose-bulk-workbook`** | From `Rate_plan_Configuration_*.xlsx` → discover → compose input xlsx into sandbox (no upfront `ddrs-project.json`) |
-| **`/ddrs-adapt-template`** | Adapt `shared-ddrs/bulk/<family>/` Seagull templates to your OCS (reference log → AVP diff) |
+| **`/ddrs-adapt-template`** | Adapt `shared-ddrs/bulk/<family>/` to your OCS (log or decoded XML → AVP diff; no pyz required) |
 | **`/ddrs-apply-subscribers`** | Patch subscriber fields in sandbox input xlsx after customer recreate |
 | **`/ddrs-run-bulk-workbook`** | Validate, dry-run, local run |
 
@@ -66,10 +66,11 @@ Prompt sources: `.apm/prompts/*.prompt.md` → deployed to `.claude/commands/` a
 
 ## Prerequisites (test repo)
 
-- `tools/ddrs/ddrs.pyz`
-- `tests-ddrs/shared-ddrs/bulk/<family>/`
-- `environment-configuration/environment-configuration-template-hardcode.json` for local run
-- `tests-ddrs/ddrs-local.json` for Seagull path (per developer, gitignored)
+| Activity | Needs |
+|----------|--------|
+| **Adapt** (`/ddrs-adapt-template`) | Python 3.9+, `apm install` (pulls **seagull-diameter-scenarios**), family folder + reference log or decoded XML |
+| **Compose / run** | `tools/ddrs/ddrs.pyz`, `tests-ddrs/shared-ddrs/bulk/<family>/` |
+| **Local run** | `environment-configuration/…`, `tests-ddrs/ddrs-local.json` (Seagull path, gitignored) |
 
 ## Install package
 
@@ -81,7 +82,7 @@ After install, the package **activate** hook runs `pip install -e <package>/tool
 `.workplace/ddrs-bulk-usage/compose-root.json` in the test repo (compose sources stay in the package
 clone — they are **not** copied into `tools/`). Agents use `python -m ddrs_compose` from that install.
 
-Depends on `tdm-test-data-assistant` for optional TDM subscriber data.
+**APM dependencies:** `seagull-diameter-scenarios` (adapt log decode). Optional: `tdm-test-data-assistant` for TDM subscriber data.
 
 ## Promote workflow
 
