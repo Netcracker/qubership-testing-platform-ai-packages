@@ -75,3 +75,14 @@ python -m ddrs_compose apply-subscribers --repo-root <repo> \
 - Never full **compose-suites** only to swap subscriber — use this skill.
 - Do not patch without subscriber values (bindings or CLI flags).
 - After apply, **do not** claim validate passed unless you ran `ddrs.pyz validate`.
+
+## Troubleshooting (agent must fix, not ask user to run compose again)
+
+| Symptom | Likely cause | Recovery |
+|---------|----------------|----------|
+| `invalid JSON` / `UTF-8 BOM` on `subscriber-bindings.json` | File saved with PowerShell `Set-Content -Encoding utf8` (BOM) or broken JSON | Run `python -m ddrs_compose normalize-subscriber-bindings --repo-root <repo>`, then **retry** `apply-subscribers`. Compose reads BOM-tolerant JSON; normalize rewrites a clean file. |
+| `subscriber bindings: …` WARNING during compose, xlsx built | Bad bindings at apply/sync time | Normalize bindings (above) or fix JSON → **`apply-subscribers`** for affected workbooks (compose output is still valid). |
+| Apply skipped / empty binding | Missing `calling_number` / `imsi` / `account_number` in JSON or CLI | Fill bindings or pass `--calling-number` / `--imsi` / `--account-number` with `--workbook`. |
+| Numbers unchanged after apply | Wrong workbook key (must be basename, e.g. `voice-mt.xlsx`) or dry-run only | Match `workbooks` keys to input filenames; run without `--dry-run`. |
+
+When writing bindings from automation, prefer **UTF-8 without BOM** (Python `write_text(..., encoding="utf-8")`, PowerShell **`utf8NoBOM`**).

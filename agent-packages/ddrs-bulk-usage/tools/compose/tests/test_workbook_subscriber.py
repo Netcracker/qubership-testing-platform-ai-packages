@@ -50,6 +50,29 @@ def _write_mini_xlsx(path: Path) -> None:
     wb.close()
 
 
+def test_load_bindings_utf8_bom(tmp_path: Path) -> None:
+    path = tmp_path / "subscriber-bindings.json"
+    body = b"\xef\xbb\xbf" + (
+        b'{\n  "version": 1,\n  "workbooks": {\n    "a.xlsx": {"calling_number": "100111"}\n  }\n}\n'
+    )
+    path.write_bytes(body)
+    b = load_subscriber_bindings(path)
+    assert b.for_workbook("a.xlsx").calling_number == "100111"
+
+
+def test_normalize_subscriber_bindings_strips_bom(tmp_path: Path) -> None:
+    from ddrs_compose.workbook_subscriber import normalize_subscriber_bindings_file
+
+    path = tmp_path / "subscriber-bindings.json"
+    path.write_bytes(
+        b"\xef\xbb\xbf" + b'{"version":1,"workbooks":{"a.xlsx":{"calling_number":"100222"}}}\n'
+    )
+    assert normalize_subscriber_bindings_file(path) is True
+    assert not path.read_bytes().startswith(b"\xef\xbb\xbf")
+    b = load_subscriber_bindings(path)
+    assert b.for_workbook("a.xlsx").calling_number == "100222"
+
+
 def test_bindings_merge_default_and_workbook(tmp_path: Path) -> None:
     data = {
         "version": 1,
