@@ -1,1 +1,8 @@
-{}
+{
+  "exclusions": [
+    {
+      "t-hash": "4a6b5ae0b0efe076ddea70747cef8ba30b2ac77f559cdd4145d7a0c0ce040e33",
+      "f-hash": "f744cc2bbe4113d71b51bcf43058de82b3caff0c0cfcdff8f7f11a4e9215ece0"
+    }
+  ]
+}
