@@ -34,7 +34,7 @@ class RepoLayout:
         repo_root: Path,
         workspace_rel: str = WORKSPACE_TESTS_DDRS,
         canonical_rel: str = CANONICAL_TESTS_DDRS,
-    ) -> "RepoLayout":
+    ) -> RepoLayout:
         root = repo_root.resolve()
         sandbox = root / SANDBOX_ROOT
         return cls(

@@ -62,7 +62,7 @@ def apply_case_selection(
                 rows = [rows[n // 2]]
             else:
                 step = (n - 1) / (cap - 1)
-                indices = [min(n - 1, int(round(i * step))) for i in range(cap)]
+                indices = [min(n - 1, round(i * step)) for i in range(cap)]
                 rows = [rows[i] for i in indices]
 
     for i, row in enumerate(rows, start=1):

@@ -15,7 +15,9 @@ _CANDIDATE_NAMES = (
 )
 
 
-def discover_rating_catalog(rate_plan: Path, *, explicit: Path | None = None) -> Path | None:
+def discover_rating_catalog(
+    rate_plan: Path, *, explicit: Path | None = None
+) -> Path | None:
     """Resolve an explicit catalog path, or search next to rate_plan by legacy names.
 
       Prefer passing `explicit` from CLI `--catalog`. Auto-search beside rate_plan is

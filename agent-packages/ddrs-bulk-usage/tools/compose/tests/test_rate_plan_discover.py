@@ -3,14 +3,24 @@ from pathlib import Path
 from openpyxl import Workbook
 
 from ddrs_compose.paths import RepoLayout
-from ddrs_compose.rate_plan_discover import load_rate_plan_summary, propose_suites_from_design
+from ddrs_compose.rate_plan_discover import (
+    load_rate_plan_summary,
+    propose_suites_from_design,
+)
 
 
 def _write_sample_rate_plan(path: Path) -> None:
     wb = Workbook()
     wb.remove(wb.active)
     ec = wb.create_sheet("Eventclass")
-    ec.append(["Event class name", "Event class description", "Rating Catalogue", "Rating Plan type"])
+    ec.append(
+        [
+            "Event class name",
+            "Event class description",
+            "Rating Catalogue",
+            "Rating Plan type",
+        ]
+    )
     ec.append(["MO Usage", None, "MNO", "Prepaid"])
     ec.append(["MO Roaming", "MO", "MNO", "Roaming"])
     ec.append(["Roaming Data", None, "MNO", "Roaming"])
@@ -22,9 +32,31 @@ def _write_sample_rate_plan(path: Path) -> None:
     re.append(["sms"] + ["MO Usage"] + [""] * 16 + ["SMS Charges"])
     cc = wb.create_sheet("Costcode")
     cc.append(
-        ["Costcode name", "Costcode", "Start date", "End date", "desc", "Cost group", "band", "cat", "Banding model"]
+        [
+            "Costcode name",
+            "Costcode",
+            "Start date",
+            "End date",
+            "desc",
+            "Cost group",
+            "band",
+            "cat",
+            "Banding model",
+        ]
     )
-    cc.append(["pk", "92", None, None, "", "Pakistan", "x", "MNO", "Non-Roaming Banding model"])
+    cc.append(
+        [
+            "pk",
+            "92",
+            None,
+            None,
+            "",
+            "Pakistan",
+            "x",
+            "MNO",
+            "Non-Roaming Banding model",
+        ]
+    )
     wb.save(path)
 
 

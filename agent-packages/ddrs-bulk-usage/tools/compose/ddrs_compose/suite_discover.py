@@ -53,7 +53,9 @@ def discover_suites(
             SuiteDraft(
                 id="voice-roaming-mo",
                 title="Roaming voice MO",
-                event_type_names=[e for e in events if "roam" in e.lower() and "voice" in e.lower()],
+                event_type_names=[
+                    e for e in events if "roam" in e.lower() and "voice" in e.lower()
+                ],
                 usage_types=["Roaming Voice"],
                 workbook_output=f"{workspace_input_rel}/roaming-voice.xlsx",
                 er_profile="matrix-er-copy",
@@ -84,7 +86,9 @@ def discover_suites(
     return drafts
 
 
-def rate_plan_has_intl_groups(rate_plan_path: Path, groups: tuple[str, ...] = tuple(DEFAULT_GROUPS)) -> bool:
+def rate_plan_has_intl_groups(
+    rate_plan_path: Path, groups: tuple[str, ...] = tuple(DEFAULT_GROUPS)
+) -> bool:
     if not rate_plan_path.is_file():
         return False
     wb = load_workbook(rate_plan_path, read_only=True, data_only=True)

@@ -4,7 +4,8 @@ description: From Rate_plan_Configuration — QA intent, discover, compose bulk 
 
 # DDRS compose bulk workbook
 
-Single entry: **`/ddrs-compose-bulk-workbook`**. Follow **`ddrs-compose-bulk-workbook/SKILL.md`** (includes QA intent compile — no separate slash command). Run `ddrs_compose` and `ddrs.pyz` yourself.
+Single entry: **`/ddrs-compose-bulk-workbook`**. Follow **`ddrs-compose-bulk-workbook/SKILL.md`** (includes QA intent compile — no separate slash
+command). Run `ddrs_compose` and `ddrs.pyz` yourself.
 
 ## User input (required)
 
@@ -13,20 +14,21 @@ Single entry: **`/ddrs-compose-bulk-workbook`**. Follow **`ddrs-compose-bulk-wor
 
 ## Examples
 
-```
+```text
 /ddrs-compose-bulk-workbook
 /ddrs-compose-bulk-workbook path/to/Rate_plan_Configuration_*.xlsx
 ```
-
 ## One flow (do not split for the user)
 
 1. Rate plan path → `init-filters` if needed.
-2. `discover-suites --force` when suite list / `suites-draft.md` needed for QA ER intent.
-3. QA updates **`## QA intent — scope`** and **`## QA intent — ER`** (chat or MD).
-4. **Inside this command:** `show-qa-intent` → translate to compiled MD → `apply-compiled` → `preview-er-sample` → confirm in chat → `stamp-compiled-metadata`.
-5. `scope-preview --qa-checklist` → `filters-validate --rate-plan …`.
-6. **STOP (turn 1):** paste checklist; ask **approve scope?**; if rows ≥ threshold ask **`full` / `shorten`**; ER samples if layer 0 has ER intent. Do **not** compose yet unless the user’s message already approved scope + row policy.
-7. **Turn 2 (after user yes):** `compose-suites --approve-scope` (+ chosen `--row-selection`) → `validate` → handoff.
+1. `discover-suites --force` when suite list / `suites-draft.md` needed for QA ER intent.
+1. QA updates **`## QA intent — scope`** and **`## QA intent — ER`** (chat or MD).
+1. **Inside this command:** `show-qa-intent` → translate to compiled MD → `apply-compiled` → `preview-er-sample` → confirm in chat →
+`stamp-compiled-metadata`.
+1. `scope-preview --qa-checklist` → `filters-validate --rate-plan …`.
+1. **STOP (turn 1):** paste checklist; ask **approve scope?**; if rows ≥ threshold ask **`full` / `shorten`**; ER samples if layer 0 has ER intent. Do
+**not** compose yet unless the user’s message already approved scope + row policy.
+1. **Turn 2 (after user yes):** `compose-suites --approve-scope` (+ chosen `--row-selection`) → `validate` → handoff.
 
 Diagram gates: `docs/MODULE-OVERVIEW.md`. Skill detail: **Chat gates** in `ddrs-compose-bulk-workbook/SKILL.md`.
 

@@ -2,7 +2,11 @@ from pathlib import Path
 
 from openpyxl import Workbook
 
-from ddrs_compose.er_rating_catalog import CatalogSubscriberParams, _vlr_for_tadig, build_catalog_section_rows
+from ddrs_compose.er_rating_catalog import (
+    CatalogSubscriberParams,
+    _vlr_for_tadig,
+    build_catalog_section_rows,
+)
 
 
 def test_vlr_for_india_tadig() -> None:
@@ -16,14 +20,36 @@ def test_qa_catalog_data_section(tmp_path: Path) -> None:
     ws = wb.active
     ws.title = "National Rates"
     ws.append(["", "Data", "", "", "", "", "", "", "", "", "", ""])
-    ws.append(["", "CAT_DATA_001", "", "Data", "", "10", "MNO.Operator", "", "", "1048576", "", "0.5"])
+    ws.append(
+        [
+            "",
+            "CAT_DATA_001",
+            "",
+            "Data",
+            "",
+            "10",
+            "MNO.Operator",
+            "",
+            "",
+            "1048576",
+            "",
+            "0.5",
+        ]
+    )
     cat = tmp_path / "cat.xlsx"
     wb.save(cat)
     rows = build_catalog_section_rows(
         catalog_path=cat,
         sheet="National Rates",
         section_header="Data",
-        columns={"tc_id": 1, "event_type": 3, "rg": 5, "a": 6, "duration": 9, "price": 11},
+        columns={
+            "tc_id": 1,
+            "event_type": 3,
+            "rg": 5,
+            "a": 6,
+            "duration": 9,
+            "price": 11,
+        },
         usage_type="Data",
         direction="",
     )
@@ -38,7 +64,26 @@ def test_qa_catalog_roaming_with_vlr(tmp_path: Path) -> None:
     ws = wb.active
     ws.title = "Roaming Voice"
     ws.append(["", "RegionA"])
-    ws.append(["", "CAT_RV_001", "", "Voice", "MO", "", "India", "", "IND01", "", "60", "", "", "", "", "0.75"])
+    ws.append(
+        [
+            "",
+            "CAT_RV_001",
+            "",
+            "Voice",
+            "MO",
+            "",
+            "India",
+            "",
+            "IND01",
+            "",
+            "60",
+            "",
+            "",
+            "",
+            "",
+            "0.75",
+        ]
+    )
     ws.append(["", "RegionB"])
     cat = tmp_path / "rc.xlsx"
     wb.save(cat)
@@ -47,7 +92,14 @@ def test_qa_catalog_roaming_with_vlr(tmp_path: Path) -> None:
         sheet="Roaming Voice",
         section_header="RegionA",
         section_end={"mode": "section_header", "section_header": "RegionB"},
-        columns={"tc_id": 1, "event_type": 3, "direction": 4, "a": 6, "duration": 10, "price": 15},
+        columns={
+            "tc_id": 1,
+            "event_type": 3,
+            "direction": 4,
+            "a": 6,
+            "duration": 10,
+            "price": 15,
+        },
         usage_type="Roaming Voice",
         b_override="100500000102",
         subscriber=CatalogSubscriberParams(),

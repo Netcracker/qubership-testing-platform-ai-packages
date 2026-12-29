@@ -1,6 +1,10 @@
 import pytest
 
-from ddrs_compose.bulk_rating_filters import BulkRatingFilters, SuiteOverride, apply_filters_to_profile
+from ddrs_compose.bulk_rating_filters import (
+    BulkRatingFilters,
+    SuiteOverride,
+    apply_filters_to_profile,
+)
 from ddrs_compose.er_recipe_presets import ErRecipePresetError, get_er_recipe_preset
 
 

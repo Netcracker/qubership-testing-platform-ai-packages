@@ -64,7 +64,10 @@ def test_normalize_subscriber_bindings_strips_bom(tmp_path: Path) -> None:
     from ddrs_compose.workbook_subscriber import normalize_subscriber_bindings_file
 
     path = tmp_path / "subscriber-bindings.json"
-    path.write_bytes(b"\xef\xbb\xbf" + b'{"version":1,"workbooks":{"a.xlsx":{"calling_number":"100222"}}}\n')
+    path.write_bytes(
+        b"\xef\xbb\xbf"
+        + b'{"version":1,"workbooks":{"a.xlsx":{"calling_number":"100222"}}}\n'
+    )
     assert normalize_subscriber_bindings_file(path) is True
     assert not path.read_bytes().startswith(b"\xef\xbb\xbf")
     b = load_subscriber_bindings(path)
@@ -74,7 +77,11 @@ def test_normalize_subscriber_bindings_strips_bom(tmp_path: Path) -> None:
 def test_bindings_merge_default_and_workbook(tmp_path: Path) -> None:
     data = {
         "version": 1,
-        "default": {"calling_number": "100000", "imsi": "001000", "account_number": "1"},
+        "default": {
+            "calling_number": "100000",
+            "imsi": "001000",
+            "account_number": "1",
+        },
         "workbooks": {"a.xlsx": {"calling_number": "100999"}},
     }
     path = tmp_path / "bindings.json"
@@ -84,15 +91,19 @@ def test_bindings_merge_default_and_workbook(tmp_path: Path) -> None:
     assert triple.calling_number == "100999"
     assert triple.imsi == "001000"
     assert triple.account_number == "1"
-    assert not b.for_workbook("other.xlsx").calling_number == "100999"
+    assert b.for_workbook("other.xlsx").calling_number != "100999"
     assert b.for_workbook("other.xlsx").calling_number == "100000"
 
 
 def test_patch_updates_columns_and_b(tmp_path: Path) -> None:
     xlsx = tmp_path / "book.xlsx"
     _write_mini_xlsx(xlsx)
-    sub = SubscriberTriple(calling_number="100500000001", imsi="001000000001", account_number="2000000001")
-    report = patch_workbook_subscriber(xlsx, sub, update_b=True, clear_result_columns=False)
+    sub = SubscriberTriple(
+        calling_number="100500000001", imsi="001000000001", account_number="2000000001"
+    )
+    report = patch_workbook_subscriber(
+        xlsx, sub, update_b=True, clear_result_columns=False
+    )
     assert report.rows_patched == 1
     wb = load_workbook(xlsx)
     ws = wb.active
@@ -163,10 +174,18 @@ def test_persist_plan_updates_subscriber(tmp_path: Path) -> None:
     plan_path.write_text(json.dumps(plan), encoding="utf-8")
     bindings = SubscriberBindings(
         version=1,
-        default=SubscriberTriple(calling_number="100000", imsi="001000", account_number="1"),
-        workbooks={"intl.xlsx": SubscriberTriple(calling_number="100111", imsi="001111", account_number="2")},
+        default=SubscriberTriple(
+            calling_number="100000", imsi="001000", account_number="1"
+        ),
+        workbooks={
+            "intl.xlsx": SubscriberTriple(
+                calling_number="100111", imsi="001111", account_number="2"
+            )
+        },
     )
-    out = persist_subscribers_to_plan(layout, bindings, workbook_basenames={"intl.xlsx"})
+    out = persist_subscribers_to_plan(
+        layout, bindings, workbook_basenames={"intl.xlsx"}
+    )
     raw = json.loads(out.read_text(encoding="utf-8"))
     assert raw["workbook"]["subscriber_defaults"]["calling_number"] == "100000"
     assert raw["er_profiles"]["intl"]["subscriber"]["msisdn"] == "100111"

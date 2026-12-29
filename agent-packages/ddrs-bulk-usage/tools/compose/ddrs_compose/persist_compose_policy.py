@@ -33,13 +33,19 @@ def _set_compose_policy_line(lines: list[str], key: str, value: str) -> list[str
         if not any(ln.strip().lower().startswith("## compose policy") for ln in out):
             out.extend(["", "## Compose policy", ""])
         else:
-            idx = next(i for i, ln in enumerate(out) if ln.strip().lower().startswith("## compose policy"))
+            idx = next(
+                i
+                for i, ln in enumerate(out)
+                if ln.strip().lower().startswith("## compose policy")
+            )
             out.insert(idx + 1, "")
         out.append(f"{key}: {value}")
     return out
 
 
-def _set_suite_override(lines: list[str], suite_id: str, key: str, value: str) -> list[str]:
+def _set_suite_override(
+    lines: list[str], suite_id: str, key: str, value: str
+) -> list[str]:
     header = f"### {suite_id}"
     out: list[str] = []
     in_overrides = False
@@ -67,7 +73,7 @@ def _set_suite_override(lines: list[str], suite_id: str, key: str, value: str) -
             i += 1
             continue
         if in_suite:
-            if re.match(r"^-\s*row_selection\s*:", line.strip(), re.I):
+            if re.match(r"^-\s*row_selection\s*:", line.strip(), re.IGNORECASE):
                 out.append(entry)
                 suite_replaced = True
                 i += 1
@@ -87,7 +93,9 @@ def _set_suite_override(lines: list[str], suite_id: str, key: str, value: str) -
         out.append(entry)
 
     if not any(ln.strip() == header for ln in out):
-        if not any(ln.strip().lower().startswith("## per suite overrides") for ln in out):
+        if not any(
+            ln.strip().lower().startswith("## per suite overrides") for ln in out
+        ):
             out.extend(["", "## Per suite overrides", "", header, entry, ""])
         else:
             idx = len(out)
@@ -109,7 +117,9 @@ def persist_compose_policy(
     enable_persisted_flag: bool = True,
 ) -> None:
     if row_selection not in VALID_ROW_SELECTION:
-        raise ValueError(f"row_selection must be shorten or full, got {row_selection!r}")
+        raise ValueError(
+            f"row_selection must be shorten or full, got {row_selection!r}"
+        )
 
     text = filters_path.read_text(encoding="utf-8")
     lines = text.splitlines()
@@ -118,7 +128,7 @@ def persist_compose_policy(
     if enable_persisted_flag:
         lines = _set_compose_policy_line(lines, "use_persisted_compose_policy", "true")
 
-    targets = suite_ids if suite_ids else []
+    targets = suite_ids or []
     for sid in targets:
         lines = _set_suite_override(lines, sid, "row_selection", row_selection)
 

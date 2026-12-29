@@ -28,7 +28,9 @@ class WorkbookDiff:
 def _read_rows_by_tc(path: Path) -> dict[str, dict[str, str]]:
     wb = load_workbook(path, read_only=True, data_only=True)
     ws = wb.active
-    headers = [str(c.value or "").strip() for c in next(ws.iter_rows(min_row=1, max_row=1))]
+    headers = [
+        str(c.value or "").strip() for c in next(ws.iter_rows(min_row=1, max_row=1))
+    ]
     idx = {h: i for i, h in enumerate(headers)}
     if "TC ID" not in idx:
         wb.close()
@@ -40,12 +42,18 @@ def _read_rows_by_tc(path: Path) -> dict[str, dict[str, str]]:
         tc = str(row[idx["TC ID"]] or "").strip()
         if not tc:
             continue
-        out[tc] = {h: "" if row[idx[h]] is None else str(row[idx[h]]) for h in headers if h in idx}
+        out[tc] = {
+            h: "" if row[idx[h]] is None else str(row[idx[h]])
+            for h in headers
+            if h in idx
+        }
     wb.close()
     return out
 
 
-def diff_workbooks(existing_path: Path, plan_rows_by_tc: dict[str, dict[str, str]]) -> WorkbookDiff:
+def diff_workbooks(
+    existing_path: Path, plan_rows_by_tc: dict[str, dict[str, str]]
+) -> WorkbookDiff:
     dupes = _find_duplicate_tc_ids(list(plan_rows_by_tc.keys()))
     old = _read_rows_by_tc(existing_path) if existing_path.is_file() else {}
     new_ids = set(plan_rows_by_tc)
@@ -63,7 +71,9 @@ def diff_workbooks(existing_path: Path, plan_rows_by_tc: dict[str, dict[str, str
                 deltas[col] = {"was": ov, "now": nv}
         if deltas:
             changed.append({"tc_id": tc, "fields": deltas})
-    return WorkbookDiff(added=added, removed=removed, changed=changed, duplicate_tc_ids_in_plan=dupes)
+    return WorkbookDiff(
+        added=added, removed=removed, changed=changed, duplicate_tc_ids_in_plan=dupes
+    )
 
 
 def _find_duplicate_tc_ids(tc_ids: list[str]) -> list[str]:

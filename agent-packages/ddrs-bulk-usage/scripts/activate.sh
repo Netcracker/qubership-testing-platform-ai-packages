@@ -51,6 +51,7 @@ python -c "
 import json, pathlib
 payload = {
     'package_root': pathlib.Path('${PACKAGE_ROOT}').resolve().as_posix(),
+    'project_root': pathlib.Path('${PROJECT_ROOT}').resolve().as_posix(),
     'compose_editable': pathlib.Path('${COMPOSE_DIR}').resolve().as_posix(),
     'installed_version': '${CURRENT}',
 }

@@ -8,7 +8,9 @@ from ddrs_compose.workbook_fill import fill_workbook_aoa
 HEADERS = ["ID", "TC ID", "USAGE TYPE"]
 
 
-def test_use_template_falls_back_without_pyz(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_use_template_falls_back_without_pyz(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     out = tmp_path / "book.xlsx"
     rows = [HEADERS, ["1", "TC1", "Voice"]]
     fill_workbook_aoa(out, rows, use_template=True, repo_root=tmp_path)

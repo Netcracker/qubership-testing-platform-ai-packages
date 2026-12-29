@@ -39,15 +39,21 @@ def test_apply_er_strategy_override() -> None:
             )
         }
     )
-    body = apply_filters_to_profile(f, "voice-mt", {"type": "rate-plan-costcode-pulse-v1"})
+    body = apply_filters_to_profile(
+        f, "voice-mt", {"type": "rate-plan-costcode-pulse-v1"}
+    )
     assert body["type"] == "rate-plan-rating-band-v1"
     assert body["scaling_units_divisor"] == 1
 
 
 def test_suite_has_executable_sampling() -> None:
-    assert not suite_has_executable_sampling(SuiteOverride(suite_id="x", entries={"intent_note": "only human"}))
+    assert not suite_has_executable_sampling(
+        SuiteOverride(suite_id="x", entries={"intent_note": "only human"})
+    )
     assert suite_has_executable_sampling(
-        SuiteOverride(suite_id="x", entries={"sampling_preset": "roaming_voice_home_bands"})
+        SuiteOverride(
+            suite_id="x", entries={"sampling_preset": "roaming_voice_home_bands"}
+        )
     )
 
 

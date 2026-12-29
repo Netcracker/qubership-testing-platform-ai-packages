@@ -8,7 +8,6 @@ Package copy for sandbox testing after `apm install` / `pip install -e tools/com
 python -m ddrs_compose init-filters --repo-root <test-repo> --seed regression --force \
   --rate-plan "<path>/Rate_plan_Configuration_*.xlsx"
 ```
-
 Writes `ddrs-bulk-usage/tests-ddrs/design/bulk-rating-filters.md` and regenerates `scope-inventory.md`.
 
 Layer guide: `docs/bulk-rating-qa-scope-layers.md`.
@@ -29,10 +28,10 @@ Re-run `discover-suites --force` after changes.
 ## QA scope checklist (five steps)
 
 1. Online Diameter event types only (allow list below).
-2. Core charge rate plans only; promo/VAS/unit/FUP out of bulk.
-3. One bulk workbook per product slice (discover suites).
-4. Offline / blind / forward / renewal classes excluded from bulk policy.
-5. Compose after `scope-preview --qa-checklist` and CLI `--approve-scope`.
+1. Core charge rate plans only; promo/VAS/unit/FUP out of bulk.
+1. One bulk workbook per product slice (discover suites).
+1. Offline / blind / forward / renewal classes excluded from bulk policy.
+1. Compose after `scope-preview --qa-checklist` and CLI `--approve-scope`.
 
 ## Event types
 

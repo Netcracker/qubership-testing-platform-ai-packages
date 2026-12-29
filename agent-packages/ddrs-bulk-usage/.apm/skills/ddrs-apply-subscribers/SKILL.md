@@ -1,22 +1,26 @@
 ---
 name: ddrs-apply-subscribers
-description: Slash /ddrs-apply-subscribers — replace subscriber MSISDN/IMSI/account in composed sandbox input xlsx after customer recreate. Agent updates subscriber-bindings.json and runs apply-subscribers (one book or --all). Triggers on apply subscribers, change MSISDN in bulk workbook, customer recreate.
+description: Slash /ddrs-apply-subscribers — replace subscriber MSISDN/IMSI/account in composed sandbox input xlsx after customer recreate. Agent
+updates subscriber-bindings.JSON and runs apply-subscribers (one book or --all). Triggers on apply subscribers, change MSISDN in bulk workbook,
+customer recreate.
 ---
 
 # Apply subscriber data to bulk input workbooks
 
 ## When to use
 
-- After **`/ddrs-compose-bulk-workbook`**, when TDM recreated the customer and **CALLING NUMBER / IMSI / ACCOUNT NUMBER** (and sometimes **B** for MO roaming/SMS) must change **without** full re-compose from the rate plan.
+- After **`/ddrs-compose-bulk-workbook`**, when TDM recreated the customer and **CALLING NUMBER / IMSI / ACCOUNT NUMBER** (and sometimes **B** for MO
+- roaming/SMS) must change **without** full re-compose from the rate plan.
 - Before **`/ddrs-run-bulk-workbook`** if validate/run fails due to stale subscriber.
 
-**Compose already syncs + auto-applies** `subscriber-bindings.json` when the file has subscriber fields. Use this skill when numbers **changed after** that compose (edit JSON or chat values → `apply-subscribers` again). Do **not** re-run compose for subscriber-only fixes.
+**Compose already syncs + auto-applies** `subscriber-bindings.JSON` when the file has subscriber fields. Use this skill when numbers **changed after**
+that compose (edit JSON or chat values → `apply-subscribers` again). Do **not** re-run compose for subscriber-only fixes.
 
 Do **not** use for ER/rate changes — use compose again.
 
 ## User entry
 
-**`/ddrs-apply-subscribers`** — optional: workbook name, suite id, or “all books”; subscriber fields in chat.
+**`/ddrs-apply-subscribers`** — optional: workbook name, suite ID, or “all books”; subscriber fields in chat.
 
 Agent runs `python -m ddrs_compose` — user does not run CLI manually.
 
@@ -35,21 +39,21 @@ Use **`AskQuestion`** when choosing all books vs one; otherwise short chat is fi
 
 | Source | Path / form |
 |--------|-------------|
-| **Bindings file** | `ddrs-bulk-usage/tests-ddrs/design/subscriber-bindings.json` (example in package `docs/subscriber-bindings.example.json`) |
+| **Bindings file** | `ddrs-bulk-usage/tests-ddrs/design/subscriber-bindings.JSON` (example in package `docs/subscriber-bindings.example.JSON`) |
 | **Chat** | One-off `--calling-number`, `--imsi`, `--account-number` with a single `--workbook` |
-| **Plan** | Optional `--suite <suite_id>` resolves xlsx from sandbox `ddrs-project.json` |
+| **Plan** | Optional `--suite <suite_id>` resolves xlsx from sandbox `ddrs-project.JSON` |
 
 `workbooks` keys are **file names only** (`international-voice.xlsx`). Merge rule: `default` then per-workbook overrides.
 
 ## Workflow
 
 1. Confirm which workbooks: one file, list from user, or **all** sandbox `input/*.xlsx`.
-2. Collect **calling_number**, **imsi**, **account_number** per workbook (or one default for all).
-3. Update `subscriber-bindings.json` (create from example if missing).
-4. **`apply-subscribers --dry-run`** first when user has not confirmed numbers — paste JSON report (sample before/after) into chat.
-5. **`apply-subscribers --all`** or **`--workbook <name>`** (repeat `--workbook` as needed).
-6. If user will **re-compose** later with same subscribers → add **`--persist-plan`** (updates `er_profiles[*].subscriber` in sandbox plan).
-7. Suggest **`/ddrs-run-bulk-workbook`** validate on one book; do not re-compose unless ER/scope changed.
+1. Collect **calling_number**, **imsi**, **account_number** per workbook (or one default for all).
+1. Update `subscriber-bindings.JSON` (create from example if missing).
+1. **`apply-subscribers --dry-run`** first when user has not confirmed numbers — paste JSON report (sample before/after) into chat.
+1. **`apply-subscribers --all`** or **`--workbook <name>`** (repeat `--workbook` as needed).
+1. If user will **re-compose** later with same subscribers → add **`--persist-plan`** (updates `er_profiles[*].subscriber` in sandbox plan).
+1. Suggest **`/ddrs-run-bulk-workbook`** validate on one book; do not re-compose unless ER/scope changed.
 
 ## CLI (agent)
 
@@ -65,10 +69,10 @@ python -m ddrs_compose apply-subscribers --repo-root <repo> \
   --workbook sms-usages.xlsx \
   --calling-number 1005... --imsi 00101... --account-number 2001...
 ```
-
-- Writes only under **`ddrs-bulk-usage/tests-ddrs/input/`** (canonical `tests-ddrs/input/` is read-only unless user gave an explicit full path and understands promote).
+- Writes only under **`ddrs-bulk-usage/tests-ddrs/input/`** (canonical `tests-ddrs/input/` is read-only unless user gave an explicit full path and
+- understands promote).
 - Default: clears result-like columns in the sheet for a clean re-run (`--no-clear-results` to keep).
-- **B** column updates automatically when sandbox `ddrs-project.json` marks the suite `b_from_subscriber_msisdn`.
+- **B** column updates automatically when sandbox `ddrs-project.JSON` marks the suite `b_from_subscriber_msisdn`.
 
 ## Hard rules
 
@@ -80,7 +84,7 @@ python -m ddrs_compose apply-subscribers --repo-root <repo> \
 
 | Symptom | Likely cause | Recovery |
 |---------|----------------|----------|
-| `invalid JSON` / `UTF-8 BOM` on `subscriber-bindings.json` | File saved with PowerShell `Set-Content -Encoding utf8` (BOM) or broken JSON | Run `python -m ddrs_compose normalize-subscriber-bindings --repo-root <repo>`, then **retry** `apply-subscribers`. Compose reads BOM-tolerant JSON; normalize rewrites a clean file. |
+| `invalid JSON` / `UTF-8 BOM` on `subscriber-bindings.JSON` | File saved with PowerShell `Set-Content -Encoding utf8` (BOM) or broken JSON | Run `python -m ddrs_compose normalize-subscriber-bindings --repository-root <repository>`, then **retry** `apply-subscribers`. Compose reads BOM-tolerant JSON; normalize rewrites a clean file. |
 | `subscriber bindings: …` WARNING during compose, xlsx built | Bad bindings at apply/sync time | Normalize bindings (above) or fix JSON → **`apply-subscribers`** for affected workbooks (compose output is still valid). |
 | Apply skipped / empty binding | Missing `calling_number` / `imsi` / `account_number` in JSON or CLI | Fill bindings or pass `--calling-number` / `--imsi` / `--account-number` with `--workbook`. |
 | Numbers unchanged after apply | Wrong workbook key (must be basename, e.g. `voice-mt.xlsx`) or dry-run only | Match `workbooks` keys to input filenames; run without `--dry-run`. |

@@ -9,11 +9,13 @@ Auto-generated reference (do not edit): `scope-inventory.md` in the same folder.
 
 Re-run `init-filters` or `discover-suites` after changes.
 
-Layers: [bulk-rating-qa-scope-layers.md](bulk-rating-qa-scope-layers.md). Filled example: [bulk-rating-filters.example.md](bulk-rating-filters.example.md).
+Layers: [bulk-rating-qa-scope-layers.md](bulk-rating-qa-scope-layers.md). Filled example:
+[bulk-rating-filters.example.md](bulk-rating-filters.example.md).
 
 **Runtime:** rate plan workbook + this file only.
 
-**Who edits what:** QA writes only **`## QA intent`** sections (natural language). The agent compiles everything from **`## Event types`** downward and **`## Per suite overrides`**; QA does not edit compiled keys.
+**Who edits what:** QA writes only **`## QA intent`** sections (natural language). The agent compiles everything from **`## Event types`** downward
+and **`## Per suite overrides`**; QA does not edit compiled keys.
 
 ## QA intent — scope
 
@@ -25,7 +27,7 @@ Describe bulk scope in your own words (bullets). Example:
 
 ## QA intent — ER
 
-Per discover suite id, describe how **EVENT COST ER** should be derived. Example:
+Per discover suite ID, describe how **EVENT COST ER** should be derived. Example:
 
 ### voice-international
 
@@ -43,15 +45,16 @@ Per discover suite id, describe how **EVENT COST ER** should be derived. Example
 | **1 — Horizontal scope** | Event types, Rate plans, Event classes, Charge segments, Row filters (global) | What is in bulk / out of bulk? |
 | **2 — Workbook sampling** | Per suite overrides (`sampling_preset`, patterns, `max_rows`) | Cap rows per input xlsx (runner-friendly) |
 
-Layer 1 does not set workbook size. Layer 2 is executable; `intent_note` is documentation only. Set **`max_rows`** where you must not exceed a row count; omit it for a full filtered matrix.
+Layer 1 does not set workbook size. Layer 2 is executable; `intent_note` is documentation only. Set **`max_rows`** where you must not exceed a row
+count; omit it for a full filtered matrix.
 
 ## QA scope checklist (five steps)
 
 1. **Event types** — allow only online/Diameter-rated products (confirm with QA/BA).
-2. **Rate plans** — deny_patterns, exclude offline/FUP/VAS, or allow whitelist.
-3. **One rate plan per compose slice** where possible.
-4. **Event classes / charge segments** — exclude special offline logic and multi-CDR segments.
-5. **Compose** only after `scope-preview` and user passes `--approve-scope` on CLI.
+1. **Rate plans** — deny_patterns, exclude offline/FUP/VAS, or allow whitelist.
+1. **One rate plan per compose slice** where possible.
+1. **Event classes / charge segments** — exclude special offline logic and multi-CDR segments.
+1. **Compose** only after `scope-preview` and user passes `--approve-scope` on CLI.
 
 ## Event types
 
@@ -123,7 +126,7 @@ apply_to_all_suites: true
 ## Per suite overrides
 
 Each in-bulk suite needs **executable** sampling keys (not `intent_note` alone).
-Suite ids match discover (`voice-international`, `voice-domestic`, …).
+Suite IDs match discover (`voice-international`, `voice-domestic`, …).
 
 Example:
 

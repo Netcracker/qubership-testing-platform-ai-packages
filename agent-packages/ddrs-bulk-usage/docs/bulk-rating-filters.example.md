@@ -18,7 +18,7 @@ Design-first compose. Layer guide: `docs/bulk-rating-qa-scope-layers.md`.
 | 2 | Per suite overrides — sampling keys | Executable row sampling per workbook |
 | 2b | Same block — `er_*` keys | ER recipe for **EVENT COST ER** |
 
-ER intent vs code: [ER-RECIPE-REFERENCE.md](ER-RECIPE-REFERENCE.md).
+ER intent Visual Studio Code: [ER-RECIPE-REFERENCE.md](ER-RECIPE-REFERENCE.md).
 
 ## QA intent — scope
 
@@ -124,7 +124,7 @@ apply_to_all_suites: true
 
 ## Per suite overrides
 
-Suite ids must match `discover-suites` (`voice-international`, `voice-domestic`, …).
+Suite IDs must match `discover-suites` (`voice-international`, `voice-domestic`, …).
 
 ### voice-international
 

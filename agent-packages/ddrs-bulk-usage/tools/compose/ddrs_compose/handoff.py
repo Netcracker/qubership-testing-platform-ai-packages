@@ -71,9 +71,11 @@ def write_handoff(
                 "",
                 "## Validate (sandbox)",
                 "",
-                "Skipped — DDRS runner (`tools/ddrs/ddrs.pyz`) was not available for this compose run "
-                "(design-only / `--soft-repo-gate`). Review workbooks in Excel; run validate when the runner "
-                "is installed:",
+                (
+                    "Skipped — DDRS runner (`tools/ddrs/ddrs.pyz`) was not available for this compose run "
+                    "(design-only / `--soft-repo-gate`). Review workbooks in Excel; run validate when the runner "
+                    "is installed:"
+                ),
                 "",
                 "```bash",
                 validate_cmd
@@ -96,7 +98,8 @@ def write_handoff(
                 "## Validate (sandbox)",
                 "",
                 "```bash",
-                validate_cmd or "python tools/ddrs/ddrs.pyz validate ddrs-bulk-usage/tests-ddrs/input/<book>.xlsx",
+                validate_cmd
+                or "python tools/ddrs/ddrs.pyz validate ddrs-bulk-usage/tests-ddrs/input/<book>.xlsx",
                 "```",
                 "",
                 "## Optional run (reads Seagull from canonical ddrs-local.json)",
@@ -116,8 +119,10 @@ def write_handoff(
         [
             "## Promote",
             "",
-            "Copy approved files from `ddrs-bulk-usage/tests-ddrs/` into `tests-ddrs/`. "
-            "Do not overwrite canonical without review.",
+            (
+                "Copy approved files from `ddrs-bulk-usage/tests-ddrs/` into `tests-ddrs/`. "
+                "Do not overwrite canonical without review."
+            ),
             "",
         ]
     )
@@ -128,6 +133,10 @@ def write_handoff(
 def write_manifest(layout: RepoLayout, payload: dict[str, Any]) -> Path:
     layout.ensure_workspace_dirs()
     path = layout.sandbox_root / "compose-manifest.json"
-    out = {"version": 1, "generated_at": datetime.now(timezone.utc).isoformat(), **payload}
+    out = {
+        "version": 1,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        **payload,
+    }
     path.write_text(json.dumps(out, indent=2), encoding="utf-8")
     return path

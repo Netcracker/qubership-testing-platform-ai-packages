@@ -58,12 +58,16 @@ def draft_staleness_warnings(raw_config: dict[str, Any]) -> list[str]:
     saved_strategies = saved.get("registered_strategies")
     if not isinstance(saved_strategies, list):
         return [
-            "sandbox draft has no compose_tooling block — re-run discover-suites --force "
-            "so compose readiness matches the installed package"
+            (
+                "sandbox draft has no compose_tooling block — re-run discover-suites --force "
+                "so compose readiness matches the installed package"
+            )
         ]
     if set(saved_strategies) != set(registered()):
         return [
-            "registered er_profile strategies in the draft differ from the installed compose "
-            "package — re-run discover-suites --force before compose-suites"
+            (
+                "registered er_profile strategies in the draft differ from the installed compose "
+                "package — re-run discover-suites --force before compose-suites"
+            )
         ]
     return []

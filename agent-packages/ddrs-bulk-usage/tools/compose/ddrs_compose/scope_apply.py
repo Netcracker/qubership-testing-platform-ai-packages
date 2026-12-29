@@ -5,7 +5,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from ddrs_compose.bulk_rating_filters import BulkRatingFilters, apply_filters_to_profile, effective_sampling_for_suite
+from ddrs_compose.bulk_rating_filters import (
+    BulkRatingFilters,
+    apply_filters_to_profile,
+    effective_sampling_for_suite,
+)
 from ddrs_compose.scope_inventory import SuiteScopePreview, build_scope_previews
 
 
@@ -42,7 +46,9 @@ def apply_scope_to_payload(
         bulk = dict(suite_copy.get("bulk") or {})
         er_name = suite_copy.get("er_profile")
         if isinstance(er_name, str) and er_name in er_profiles:
-            er_profiles[er_name] = apply_filters_to_profile(filters, sid, er_profiles[er_name])
+            er_profiles[er_name] = apply_filters_to_profile(
+                filters, sid, er_profiles[er_name]
+            )
 
         if pr and pr.scope_status == "excluded":
             bulk["bulk_scope"] = "out_of_bulk"
@@ -65,11 +71,19 @@ def apply_scope_to_payload(
                 "rows_if_shortened": pr.rows_if_shortened if pr else None,
                 "needs_row_confirmation": pr.needs_row_confirmation if pr else False,
                 "warnings": pr.warnings if pr else [],
-                "effective_sampling": effective_sampling_for_suite(
-                    filters, sid, er_profiles.get(er_name, {}) if isinstance(er_name, str) else {}
-                )
-                if filters
-                else {},
+                "effective_sampling": (
+                    effective_sampling_for_suite(
+                        filters,
+                        sid,
+                        (
+                            er_profiles.get(er_name, {})
+                            if isinstance(er_name, str)
+                            else {}
+                        ),
+                    )
+                    if filters
+                    else {}
+                ),
             }
         suites_out.append(suite_copy)
 

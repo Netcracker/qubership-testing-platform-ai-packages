@@ -17,21 +17,41 @@ from ddrs_compose.bulk_rating_filters import (
     load_filters_if_present,
     resolve_filters_init_source,
 )
-from ddrs_compose.compose_readiness import draft_staleness_warnings, profile_compose_block_reason, sync_composable_flags
+from ddrs_compose.compose_readiness import (
+    draft_staleness_warnings,
+    profile_compose_block_reason,
+    sync_composable_flags,
+)
 from ddrs_compose.compose_report import (
     ComposeSuiteResult,
     describe_suite_filters,
     print_compose_banner,
     write_compose_report_md,
 )
-from ddrs_compose.defaults import DEFAULT_SUBSCRIBER_ACCOUNT, DEFAULT_SUBSCRIBER_IMSI, DEFAULT_SUBSCRIBER_MSISDN
+from ddrs_compose.defaults import (
+    DEFAULT_SUBSCRIBER_ACCOUNT,
+    DEFAULT_SUBSCRIBER_IMSI,
+    DEFAULT_SUBSCRIBER_MSISDN,
+)
 from ddrs_compose.discover import discover_to_sandbox
 from ddrs_compose.er_intl_voice import IntlVoiceParams, build_intl_voice_rows
-from ddrs_compose.er_profiles import ErProfileError, ProfileContext, build_rows, registered
+from ddrs_compose.er_profiles import (
+    ErProfileError,
+    ProfileContext,
+    build_rows,
+    registered,
+)
 from ddrs_compose.er_rate_plan_common import HEADERS
 from ddrs_compose.event_type_catalog import list_event_types
-from ddrs_compose.family_propose import propose_families, write_families_proposal_json, write_family_skeleton
-from ddrs_compose.family_workbooks import prepare_sandbox_runner_contract, sync_shared_ddrs_to_workspace
+from ddrs_compose.family_propose import (
+    propose_families,
+    write_families_proposal_json,
+    write_family_skeleton,
+)
+from ddrs_compose.family_workbooks import (
+    prepare_sandbox_runner_contract,
+    sync_shared_ddrs_to_workspace,
+)
 from ddrs_compose.filter_readiness import (
     collect_er_and_intent_warnings,
     collect_executable_sampling_issues,
@@ -42,7 +62,12 @@ from ddrs_compose.greenfield import write_greenfield_handoff
 from ddrs_compose.handoff import write_handoff, write_manifest
 from ddrs_compose.paths import WORKSPACE_TESTS_DDRS, RepoLayout
 from ddrs_compose.persist_compose_policy import persist_compose_policy
-from ddrs_compose.project_config import ProjectConfig, ProjectConfigError, SuiteEntry, read_config
+from ddrs_compose.project_config import (
+    ProjectConfig,
+    ProjectConfigError,
+    SuiteEntry,
+    read_config,
+)
 from ddrs_compose.qa_intent import (
     apply_suite_compiled_patch,
     ensure_suite_override_section,
@@ -52,7 +77,10 @@ from ddrs_compose.qa_intent import (
     read_compiled_metadata,
     write_compiled_metadata,
 )
-from ddrs_compose.rate_plan_discover import auto_event_catalog_path, load_rate_plan_summary
+from ddrs_compose.rate_plan_discover import (
+    auto_event_catalog_path,
+    load_rate_plan_summary,
+)
 from ddrs_compose.repo_gate import apply_repo_gate, check_repo_root
 from ddrs_compose.row_cap import (
     confirm_threshold,
@@ -100,7 +128,9 @@ def _suite_profile_for_compose(
     return apply_filters_to_profile(filters, suite.id, body)
 
 
-def _apply_repo_gate_from_args(layout: RepoLayout, args: argparse.Namespace) -> list[str]:
+def _apply_repo_gate_from_args(
+    layout: RepoLayout, args: argparse.Namespace
+) -> list[str]:
     return apply_repo_gate(
         layout.repo_root,
         soft=getattr(args, "soft_repo_gate", False),
@@ -109,7 +139,9 @@ def _apply_repo_gate_from_args(layout: RepoLayout, args: argparse.Namespace) -> 
 
 
 def cmd_check_repo(args: argparse.Namespace) -> int:
-    errors = check_repo_root(Path(args.repo_root), require_canonical=not args.no_canonical)
+    errors = check_repo_root(
+        Path(args.repo_root), require_canonical=not args.no_canonical
+    )
     if errors:
         if getattr(args, "soft_repo_gate", False):
             for e in errors:
@@ -124,7 +156,9 @@ def cmd_check_repo(args: argparse.Namespace) -> int:
 
 
 def cmd_ensure_workspace(args: argparse.Namespace) -> int:
-    layout = RepoLayout.from_repo(Path(args.repo_root), args.workspace_root, args.canonical_root)
+    layout = RepoLayout.from_repo(
+        Path(args.repo_root), args.workspace_root, args.canonical_root
+    )
     _apply_repo_gate_from_args(layout, args)
     layout.ensure_workspace_dirs()
     print(layout.workspace_root)
@@ -138,14 +172,16 @@ def cmd_list_event_types(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_list_strategies(args: argparse.Namespace) -> int:  # noqa: ARG001
+def cmd_list_strategies(args: argparse.Namespace) -> int:
     for name in registered():
         print(name)
     return 0
 
 
 def cmd_discover_suites(args: argparse.Namespace) -> int:
-    layout = RepoLayout.from_repo(Path(args.repo_root), args.workspace_root, args.canonical_root)
+    layout = RepoLayout.from_repo(
+        Path(args.repo_root), args.workspace_root, args.canonical_root
+    )
     gate_warnings = _apply_repo_gate_from_args(layout, args)
     rate_plan = Path(args.rate_plan).resolve() if args.rate_plan else None
     if rate_plan and not rate_plan.is_file():
@@ -162,7 +198,10 @@ def cmd_discover_suites(args: argparse.Namespace) -> int:
         auto = auto_event_catalog_path(rate_plan)
         if auto and auto.is_file():
             event_catalog = auto
-            print(f"NOTE: using event catalog beside rate plan: {event_catalog}", file=sys.stderr)
+            print(
+                f"NOTE: using event catalog beside rate plan: {event_catalog}",
+                file=sys.stderr,
+            )
     try:
         report = discover_to_sandbox(
             layout,
@@ -186,7 +225,9 @@ def cmd_discover_suites(args: argparse.Namespace) -> int:
     for suite in report.suites:
         er = suite["er_profile"]
         marker = "" if er != "TBD" else " [TBD]"
-        print(f"  - {suite['id']} -> {suite['workbook']['output']} (er_profile={er}){marker}")
+        print(
+            f"  - {suite['id']} -> {suite['workbook']['output']} (er_profile={er}){marker}"
+        )
     if report.existing_project_config:
         print(
             f"NOTE: promoted plan may exist at {report.existing_project_config}; "
@@ -200,7 +241,8 @@ def cmd_discover_suites(args: argparse.Namespace) -> int:
         )
     if report.pending_profile_suites:
         print(
-            "NOTE: discovered; rate-plan compose recipe pending: " + ", ".join(report.pending_profile_suites),
+            "NOTE: discovered; rate-plan compose recipe pending: "
+            + ", ".join(report.pending_profile_suites),
             file=sys.stderr,
         )
         print(
@@ -245,7 +287,11 @@ def _load_config(args: argparse.Namespace, layout: RepoLayout) -> ProjectConfig:
         path = Path(args.config).resolve()
         if not path.is_file():
             raise SystemExit(f"config not found: {path}")
-        kind = "project" if path == (layout.canonical_root / "ddrs-project.json").resolve() else "sandbox-draft"
+        kind = (
+            "project"
+            if path == (layout.canonical_root / "ddrs-project.json").resolve()
+            else "sandbox-draft"
+        )
         raw = json.loads(path.read_text(encoding="utf-8"))
         from ddrs_compose.project_config import parse_config
 
@@ -262,19 +308,27 @@ def _compose_one(
     profile_override: dict[str, Any] | None = None,
 ) -> dict[str, str]:
     if suite.er_profile == "TBD" or not suite.er_profile:
-        raise ErProfileError(f"suite {suite.id!r} has no er_profile — edit the draft before compose")
-    profile = profile_override if profile_override is not None else cfg.resolve_profile(suite)
+        raise ErProfileError(
+            f"suite {suite.id!r} has no er_profile — edit the draft before compose"
+        )
+    profile = (
+        profile_override if profile_override is not None else cfg.resolve_profile(suite)
+    )
     sync_composable_flags(profile)
     block = profile_compose_block_reason(profile)
     if block:
         raise ErProfileError(f"suite {suite.id!r}: {block}")
     rows = build_rows(profile, ProfileContext(repo_root=layout.repo_root))
     out_path = (layout.repo_root / suite.workbook_output).resolve()
-    fill_workbook_aoa(out_path, rows, use_template=use_template, repo_root=layout.repo_root)
+    fill_workbook_aoa(
+        out_path, rows, use_template=use_template, repo_root=layout.repo_root
+    )
     return {
         "suite": suite.id,
         "workspace": out_path.relative_to(layout.repo_root).as_posix(),
-        "relative_under_workspace": out_path.relative_to(layout.workspace_root).as_posix(),
+        "relative_under_workspace": out_path.relative_to(
+            layout.workspace_root
+        ).as_posix(),
         "row_count": str(len(rows) - 1),
     }
 
@@ -282,8 +336,12 @@ def _compose_one(
 def _subscriber_step_kwargs_from_args(args: argparse.Namespace) -> dict[str, object]:
     return {
         "subscriber_bindings_path": getattr(args, "subscriber_bindings", "") or "",
-        "sync_subscriber_bindings": not getattr(args, "no_sync_subscriber_bindings", False),
-        "apply_subscriber_bindings": not getattr(args, "no_apply_subscriber_bindings", False),
+        "sync_subscriber_bindings": not getattr(
+            args, "no_sync_subscriber_bindings", False
+        ),
+        "apply_subscriber_bindings": not getattr(
+            args, "no_apply_subscriber_bindings", False
+        ),
     }
 
 
@@ -300,13 +358,21 @@ def _emit_handoff(
     artifacts: list[dict[str, str]] = []
     lines: list[str] = []
     for r in results:
-        artifacts.append({"workspace": r["workspace"], "relative_under_workspace": r["relative_under_workspace"]})
-        lines.append(f"- **{r['suite']}** -> `{r['workspace']}` ({r['row_count']} rows)")
+        artifacts.append(
+            {
+                "workspace": r["workspace"],
+                "relative_under_workspace": r["relative_under_workspace"],
+            }
+        )
+        lines.append(
+            f"- **{r['suite']}** -> `{r['workspace']}` ({r['row_count']} rows)"
+        )
     skip_runner_validate = soft_repo_gate
     write_handoff(
         layout,
         summary=(
-            f"Compose from `{cfg.source_path.as_posix()}` ({cfg.source_kind}):\n" + "\n".join(lines)
+            f"Compose from `{cfg.source_path.as_posix()}` ({cfg.source_kind}):\n"
+            + "\n".join(lines)
             if lines
             else "no suites composed"
         ),
@@ -334,18 +400,26 @@ def _emit_handoff(
     if scope:
         manifest["scope_applied"] = scope
     if compose_report_path:
-        manifest["compose_report"] = compose_report_path.relative_to(layout.repo_root).as_posix()
+        manifest["compose_report"] = compose_report_path.relative_to(
+            layout.repo_root
+        ).as_posix()
     if subscriber_step is not None:
-        manifest["subscriber_bindings_path"] = subscriber_step.bindings_path.relative_to(layout.repo_root).as_posix()
+        manifest["subscriber_bindings_path"] = (
+            subscriber_step.bindings_path.relative_to(layout.repo_root).as_posix()
+        )
         manifest["subscriber_bindings_synced"] = subscriber_step.synced
         manifest["subscriber_bindings_applied"] = subscriber_step.applied
         if subscriber_step.applied_workbooks:
-            manifest["subscriber_bindings_applied_workbooks"] = subscriber_step.applied_workbooks
+            manifest["subscriber_bindings_applied_workbooks"] = (
+                subscriber_step.applied_workbooks
+            )
     write_manifest(layout, manifest)
 
 
 def cmd_compose_suite(args: argparse.Namespace) -> int:
-    layout = RepoLayout.from_repo(Path(args.repo_root), args.workspace_root, args.canonical_root)
+    layout = RepoLayout.from_repo(
+        Path(args.repo_root), args.workspace_root, args.canonical_root
+    )
     gate_warnings = _apply_repo_gate_from_args(layout, args)
     try:
         cfg = _load_config(args, layout)
@@ -514,7 +588,8 @@ def run_compose_suites(
                     row_count=0,
                     er_strategy="",
                     skipped=True,
-                    skip_reason=suite.raw.get("scope_exclusion_reason") or "out_of_bulk",
+                    skip_reason=suite.raw.get("scope_exclusion_reason")
+                    or "out_of_bulk",
                 )
             )
             print(f"  skip {suite.id}: out_of_bulk scope", file=sys.stderr)
@@ -546,13 +621,17 @@ def run_compose_suites(
             if counts.filtered_rows is None:
                 continue
             if counts.needs_confirmation(thr):
-                sel = row_selection_for_suite(filters, suite.id, cli_selection=row_selection)
+                sel = row_selection_for_suite(
+                    filters, suite.id, cli_selection=row_selection
+                )
                 if not sel:
                     uncapped = counts.uncapped_rows or counts.filtered_rows or 0
                     short = counts.rows_if_shortened or min(uncapped, cap)
                     needs_confirm_list.append((suite.id, uncapped, short))
         if needs_confirm_list:
-            print_row_confirmation_required(needs_confirm_list, threshold=thr, shorten_cap=cap)
+            print_row_confirmation_required(
+                needs_confirm_list, threshold=thr, shorten_cap=cap
+            )
             return 2
 
     phase_total = len(candidates)
@@ -587,8 +666,12 @@ def run_compose_suites(
             continue
         try:
             base_profile = _suite_profile_for_compose(cfg, suite, filters)
-            sel = row_selection_for_suite(filters, suite.id, cli_selection=row_selection)
-            compose_profile = prepare_compose_profile(base_profile, selection=sel, cap=cap)
+            sel = row_selection_for_suite(
+                filters, suite.id, cli_selection=row_selection
+            )
+            compose_profile = prepare_compose_profile(
+                base_profile, selection=sel, cap=cap
+            )
             row_result = _compose_one(
                 layout,
                 cfg,
@@ -599,7 +682,9 @@ def run_compose_suites(
             results.append(row_result)
             rc = int(row_result["row_count"])
             if filtered_est is not None and rc != filtered_est and sel != "full":
-                warnings.append(f"output {rc} rows (filtered selection was {filtered_est})")
+                warnings.append(
+                    f"output {rc} rows (filtered selection was {filtered_est})"
+                )
             report_rows.append(
                 ComposeSuiteResult(
                     suite_id=suite.id,
@@ -623,11 +708,22 @@ def run_compose_suites(
         runner_validate_skipped=soft_repo_gate,
         repo_gate_warnings=repo_gate_warnings,
     )
-    print(f"NOTE: compose report -> {report_path.relative_to(layout.repo_root).as_posix()}", file=sys.stderr)
+    print(
+        f"NOTE: compose report -> {report_path.relative_to(layout.repo_root).as_posix()}",
+        file=sys.stderr,
+    )
     subscriber_step: ComposeSubscriberStepResult | None = None
-    if not report_only and results and (sync_subscriber_bindings or apply_subscriber_bindings):
-        bindings_path = resolve_subscriber_bindings_path(layout, subscriber_bindings_path)
-        composed_paths = [(layout.repo_root / r["workspace"]).resolve() for r in results]
+    if (
+        not report_only
+        and results
+        and (sync_subscriber_bindings or apply_subscriber_bindings)
+    ):
+        bindings_path = resolve_subscriber_bindings_path(
+            layout, subscriber_bindings_path
+        )
+        composed_paths = [
+            (layout.repo_root / r["workspace"]).resolve() for r in results
+        ]
         subscriber_step = after_compose_subscriber_step(
             layout,
             cfg,
@@ -647,7 +743,8 @@ def run_compose_suites(
     )
     if skipped_not_composable and composable_only and not only_set:
         print(
-            "Skipped (not composable with installed package): " + ", ".join(skipped_not_composable),
+            "Skipped (not composable with installed package): "
+            + ", ".join(skipped_not_composable),
             file=sys.stderr,
         )
     if failures:
@@ -656,13 +753,19 @@ def run_compose_suites(
             print(f"  - {f}", file=sys.stderr)
         return 1 if strict else 0
 
-    if save_compose_policy and row_selection in ("shorten", "full") and filters_path.is_file():
-        suite_ids = [sid for sid, _, _ in needs_confirm_list] or [s.id for s in candidates]
+    if (
+        save_compose_policy
+        and row_selection in ("shorten", "full")
+        and filters_path.is_file()
+    ):
+        suite_ids = [sid for sid, _, _ in needs_confirm_list] or [
+            s.id for s in candidates
+        ]
         try:
             persist_compose_policy(
                 filters_path,
                 row_selection=row_selection,
-                suite_ids=suite_ids if suite_ids else None,
+                suite_ids=suite_ids or None,
             )
             print(
                 f"NOTE: saved compose policy to {filters_path.relative_to(layout.repo_root).as_posix()}",
@@ -675,7 +778,9 @@ def run_compose_suites(
 
 
 def cmd_compose_suites(args: argparse.Namespace) -> int:
-    layout = RepoLayout.from_repo(Path(args.repo_root), args.workspace_root, args.canonical_root)
+    layout = RepoLayout.from_repo(
+        Path(args.repo_root), args.workspace_root, args.canonical_root
+    )
     gate_warnings = _apply_repo_gate_from_args(layout, args)
     try:
         cfg = _load_config(args, layout)
@@ -704,7 +809,9 @@ def cmd_compose_suites(args: argparse.Namespace) -> int:
 
 
 def cmd_init_filters(args: argparse.Namespace) -> int:
-    layout = RepoLayout.from_repo(Path(args.repo_root), args.workspace_root, args.canonical_root)
+    layout = RepoLayout.from_repo(
+        Path(args.repo_root), args.workspace_root, args.canonical_root
+    )
     _apply_repo_gate_from_args(layout, args)
     layout.ensure_workspace_dirs()
     dest = layout.workspace_design(FILTERS_FILENAME)
@@ -730,7 +837,9 @@ def cmd_init_filters(args: argparse.Namespace) -> int:
         print(f"NOTE: exists (use --force to overwrite): {dest}", file=sys.stderr)
     rate_plan = Path(args.rate_plan).resolve() if args.rate_plan else None
     if rate_plan and rate_plan.is_file():
-        event_catalog = Path(args.event_catalog).resolve() if args.event_catalog else None
+        event_catalog = (
+            Path(args.event_catalog).resolve() if args.event_catalog else None
+        )
         if not event_catalog:
             auto = auto_event_catalog_path(rate_plan)
             if auto and auto.is_file():
@@ -756,7 +865,9 @@ def cmd_init_filters(args: argparse.Namespace) -> int:
 
 
 def cmd_scope_preview(args: argparse.Namespace) -> int:
-    layout = RepoLayout.from_repo(Path(args.repo_root), args.workspace_root, args.canonical_root)
+    layout = RepoLayout.from_repo(
+        Path(args.repo_root), args.workspace_root, args.canonical_root
+    )
     _apply_repo_gate_from_args(layout, args)
     rate_plan = Path(args.rate_plan).resolve()
     if not rate_plan.is_file():
@@ -793,7 +904,9 @@ def cmd_scope_preview(args: argparse.Namespace) -> int:
 
 
 def cmd_filters_validate(args: argparse.Namespace) -> int:
-    layout = RepoLayout.from_repo(Path(args.repo_root), args.workspace_root, args.canonical_root)
+    layout = RepoLayout.from_repo(
+        Path(args.repo_root), args.workspace_root, args.canonical_root
+    )
     _apply_repo_gate_from_args(layout, args)
     filters_path = layout.workspace_design(FILTERS_FILENAME)
     filters = load_filters_if_present(filters_path)
@@ -807,19 +920,27 @@ def cmd_filters_validate(args: argparse.Namespace) -> int:
         if not rate_plan.is_file():
             print(f"WARNING: rate plan not found: {rate_plan}", file=sys.stderr)
         else:
-            event_catalog = Path(args.event_catalog) if getattr(args, "event_catalog", "") else None
+            event_catalog = (
+                Path(args.event_catalog) if getattr(args, "event_catalog", "") else None
+            )
             if event_catalog is not None and not event_catalog.is_file():
                 event_catalog = auto_event_catalog_path(rate_plan)
             previews = build_scope_previews(
                 layout,
                 rate_plan=rate_plan,
-                event_catalog=event_catalog if event_catalog and event_catalog.is_file() else None,
+                event_catalog=(
+                    event_catalog if event_catalog and event_catalog.is_file() else None
+                ),
                 filters=filters,
             )
-            samp_blocks, samp_warns = collect_executable_sampling_issues(filters, previews)
+            samp_blocks, samp_warns = collect_executable_sampling_issues(
+                filters, previews
+            )
             blocks.extend(samp_blocks)
             warns.extend(samp_warns)
-            warns.extend(collect_er_and_intent_warnings(filters_path, filters, previews))
+            warns.extend(
+                collect_er_and_intent_warnings(filters_path, filters, previews)
+            )
     elif filters_path.is_file():
         warns.extend(intent_staleness_warnings(filters_path))
     for w in warns:
@@ -834,7 +955,9 @@ def cmd_filters_validate(args: argparse.Namespace) -> int:
 
 
 def cmd_show_qa_intent(args: argparse.Namespace) -> int:
-    layout = RepoLayout.from_repo(Path(args.repo_root), args.workspace_root, args.canonical_root)
+    layout = RepoLayout.from_repo(
+        Path(args.repo_root), args.workspace_root, args.canonical_root
+    )
     path = layout.workspace_design(FILTERS_FILENAME)
     if not path.is_file():
         raise SystemExit(f"filters file not found: {path}")
@@ -861,7 +984,9 @@ def cmd_show_qa_intent(args: argparse.Namespace) -> int:
 
 
 def cmd_apply_compiled(args: argparse.Namespace) -> int:
-    layout = RepoLayout.from_repo(Path(args.repo_root), args.workspace_root, args.canonical_root)
+    layout = RepoLayout.from_repo(
+        Path(args.repo_root), args.workspace_root, args.canonical_root
+    )
     path = layout.workspace_design(FILTERS_FILENAME)
     if not path.is_file():
         raise SystemExit(f"filters file not found: {path}")
@@ -874,7 +999,9 @@ def cmd_apply_compiled(args: argparse.Namespace) -> int:
     elif isinstance(data, dict) and all(isinstance(v, dict) for v in data.values()):
         patches = data
     else:
-        raise SystemExit("pass --suite with a JSON object, or stdin JSON map suite_id -> entries")
+        raise SystemExit(
+            "pass --suite with a JSON object, or stdin JSON map suite_id -> entries"
+        )
     for sid, entries in patches.items():
         ensure_suite_override_section(path, sid)
         apply_suite_compiled_patch(path, sid, entries)
@@ -884,7 +1011,9 @@ def cmd_apply_compiled(args: argparse.Namespace) -> int:
 
 
 def cmd_stamp_compiled_metadata(args: argparse.Namespace) -> int:
-    layout = RepoLayout.from_repo(Path(args.repo_root), args.workspace_root, args.canonical_root)
+    layout = RepoLayout.from_repo(
+        Path(args.repo_root), args.workspace_root, args.canonical_root
+    )
     path = layout.workspace_design(FILTERS_FILENAME)
     if not path.is_file():
         raise SystemExit(f"filters file not found: {path}")
@@ -900,7 +1029,9 @@ def cmd_stamp_compiled_metadata(args: argparse.Namespace) -> int:
 
 
 def cmd_preview_er_sample(args: argparse.Namespace) -> int:
-    layout = RepoLayout.from_repo(Path(args.repo_root), args.workspace_root, args.canonical_root)
+    layout = RepoLayout.from_repo(
+        Path(args.repo_root), args.workspace_root, args.canonical_root
+    )
     _apply_repo_gate_from_args(layout, args)
     suite_id = args.suite
     if not suite_id:
@@ -928,13 +1059,25 @@ def cmd_preview_er_sample(args: argparse.Namespace) -> int:
     for row in sample:
         if len(row) <= er_idx:
             continue
-        out.append({"tc_id": row[tc_idx] if len(row) > tc_idx else "", "event_cost_er": row[er_idx]})
-    print(json.dumps({"suite": suite_id, "er_strategy": body.get("type"), "samples": out}, indent=2))
+        out.append(
+            {
+                "tc_id": row[tc_idx] if len(row) > tc_idx else "",
+                "event_cost_er": row[er_idx],
+            }
+        )
+    print(
+        json.dumps(
+            {"suite": suite_id, "er_strategy": body.get("type"), "samples": out},
+            indent=2,
+        )
+    )
     return 0
 
 
 def cmd_persist_compose_policy(args: argparse.Namespace) -> int:
-    layout = RepoLayout.from_repo(Path(args.repo_root), args.workspace_root, args.canonical_root)
+    layout = RepoLayout.from_repo(
+        Path(args.repo_root), args.workspace_root, args.canonical_root
+    )
     _apply_repo_gate_from_args(layout, args)
     filters_path = layout.workspace_design(FILTERS_FILENAME)
     if not filters_path.is_file():
@@ -954,9 +1097,15 @@ def cmd_persist_compose_policy(args: argparse.Namespace) -> int:
 
 
 def cmd_normalize_subscriber_bindings(args: argparse.Namespace) -> int:
-    layout = RepoLayout.from_repo(Path(args.repo_root), args.workspace_root, args.canonical_root)
+    layout = RepoLayout.from_repo(
+        Path(args.repo_root), args.workspace_root, args.canonical_root
+    )
     layout.ensure_workspace_dirs()
-    bindings_path = Path(args.bindings_file).resolve() if args.bindings_file else default_bindings_path(layout)
+    bindings_path = (
+        Path(args.bindings_file).resolve()
+        if args.bindings_file
+        else default_bindings_path(layout)
+    )
     try:
         changed = normalize_subscriber_bindings_file(bindings_path)
     except SubscriberBindingsError as exc:
@@ -971,11 +1120,17 @@ def cmd_normalize_subscriber_bindings(args: argparse.Namespace) -> int:
 
 
 def cmd_apply_subscribers(args: argparse.Namespace) -> int:
-    layout = RepoLayout.from_repo(Path(args.repo_root), args.workspace_root, args.canonical_root)
+    layout = RepoLayout.from_repo(
+        Path(args.repo_root), args.workspace_root, args.canonical_root
+    )
     layout.ensure_workspace_dirs()
     cfg = try_read_config_for_b_flag(layout)
 
-    bindings_path = Path(args.bindings_file).resolve() if args.bindings_file else default_bindings_path(layout)
+    bindings_path = (
+        Path(args.bindings_file).resolve()
+        if args.bindings_file
+        else default_bindings_path(layout)
+    )
     bindings = None
     if bindings_path.is_file():
         try:
@@ -994,7 +1149,9 @@ def cmd_apply_subscribers(args: argparse.Namespace) -> int:
     suite_ids = list(args.suite) if getattr(args, "suite", None) else []
     if suite_ids:
         if cfg is None:
-            raise SystemExit("suite ids require ddrs-project.json (run discover-suites first)")
+            raise SystemExit(
+                "suite ids require ddrs-project.json (run discover-suites first)"
+            )
         for sid in suite_ids:
             suite = cfg.suite(sid)
             targets.append(resolve_workbook_path(layout, suite.workbook_output))
@@ -1011,7 +1168,11 @@ def cmd_apply_subscribers(args: argparse.Namespace) -> int:
     if not targets:
         raise SystemExit("specify --workbook, --suite, and/or --all")
 
-    if getattr(args, "apply_all", False) and bindings is None and not cli_triple.has_any():
+    if (
+        getattr(args, "apply_all", False)
+        and bindings is None
+        and not cli_triple.has_any()
+    ):
         raise SystemExit(f"--all requires bindings file: {bindings_path}")
 
     clear_results = not getattr(args, "no_clear_results", False)
@@ -1028,7 +1189,12 @@ def cmd_apply_subscribers(args: argparse.Namespace) -> int:
         emit_json=True,
     )
 
-    if getattr(args, "persist_plan", False) and bindings is not None and successes and not dry_run:
+    if (
+        getattr(args, "persist_plan", False)
+        and bindings is not None
+        and successes
+        and not dry_run
+    ):
         plan_path = persist_subscribers_to_plan(
             layout,
             bindings,
@@ -1047,7 +1213,9 @@ def cmd_apply_subscribers(args: argparse.Namespace) -> int:
 
 
 def cmd_compose_intl_voice(args: argparse.Namespace) -> int:
-    layout = RepoLayout.from_repo(Path(args.repo_root), args.workspace_root, args.canonical_root)
+    layout = RepoLayout.from_repo(
+        Path(args.repo_root), args.workspace_root, args.canonical_root
+    )
     _apply_repo_gate_from_args(layout, args)
     layout.ensure_workspace_dirs()
 
@@ -1080,7 +1248,9 @@ def cmd_compose_intl_voice(args: argparse.Namespace) -> int:
         suffix = args.design_tag or "draft"
         out_path = layout.workspace_input(f"{stem}-{suffix}.xlsx")
 
-    fill_workbook_aoa(out_path, rows, use_template=args.use_template, repo_root=layout.repo_root)
+    fill_workbook_aoa(
+        out_path, rows, use_template=args.use_template, repo_root=layout.repo_root
+    )
 
     rel = out_path.relative_to(layout.repo_root).as_posix()
     write_handoff(
@@ -1089,7 +1259,9 @@ def cmd_compose_intl_voice(args: argparse.Namespace) -> int:
         artifacts=[
             {
                 "workspace": rel,
-                "relative_under_workspace": out_path.relative_to(layout.workspace_root).as_posix(),
+                "relative_under_workspace": out_path.relative_to(
+                    layout.workspace_root
+                ).as_posix(),
             }
         ],
         validate_cmd=f"python tools/ddrs/ddrs.pyz validate {rel}",
@@ -1108,26 +1280,36 @@ def cmd_compose_intl_voice(args: argparse.Namespace) -> int:
 
 
 def cmd_suite_discover(args: argparse.Namespace) -> int:
-    layout = RepoLayout.from_repo(Path(args.repo_root), args.workspace_root, args.canonical_root)
+    layout = RepoLayout.from_repo(
+        Path(args.repo_root), args.workspace_root, args.canonical_root
+    )
     layout.ensure_workspace_dirs()
     events: list[str] | None = None
     if args.event_catalog:
         events = list_event_types(Path(args.event_catalog))
-    has_intl = rate_plan_has_intl_groups(Path(args.rate_plan)) if args.rate_plan else True
+    has_intl = (
+        rate_plan_has_intl_groups(Path(args.rate_plan)) if args.rate_plan else True
+    )
     drafts = discover_suites(event_type_names=events, has_intl_groups=has_intl)
     out = layout.workspace_design("suites-draft.json")
-    out.write_text(json.dumps([d.to_dict() for d in drafts], indent=2), encoding="utf-8")
+    out.write_text(
+        json.dumps([d.to_dict() for d in drafts], indent=2), encoding="utf-8"
+    )
     md = layout.workspace_design("suites-draft.md")
     lines = ["# Suites draft (heuristic)", ""]
     for d in drafts:
-        lines.append(f"- **{d.id}**: {d.title} -> `{d.workbook_output}` ({d.er_profile})")
+        lines.append(
+            f"- **{d.id}**: {d.title} -> `{d.workbook_output}` ({d.er_profile})"
+        )
     md.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(out)
     return 0
 
 
 def cmd_family_propose(args: argparse.Namespace) -> int:
-    layout = RepoLayout.from_repo(Path(args.repo_root), args.workspace_root, args.canonical_root)
+    layout = RepoLayout.from_repo(
+        Path(args.repo_root), args.workspace_root, args.canonical_root
+    )
     layout.ensure_workspace_dirs()
     events: list[str] | None = None
     if args.event_catalog:
@@ -1149,7 +1331,9 @@ def cmd_family_propose(args: argparse.Namespace) -> int:
 
 
 def cmd_workbook_diff(args: argparse.Namespace) -> int:
-    layout = RepoLayout.from_repo(Path(args.repo_root), args.workspace_root, args.canonical_root)
+    layout = RepoLayout.from_repo(
+        Path(args.repo_root), args.workspace_root, args.canonical_root
+    )
     existing = Path(args.existing)
     rate_plan = Path(args.rate_plan)
     params = IntlVoiceParams()
@@ -1164,7 +1348,9 @@ def cmd_workbook_diff(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="ddrs-compose", description="DDRS bulk workbook compose (sandbox)")
+    p = argparse.ArgumentParser(
+        prog="ddrs-compose", description="DDRS bulk workbook compose (sandbox)"
+    )
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="command", required=True)
 
@@ -1172,7 +1358,9 @@ def build_parser() -> argparse.ArgumentParser:
     common.add_argument("--repo-root", default=".", help="ATP3 test repository root")
     common.add_argument("--workspace-root", default=WORKSPACE_TESTS_DDRS)
     common.add_argument("--canonical-root", default="tests-ddrs")
-    common.add_argument("--no-canonical", action="store_true", help="Skip tests-ddrs presence check")
+    common.add_argument(
+        "--no-canonical", action="store_true", help="Skip tests-ddrs presence check"
+    )
     common.add_argument(
         "--soft-repo-gate",
         action="store_true",
@@ -1195,7 +1383,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("check-repo", parents=[common], help="Repo gate")
     sp.set_defaults(func=cmd_check_repo)
 
-    sp = sub.add_parser("ensure-workspace", parents=[common], help="Create sandbox directories")
+    sp = sub.add_parser(
+        "ensure-workspace", parents=[common], help="Create sandbox directories"
+    )
     sp.set_defaults(func=cmd_ensure_workspace)
 
     sp = sub.add_parser("list-event-types", help="List event types from catalog xlsx")
@@ -1248,14 +1438,18 @@ def build_parser() -> argparse.ArgumentParser:
         parents=[common, compose_scope],
         help="Family-first discovery -> sandbox draft ddrs-project.json",
     )
-    sp.add_argument("--rate-plan", default="", help="Rate plan workbook for intl voice suites")
+    sp.add_argument(
+        "--rate-plan", default="", help="Rate plan workbook for intl voice suites"
+    )
     sp.add_argument(
         "--catalog",
         default="",
         help="Explicit QA matrix import (pre-built cases). Not design config; never auto-discovered",
     )
     sp.add_argument("--event-catalog", default="", help="EventTypeDefinition workbook")
-    sp.add_argument("--force", action="store_true", help="Overwrite existing sandbox draft")
+    sp.add_argument(
+        "--force", action="store_true", help="Overwrite existing sandbox draft"
+    )
     sp.add_argument(
         "--compose",
         action="store_true",
@@ -1282,10 +1476,24 @@ def build_parser() -> argparse.ArgumentParser:
         parents=[common, config_common, compose_scope],
         help="Compose every suite in ddrs-project.json (filter with --only/--exclude)",
     )
-    sp.add_argument("--only", action="append", default=None, help="Compose only this suite id (repeatable)")
-    sp.add_argument("--exclude", action="append", default=None, help="Skip this suite id (repeatable)")
+    sp.add_argument(
+        "--only",
+        action="append",
+        default=None,
+        help="Compose only this suite id (repeatable)",
+    )
+    sp.add_argument(
+        "--exclude",
+        action="append",
+        default=None,
+        help="Skip this suite id (repeatable)",
+    )
     sp.add_argument("--use-template", action="store_true")
-    sp.add_argument("--strict", action="store_true", help="Fail with non-zero exit on any suite failure")
+    sp.add_argument(
+        "--strict",
+        action="store_true",
+        help="Fail with non-zero exit on any suite failure",
+    )
     sp.add_argument(
         "--all-discovered",
         action="store_true",
@@ -1296,7 +1504,9 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Print compose banners and compose-report without writing xlsx",
     )
-    sp.add_argument("--quiet", action="store_true", help="Suppress per-suite compose banners")
+    sp.add_argument(
+        "--quiet", action="store_true", help="Suppress per-suite compose banners"
+    )
     sp.set_defaults(func=cmd_compose_suites)
 
     sp = sub.add_parser(
@@ -1322,10 +1532,16 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["shorten", "full"],
         required=True,
     )
-    sp.add_argument("--suite", action="append", default=None, help="Per-suite override (repeatable)")
+    sp.add_argument(
+        "--suite", action="append", default=None, help="Per-suite override (repeatable)"
+    )
     sp.set_defaults(func=cmd_persist_compose_policy)
 
-    sp = sub.add_parser("show-qa-intent", parents=[common], help="Print QA intent blocks and compile fingerprints")
+    sp = sub.add_parser(
+        "show-qa-intent",
+        parents=[common],
+        help="Print QA intent blocks and compile fingerprints",
+    )
     sp.set_defaults(func=cmd_show_qa_intent)
 
     sp = sub.add_parser(
@@ -1333,8 +1549,14 @@ def build_parser() -> argparse.ArgumentParser:
         parents=[common],
         help="Merge agent-compiled keys into Per suite overrides (JSON map or --suite)",
     )
-    sp.add_argument("--suite", default="", help="Single suite id; JSON object is the patch")
-    sp.add_argument("--json-file", default="", help="JSON file (map suite->entries or single patch with --suite)")
+    sp.add_argument(
+        "--suite", default="", help="Single suite id; JSON object is the patch"
+    )
+    sp.add_argument(
+        "--json-file",
+        default="",
+        help="JSON file (map suite->entries or single patch with --suite)",
+    )
     sp.set_defaults(func=cmd_apply_compiled)
 
     sp = sub.add_parser(
@@ -1353,7 +1575,11 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--limit", type=int, default=3)
     sp.set_defaults(func=cmd_preview_er_sample)
 
-    sp = sub.add_parser("init-filters", parents=[common], help="Create bulk-rating-filters.md from template")
+    sp = sub.add_parser(
+        "init-filters",
+        parents=[common],
+        help="Create bulk-rating-filters.md from template",
+    )
     sp.add_argument("--rate-plan", default="", help="Rate plan for scope-inventory.md")
     sp.add_argument("--event-catalog", default="")
     sp.add_argument("--template", default="", help="Override template path")
@@ -1362,10 +1588,14 @@ def build_parser() -> argparse.ArgumentParser:
         default="",
         help="Package seed: regression | example | default",
     )
-    sp.add_argument("--force", action="store_true", help="Overwrite existing filters file")
+    sp.add_argument(
+        "--force", action="store_true", help="Overwrite existing filters file"
+    )
     sp.set_defaults(func=cmd_init_filters)
 
-    sp = sub.add_parser("scope-preview", parents=[common], help="Preview scope for suites (chat + JSON)")
+    sp = sub.add_parser(
+        "scope-preview", parents=[common], help="Preview scope for suites (chat + JSON)"
+    )
     sp.add_argument("--rate-plan", required=True)
     sp.add_argument("--event-catalog", default="")
     sp.add_argument("--suite", default="", help="Single suite id")
@@ -1387,13 +1617,32 @@ def build_parser() -> argparse.ArgumentParser:
         default="",
         help="subscriber-bindings.json (default: sandbox design/subscriber-bindings.json)",
     )
-    sp.add_argument("--all", dest="apply_all", action="store_true", help="All *.xlsx in sandbox input/")
-    sp.add_argument("--workbook", action="append", default=None, help="Workbook path or basename (repeatable)")
-    sp.add_argument("--suite", action="append", default=None, help="Suite id from ddrs-project.json (repeatable)")
-    sp.add_argument("--calling-number", default="", help="CLI override for a single --workbook")
+    sp.add_argument(
+        "--all",
+        dest="apply_all",
+        action="store_true",
+        help="All *.xlsx in sandbox input/",
+    )
+    sp.add_argument(
+        "--workbook",
+        action="append",
+        default=None,
+        help="Workbook path or basename (repeatable)",
+    )
+    sp.add_argument(
+        "--suite",
+        action="append",
+        default=None,
+        help="Suite id from ddrs-project.json (repeatable)",
+    )
+    sp.add_argument(
+        "--calling-number", default="", help="CLI override for a single --workbook"
+    )
     sp.add_argument("--imsi", default="")
     sp.add_argument("--account-number", default="")
-    sp.add_argument("--dry-run", action="store_true", help="Report only; do not write xlsx")
+    sp.add_argument(
+        "--dry-run", action="store_true", help="Report only; do not write xlsx"
+    )
     sp.add_argument(
         "--persist-plan",
         action="store_true",
@@ -1418,19 +1667,35 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sp.set_defaults(func=cmd_normalize_subscriber_bindings)
 
-    sp = sub.add_parser("compose-intl-voice", parents=[common], help="Build international-voice workbook only")
+    sp = sub.add_parser(
+        "compose-intl-voice",
+        parents=[common],
+        help="Build international-voice workbook only",
+    )
     sp.add_argument("rate_plan", help="Rate_plan_Configuration xlsx")
     sp.add_argument("--output", default="international-voice.xlsx")
     sp.add_argument("--msisdn", default=DEFAULT_SUBSCRIBER_MSISDN)
     sp.add_argument("--imsi", default=DEFAULT_SUBSCRIBER_IMSI)
     sp.add_argument("--account", default=DEFAULT_SUBSCRIBER_ACCOUNT)
     sp.add_argument("--scaling-divisor", type=int, default=30)
-    sp.add_argument("--use-template", action="store_true", help="Run ddrs.pyz xlsx-template before fill")
-    sp.add_argument("--compose-mode", choices=["full_replace", "new_file", "diff"], default="full_replace")
+    sp.add_argument(
+        "--use-template",
+        action="store_true",
+        help="Run ddrs.pyz xlsx-template before fill",
+    )
+    sp.add_argument(
+        "--compose-mode",
+        choices=["full_replace", "new_file", "diff"],
+        default="full_replace",
+    )
     sp.add_argument("--design-tag", default="")
     sp.set_defaults(func=cmd_compose_intl_voice)
 
-    sp = sub.add_parser("suite-discover", parents=[common], help="(heuristic) propose suites from event-type names")
+    sp = sub.add_parser(
+        "suite-discover",
+        parents=[common],
+        help="(heuristic) propose suites from event-type names",
+    )
     sp.add_argument("--rate-plan", help="Optional rate plan for heuristics")
     sp.add_argument("--event-catalog", help="EventTypeDefinition xlsx")
     sp.set_defaults(func=cmd_suite_discover)

@@ -80,7 +80,11 @@ def _mixed_rate_plan(path: Path) -> None:
     ws2.append(["Home Country", "Pakistan", "Home->Pakistan", "", ""])
     ws2.append(["Home Country", "Morocco", "Home->Morocco", "", ""])
     ws3 = wb.create_sheet("RatingElement")
-    ws3.append(["Band", "Class", "x", "End", "x2", "x3", "x4", "Rate"] + [""] * 10 + ["x", "Plan"])
+    ws3.append(
+        ["Band", "Class", "x", "End", "x2", "x3", "x4", "Rate"]
+        + [""] * 10
+        + ["x", "Plan"]
+    )
     for band in ("Home->Pakistan", "Home->Morocco"):
         row = [""] * 19
         row[0] = band
@@ -105,7 +109,11 @@ def test_infers_home_source_when_xref_uses_country_name(tmp_path: Path) -> None:
     ws2.append(["From", "To", "Band", "x", "End"])
     ws2.append(["Saudi Arabia", "Pakistan", "Home->Pakistan", "", ""])
     ws3 = wb.create_sheet("RatingElement")
-    ws3.append(["Band", "Class", "x", "End", "x2", "x3", "x4", "Rate"] + [""] * 10 + ["x", "Plan"])
+    ws3.append(
+        ["Band", "Class", "x", "End", "x2", "x3", "x4", "Rate"]
+        + [""] * 10
+        + ["x", "Plan"]
+    )
     plan_row = [""] * 19
     plan_row[0] = "Home->Pakistan"
     plan_row[1] = "MO Usage"

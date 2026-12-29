@@ -6,7 +6,9 @@ Skills and compose tools for DDRS bulk usage workbooks (schema v2) and local run
 **User guide (short — inputs, folders, filters, local + pipeline run):** [docs/USER-GUIDE.md](docs/USER-GUIDE.md).  
 **How the module works (compose, ER, adapt, subscribers):** [docs/MODULE-WORKFLOW.md](docs/MODULE-WORKFLOW.md).  
 **Module overview (Mermaid, data sources, QA checkpoints):** [docs/MODULE-OVERVIEW.md](docs/MODULE-OVERVIEW.md).  
-**QA: ER formula in filters (prose → compose):** [docs/ER-RECIPE-REFERENCE.md](docs/ER-RECIPE-REFERENCE.md) · template [bulk-rating-filters.template.md](docs/bulk-rating-filters.template.md) · example [bulk-rating-filters.example.md](docs/bulk-rating-filters.example.md).
+**QA: ER formula in filters (prose → compose):** [docs/ER-RECIPE-REFERENCE.md](docs/ER-RECIPE-REFERENCE.md) · template
+[bulk-rating-filters.template.md](docs/bulk-rating-filters.template.md) · example
+[bulk-rating-filters.example.md](docs/bulk-rating-filters.example.md).
 
 ## Agent workspace (test repository)
 
@@ -23,8 +25,7 @@ ddrs-bulk-usage/
 ddrs-bulk-usage/temp/          # scratch (recommended .gitignore)
 tests-ddrs/                    # canonical — read brownfield; promote when approved
 ```
-
-Suggested `.gitignore` lines in the test repo:
+Suggested `.gitignore` lines in the test repository:
 
 ```gitignore
 ddrs-bulk-usage/temp/
@@ -32,19 +33,18 @@ ddrs-bulk-usage/tests-ddrs/input/*.result.xlsx
 ddrs-bulk-usage/tests-ddrs/input/ddrs-results/
 **/ddrs-local.json
 ```
-
 ## Slash commands (user)
 
 After `apm install`, use in chat:
 
 | Command | Purpose |
 | ------- | ------- |
-| **`/ddrs-compose-bulk-workbook`** | From `Rate_plan_Configuration_*.xlsx` → discover → compose input xlsx into sandbox (no upfront `ddrs-project.json`) |
+| **`/ddrs-compose-bulk-workbook`** | From `Rate_plan_Configuration_*.xlsx` → discover → compose input xlsx into sandbox (no upfront `ddrs-project.JSON`) |
 | **`/ddrs-adapt-template`** | Adapt `shared-ddrs/bulk/<family>/` to your OCS (log or decoded XML → AVP diff; no pyz required) |
 | **`/ddrs-apply-subscribers`** | Patch subscriber fields in sandbox input xlsx after customer recreate |
 | **`/ddrs-run-bulk-workbook`** | Validate, dry-run, local run |
 
-Prompt sources: `.apm/prompts/*.prompt.md` → deployed to `.claude/commands/` and/or `.cursor/commands/` in the test repo.
+Prompt sources: `.apm/prompts/*.prompt.md` → deployed to `.claude/commands/` and/or `.cursor/commands/` in the test repository.
 
 ## Skills (agent)
 
@@ -60,26 +60,27 @@ Prompt sources: `.apm/prompts/*.prompt.md` → deployed to `.claude/commands/` a
 
 ## Compose tools (Python)
 
-[tools/compose/README.md](tools/compose/README.md) — `python -m ddrs_compose` with repo gate, intl voice compose, suite/family discovery, workbook diff.
+[tools/compose/README.md](tools/compose/README.md) — `python -m ddrs_compose` with repository gate, intl voice compose, suite/family discovery, workbook
+diff.
 
-**Compiled plan** (output of `discover-suites`, not user input): schema [docs/ddrs-project.schema.json](docs/ddrs-project.schema.json), example [docs/ddrs-project.example.json](docs/ddrs-project.example.json).
+**Compiled plan** (output of `discover-suites`, not user input): schema [docs/ddrs-project.schema.JSON](docs/ddrs-project.schema.JSON), example
+[docs/ddrs-project.example.JSON](docs/ddrs-project.example.JSON).
 
-## Prerequisites (test repo)
+## Prerequisites (test repository)
 
 | Activity | Needs |
 |----------|--------|
 | **Adapt** (`/ddrs-adapt-template`) | Python 3.9+, `apm install` (pulls **seagull-diameter-scenarios**), family folder + reference log or decoded XML |
 | **Compose / run** | `tools/ddrs/ddrs.pyz`, `tests-ddrs/shared-ddrs/bulk/<family>/` |
-| **Local run** | `environment-configuration/…`, `tests-ddrs/ddrs-local.json` (Seagull path, gitignored) |
+| **Local run** | `environment-configuration/…`, `tests-ddrs/ddrs-local.JSON` (Seagull path, gitignored) |
 
 ## Install package
 
 ```bash
 apm install --target claude <your-apm-catalog>/agent-packages/ddrs-bulk-usage@<branch>
 ```
-
 After install, the package **activate** hook runs `pip install -e <package>/tools/compose` and writes
-`.workplace/ddrs-bulk-usage/compose-root.json` in the test repo (compose sources stay in the package
+`.workplace/ddrs-bulk-usage/compose-root.JSON` in the test repository (compose sources stay in the package
 clone — they are **not** copied into `tools/`). Agents use `python -m ddrs_compose` from that install.
 
 **APM dependencies:** `seagull-diameter-scenarios` (adapt log decode). Optional: `tdm-test-data-assistant` for TDM subscriber data.
@@ -87,8 +88,8 @@ clone — they are **not** copied into `tools/`). Agents use `python -m ddrs_com
 ## Promote workflow
 
 1. Review `ddrs-bulk-usage/handoff.md`
-2. `python tools/ddrs/ddrs.pyz validate ddrs-bulk-usage/tests-ddrs/input/<book>.xlsx`
-3. Copy approved files into `tests-ddrs/`
+1. `python tools/ddrs/ddrs.pyz validate ddrs-bulk-usage/tests-ddrs/input/<book>.xlsx`
+1. Copy approved files into `tests-ddrs/`
 
 ## Safety
 

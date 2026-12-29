@@ -16,7 +16,15 @@ from ddrs_compose.defaults import (
     DEFAULT_SUBSCRIBER_IMSI,
     DEFAULT_SUBSCRIBER_MSISDN,
 )
-from ddrs_compose.er_rate_plan_common import HEADERS, is_active, normalise_er, normalize_b, rows_of, today_utc_ms, txt
+from ddrs_compose.er_rate_plan_common import (
+    HEADERS,
+    is_active,
+    normalise_er,
+    normalize_b,
+    rows_of,
+    today_utc_ms,
+    txt,
+)
 
 DEFAULT_GROUPS = [
     "Pakistan",
@@ -50,7 +58,9 @@ class IntlVoiceParams:
     tc_id_prefix: str = "INT_VMO_"
 
 
-def infer_intl_source_country(xref: list[list[Any]], groups: tuple[str, ...], *, today_ms: int) -> str:
+def infer_intl_source_country(
+    xref: list[list[Any]], groups: tuple[str, ...], *, today_ms: int
+) -> str:
     """Pick SOURCE that maps the most requested destination groups (e.g. Saudi Arabia vs Home Country)."""
     want = {g.lower() for g in groups}
     scores: Counter[str] = Counter()
@@ -96,7 +106,9 @@ def _xref_band_by_group(
     return band_by_group
 
 
-def build_intl_voice_rows(catalog_path: Path, params: IntlVoiceParams | None = None) -> list[list[Any]]:
+def build_intl_voice_rows(
+    catalog_path: Path, params: IntlVoiceParams | None = None
+) -> list[list[Any]]:
     p = params or IntlVoiceParams()
     wb = load_workbook(catalog_path, read_only=True, data_only=True)
     try:
@@ -111,12 +123,16 @@ def build_intl_voice_rows(catalog_path: Path, params: IntlVoiceParams | None = N
     today_ms = today_utc_ms()
 
     source_country = p.source_country
-    band_by_group = _xref_band_by_group(xref, source_country=source_country, want=want, today_ms=today_ms)
+    band_by_group = _xref_band_by_group(
+        xref, source_country=source_country, want=want, today_ms=today_ms
+    )
     if not band_by_group:
         inferred = infer_intl_source_country(xref, p.groups, today_ms=today_ms)
         if inferred.lower() != source_country.lower():
             source_country = inferred
-            band_by_group = _xref_band_by_group(xref, source_country=source_country, want=want, today_ms=today_ms)
+            band_by_group = _xref_band_by_group(
+                xref, source_country=source_country, want=want, today_ms=today_ms
+            )
 
     pulse = 60
     for r in costing[1:]:
@@ -140,7 +156,9 @@ def build_intl_voice_rows(catalog_path: Path, params: IntlVoiceParams | None = N
             continue
         rate = txt(r[7])
         if rate:
-            rate_by_band[band] = normalise_er(rate, pulse=pulse, scaling_units_divisor=p.scaling_units_divisor)
+            rate_by_band[band] = normalise_er(
+                rate, pulse=pulse, scaling_units_divisor=p.scaling_units_divisor
+            )
 
     codes_by_group: dict[str, list[tuple[str, str]]] = {}
     for r in costcode[1:]:

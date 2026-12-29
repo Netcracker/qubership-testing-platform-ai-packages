@@ -16,7 +16,9 @@ from ddrs_compose.workbook_subscriber import (
 )
 
 
-def _write_subscriber_xlsx(path: Path, *, calling: str, imsi: str, account: str) -> None:
+def _write_subscriber_xlsx(
+    path: Path, *, calling: str, imsi: str, account: str
+) -> None:
     wb = Workbook()
     ws = wb.active
     ws.title = "Usages"
@@ -34,7 +36,9 @@ def _write_subscriber_xlsx(path: Path, *, calling: str, imsi: str, account: str)
 
 
 def test_bindings_has_actionable() -> None:
-    empty = SubscriberBindings(version=1, default=SubscriberTriple(), workbooks={}, raw={})
+    empty = SubscriberBindings(
+        version=1, default=SubscriberTriple(), workbooks={}, raw={}
+    )
     assert not bindings_has_actionable(empty)
     with_default = SubscriberBindings(
         version=1,
@@ -100,7 +104,10 @@ def test_load_skips_underscore_workbook_keys(tmp_path: Path) -> None:
         json.dumps(
             {
                 "version": 1,
-                "workbooks": {"_internal": {"calling_number": "100"}, "a.xlsx": {"calling_number": "1001"}},
+                "workbooks": {
+                    "_internal": {"calling_number": "100"},
+                    "a.xlsx": {"calling_number": "1001"},
+                },
             }
         ),
         encoding="utf-8",
@@ -121,7 +128,12 @@ def test_after_compose_subscriber_step_apply_and_sync(tmp_path: Path) -> None:
         json.dumps(
             {
                 "version": 1,
-                "workbooks": {"book.xlsx": {"calling_number": "100override", "imsi": "001override"}},
+                "workbooks": {
+                    "book.xlsx": {
+                        "calling_number": "100override",
+                        "imsi": "001override",
+                    }
+                },
             }
         ),
         encoding="utf-8",

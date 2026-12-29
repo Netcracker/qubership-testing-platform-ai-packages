@@ -24,7 +24,12 @@ def test_global_event_class_exclude() -> None:
         "",
         "Voice Charges",
     )
-    assert rating_element_row_ok(row, spec, rate_plan="Voice Charges", event_class="MO Usage") is False
+    assert (
+        rating_element_row_ok(
+            row, spec, rate_plan="Voice Charges", event_class="MO Usage"
+        )
+        is False
+    )
     row_ok = (
         "Band1",
         "MO Usage",
@@ -46,11 +51,18 @@ def test_global_event_class_exclude() -> None:
         "",
         "Voice Charges",
     )
-    assert rating_element_row_ok(row_ok, spec, rate_plan="Voice Charges", event_class="MO Usage") is True
+    assert (
+        rating_element_row_ok(
+            row_ok, spec, rate_plan="Voice Charges", event_class="MO Usage"
+        )
+        is True
+    )
 
 
 def test_band_allow_patterns() -> None:
-    spec = RowFilterSpec(band_allow_patterns=("Home->Region*",), band_deny_patterns=("FUP",))
+    spec = RowFilterSpec(
+        band_allow_patterns=("Home->Region*",), band_deny_patterns=("FUP",)
+    )
     assert rating_element_row_ok(
         (
             "Home->Region Mobile",

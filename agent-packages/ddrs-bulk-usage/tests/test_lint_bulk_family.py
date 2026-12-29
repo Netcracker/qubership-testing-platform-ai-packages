@@ -8,7 +8,14 @@ import unittest
 from pathlib import Path
 
 PKG_ROOT = Path(__file__).resolve().parents[1]
-LINT_SCRIPT = PKG_ROOT / ".apm" / "skills" / "ddrs-adapt-template" / "scripts" / "lint_bulk_family.py"
+LINT_SCRIPT = (
+    PKG_ROOT
+    / ".apm"
+    / "skills"
+    / "ddrs-adapt-template"
+    / "scripts"
+    / "lint_bulk_family.py"
+)
 FIXTURE = PKG_ROOT / "tests" / "fixtures" / "lint-bulk-family" / "voice-domestic"
 
 

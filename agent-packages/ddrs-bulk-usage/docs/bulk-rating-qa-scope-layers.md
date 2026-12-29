@@ -5,7 +5,8 @@ No separate QA matrix workbook is required. Compose reads **agent-compiled** exe
 
 **Data sources A/B/C/D and module flow:** [MODULE-OVERVIEW.md](MODULE-OVERVIEW.md).
 
-See also: [bulk-rating-filters.example.md](bulk-rating-filters.example.md), [bulk-rating-filters.template.md](bulk-rating-filters.template.md) (`init-filters` seed).
+See also: [bulk-rating-filters.example.md](bulk-rating-filters.example.md), [bulk-rating-filters.template.md](bulk-rating-filters.template.md)
+(`init-filters` seed).
 
 ## Layer 0 — QA intent (natural language)
 
@@ -16,9 +17,11 @@ See also: [bulk-rating-filters.example.md](bulk-rating-filters.example.md), [bul
 | `## QA intent — scope` | No | What should be in/out of bulk (words) |
 | `## QA intent — ER` + `### <suite_id>` | No | How EVENT COST ER should be derived (words) |
 
-The **agent** does this **only inside `/ddrs-compose-bulk-workbook`** (not a separate user command): mapping table → `apply-compiled` → `preview-er-sample` → `stamp-compiled-metadata`.
+The **agent** does this **only inside `/ddrs-compose-bulk-workbook`** (not a separate user command): mapping table → `apply-compiled` →
+`preview-er-sample` → `stamp-compiled-metadata`.
 
-If intent fingerprints differ from **Compiled metadata**, `filters-validate` warns — agent recompiles in the **same** compose session before `compose-suites`.
+If intent fingerprints differ from **Compiled metadata**, `filters-validate` warns — agent recompiles in the **same** compose session before
+`compose-suites`.
 
 ## Layer 1 — Horizontal scope (compiled — agent)
 
@@ -53,10 +56,11 @@ Same **`## Per suite overrides`** block (agent-written).
 | `scaling_units_divisor`, `costing_rule_match`, `default_pulse`, `duration_default_seconds` | Pulse ER parameters |
 | `catalog_*`, `columns_*` | QA catalog ER copy (`qa-catalog-section`) |
 
-**Agent rule:** when `require_filters: true`, every included suite needs executable **sampling** keys. ER keys are required when matching **QA intent — ER** text exists for that suite (otherwise warning).
+**Agent rule:** when `require_filters: true`, every included suite needs executable **sampling** keys. ER keys are required when matching **QA intent
+— ER** text exists for that suite (otherwise warning).
 
 ## Agent workflow
 
 One user command: **`/ddrs-compose-bulk-workbook`** (skill **`ddrs-compose-bulk-workbook`**; scope rules in **`ddrs-bulk-rating-scope`**).
 
-1. `init-filters` → QA **layer 0** → `discover-suites` → compile intent → `scope-preview --qa-checklist` → `filters-validate` → approve → `compose-suites --approve-scope`.
+1. `init-filters` → QA **layer 0** → `discover-suites` → compile intent → `scope-preview --qa-checklist` → `filters-validate` → approve →1. `compose-suites --approve-scope`.

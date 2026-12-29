@@ -1,6 +1,9 @@
 from pathlib import Path
 
-from ddrs_compose.bulk_rating_filters import BulkRatingFilters, parse_bulk_rating_filters
+from ddrs_compose.bulk_rating_filters import (
+    BulkRatingFilters,
+    parse_bulk_rating_filters,
+)
 from ddrs_compose.paths import RepoLayout
 from ddrs_compose.scope_inventory import preview_to_json
 

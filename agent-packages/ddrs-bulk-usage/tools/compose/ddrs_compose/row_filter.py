@@ -18,7 +18,9 @@ class RowFilterSpec:
     charge_segment_contains: str = ""
 
     @classmethod
-    def from_profile_row_filter(cls, blob: dict[str, Any] | None) -> RowFilterSpec | None:
+    def from_profile_row_filter(
+        cls, blob: dict[str, Any] | None
+    ) -> RowFilterSpec | None:
         if not blob or not isinstance(blob, dict):
             return None
         return cls(
@@ -26,7 +28,9 @@ class RowFilterSpec:
             charge_segments_exclude=_tuple_str(blob.get("charge_segments_exclude")),
             band_allow_patterns=_tuple_str(blob.get("band_allow_patterns")),
             band_deny_patterns=_tuple_str(blob.get("band_deny_patterns")),
-            charge_segment_contains=str(blob.get("charge_segment_contains") or "").strip(),
+            charge_segment_contains=str(
+                blob.get("charge_segment_contains") or ""
+            ).strip(),
         )
 
 
@@ -40,10 +44,7 @@ def _tuple_str(val: Any) -> tuple[str, ...]:
 
 def _excluded_name(name: str, excludes: tuple[str, ...]) -> bool:
     key = name.strip().lower()
-    for item in excludes:
-        if item.strip().lower() == key:
-            return True
-    return False
+    return any(item.strip().lower() == key for item in excludes)
 
 
 def _band_patterns_ok(band: str, spec: RowFilterSpec) -> bool:
@@ -51,11 +52,15 @@ def _band_patterns_ok(band: str, spec: RowFilterSpec) -> bool:
     if not name:
         return not spec.band_allow_patterns
     for pat in spec.band_deny_patterns:
-        if fnmatch.fnmatchcase(name, pat) or fnmatch.fnmatchcase(name.lower(), pat.lower()):
+        if fnmatch.fnmatchcase(name, pat) or fnmatch.fnmatchcase(
+            name.lower(), pat.lower()
+        ):
             return False
     if spec.band_allow_patterns:
         for pat in spec.band_allow_patterns:
-            if fnmatch.fnmatchcase(name, pat) or fnmatch.fnmatchcase(name.lower(), pat.lower()):
+            if fnmatch.fnmatchcase(name, pat) or fnmatch.fnmatchcase(
+                name.lower(), pat.lower()
+            ):
                 return True
         return False
     return True
@@ -80,17 +85,17 @@ def rating_element_row_ok(
         seg = txt(row[6])
         if _excluded_name(seg, spec.charge_segments_exclude):
             return False
-        if spec.charge_segment_contains:
-            if spec.charge_segment_contains.lower() not in seg.lower():
-                return False
+        if (
+            spec.charge_segment_contains
+            and spec.charge_segment_contains.lower() not in seg.lower()
+        ):
+            return False
     if rate_plan and len(row) > 18:
         rp_cell = txt(row[18]).lower()
         want = rate_plan.strip().lower()
         if want not in rp_cell:
             return False
-    if band and not _band_patterns_ok(band, spec):
-        return False
-    return True
+    return not (band and not _band_patterns_ok(band, spec))
 
 
 def cost_band_ok(band: str, spec: RowFilterSpec | None) -> bool:

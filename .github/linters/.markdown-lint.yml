@@ -19,5 +19,7 @@ MD033:
     - a
     - p
 MD041: false
+# Agent SKILL tables often use compact `|a|b|` rows; padded pipes are noisy in long tables.
+MD060: false
 MD046:
   style: fenced

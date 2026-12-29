@@ -37,15 +37,15 @@ class RatePlanSummary:
 
     @property
     def has_non_roaming_voice(self) -> bool:
-        return any(ec.strip().lower() == "mo usage" for ec in self.event_classes) and any(
-            "voice charges" in rp.lower() for rp in self.rate_plans
-        )
+        return any(
+            ec.strip().lower() == "mo usage" for ec in self.event_classes
+        ) and any("voice charges" in rp.lower() for rp in self.rate_plans)
 
     @property
     def has_roaming_voice(self) -> bool:
-        return any("roaming" in ec.lower() and "mo" in ec.lower() for ec in self.event_classes) and any(
-            "roaming voice" in rp.lower() for rp in self.rate_plans
-        )
+        return any(
+            "roaming" in ec.lower() and "mo" in ec.lower() for ec in self.event_classes
+        ) and any("roaming voice" in rp.lower() for rp in self.rate_plans)
 
     @property
     def has_roaming_data(self) -> bool:
@@ -118,7 +118,9 @@ def _parse_date(v: Any) -> int | None:
     if v is None or v == "":
         return None
     if isinstance(v, datetime):
-        return int(datetime(v.year, v.month, v.day, tzinfo=timezone.utc).timestamp() * 1000)
+        return int(
+            datetime(v.year, v.month, v.day, tzinfo=timezone.utc).timestamp() * 1000
+        )
     return None
 
 
@@ -227,7 +229,9 @@ def _intl_voice_profile_body() -> dict[str, Any]:
     }
 
 
-def _costcode_profile_body(design_filter: dict[str, Any], **fields: Any) -> dict[str, Any]:
+def _costcode_profile_body(
+    design_filter: dict[str, Any], **fields: Any
+) -> dict[str, Any]:
     return {
         "type": "rate-plan-costcode-pulse-v1",
         "rate_plan_workbook": "$design_sources.rate_plan_workbook",
@@ -236,7 +240,9 @@ def _costcode_profile_body(design_filter: dict[str, Any], **fields: Any) -> dict
     }
 
 
-def _rating_band_profile_body(design_filter: dict[str, Any], **fields: Any) -> dict[str, Any]:
+def _rating_band_profile_body(
+    design_filter: dict[str, Any], **fields: Any
+) -> dict[str, Any]:
     return {
         "type": "rate-plan-rating-band-v1",
         "rate_plan_workbook": "$design_sources.rate_plan_workbook",
@@ -428,7 +434,10 @@ _SUITE_RULES: list[_SuiteRule] = [
         mt=False,
         default_usage_types=["Roaming Data"],
         product_event_types=["Roaming Data", "Mobile Data"],
-        design_filter={"event_class": "Roaming Data", "rate_plan": "Roaming Data Charges"},
+        design_filter={
+            "event_class": "Roaming Data",
+            "rate_plan": "Roaming Data Charges",
+        },
         workbook_name="data-roaming.xlsx",
         er_profile_name="data_roaming",
         composable=True,
@@ -496,7 +505,9 @@ def propose_suites_from_design(
         event_names = [e for e in rule.product_event_types if e]
         if catalog_event_types:
             extra = [
-                e for e in catalog_event_types if any(token in e.lower() for token in ("voice", "data", "sms", "roam"))
+                e
+                for e in catalog_event_types
+                if any(token in e.lower() for token in ("voice", "data", "sms", "roam"))
             ]
             for e in extra:
                 if e not in event_names:
@@ -531,7 +542,9 @@ def proposals_to_draft_payload(
     design_sources: dict[str, Any],
     event_labels: list[str],
     summary: RatePlanSummary,
-) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]], list[str], list[str], list[str]]:
+) -> tuple[
+    list[dict[str, Any]], dict[str, dict[str, Any]], list[str], list[str], list[str]
+]:
     suites: list[dict[str, Any]] = []
     er_profiles: dict[str, dict[str, Any]] = {}
     pending_compose: list[str] = []
@@ -562,9 +575,16 @@ def proposals_to_draft_payload(
             composable.append(p.id)
         else:
             pending_compose.append(p.id)
-            reason = body.get("compose_block_reason") or f"compose pending: {body.get('type')}"
+            reason = (
+                body.get("compose_block_reason")
+                or f"compose pending: {body.get('type')}"
+            )
             notes.append(f"{p.id}: {reason}")
-        rel_wb = layout.workspace_input(p.workbook_name).relative_to(layout.repo_root).as_posix()
+        rel_wb = (
+            layout.workspace_input(p.workbook_name)
+            .relative_to(layout.repo_root)
+            .as_posix()
+        )
         suites.append(
             {
                 "id": p.id,

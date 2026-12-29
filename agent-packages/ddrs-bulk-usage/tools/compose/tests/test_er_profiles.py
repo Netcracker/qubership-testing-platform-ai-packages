@@ -3,12 +3,21 @@ from pathlib import Path
 import pytest
 from openpyxl import Workbook
 
-from ddrs_compose.er_profiles import ErProfileError, ProfileContext, build_rows, registered
+from ddrs_compose.er_profiles import (
+    ErProfileError,
+    ProfileContext,
+    build_rows,
+    registered,
+)
 
 
 def test_registry_lists_built_ins() -> None:
     names = registered()
-    for expected in ("rate-plan-intl-voice-pulse-v1", "qa-catalog-section", "matrix-fill"):
+    for expected in (
+        "rate-plan-intl-voice-pulse-v1",
+        "qa-catalog-section",
+        "matrix-fill",
+    ):
         assert expected in names
 
 
@@ -33,7 +42,22 @@ def test_qa_catalog_section_via_registry(tmp_path: Path) -> None:
     ws = wb.active
     ws.title = "National Rates"
     ws.append(["", "Data"])
-    ws.append(["", "CAT_DATA_001", "", "Data", "", "10", "MNO.Operator", "", "", "1048576", "", "0.5"])
+    ws.append(
+        [
+            "",
+            "CAT_DATA_001",
+            "",
+            "Data",
+            "",
+            "10",
+            "MNO.Operator",
+            "",
+            "",
+            "1048576",
+            "",
+            "0.5",
+        ]
+    )
     cat = tmp_path / "cat.xlsx"
     wb.save(cat)
     rows = build_rows(
@@ -42,7 +66,14 @@ def test_qa_catalog_section_via_registry(tmp_path: Path) -> None:
             "catalog_workbook": str(cat),
             "sheet": "National Rates",
             "section_header": "Data",
-            "columns": {"tc_id": 1, "event_type": 3, "rg": 5, "a": 6, "duration": 9, "price": 11},
+            "columns": {
+                "tc_id": 1,
+                "event_type": 3,
+                "rg": 5,
+                "a": 6,
+                "duration": 9,
+                "price": 11,
+            },
             "usage_type": "Data",
             "direction": "",
         },

@@ -2,28 +2,32 @@
 
 Quick map for **users**, **QA**, and **agents** working with `ddrs-bulk-usage`.
 
-## What the user edits (test repo sandbox)
+## What the user edits (test repository sandbox)
 
 | Artifact | Path | Role |
 |----------|------|------|
 | **Filters + QA intent** | `ddrs-bulk-usage/tests-ddrs/design/bulk-rating-filters.md` | QA: **`## QA intent — scope`** and **`## QA intent — ER`** (prose only). Agent: layers 1, 2, 2b, **`## Compiled metadata`**. |
-| **Shape / copy-paste** | Package [bulk-rating-filters.template.md](bulk-rating-filters.template.md) | `python -m ddrs_compose init-filters --repo-root <repo>` seeds the file. |
+| **Shape / copy-paste** | Package [bulk-rating-filters.template.md](bulk-rating-filters.template.md) | `python -m ddrs_compose init-filters --repository-root <repository>` seeds the file. |
 | **Filled reference** | Package [bulk-rating-filters.example.md](bulk-rating-filters.example.md) | Neutral example with QA intent + ER keys (agents merge from `scope-inventory.md`). |
 | **Layers** | [bulk-rating-qa-scope-layers.md](bulk-rating-qa-scope-layers.md) | Layer 0 vs compiled 1 / 2 / 2b. |
-| **Compiled plan** | `ddrs-bulk-usage/tests-ddrs/design/ddrs-project.json` | Output of `discover-suites` — **not** hand-authored; holds `er_profiles` bodies. |
+| **Compiled plan** | `ddrs-bulk-usage/tests-ddrs/design/ddrs-project.JSON` | Output of `discover-suites` — **not** hand-authored; holds `er_profiles` bodies. |
 
-**User command:** `/ddrs-compose-bulk-workbook` — intent compile is **inside** that flow (no separate slash). See [MODULE-WORKFLOW.md](MODULE-WORKFLOW.md) (filters) and skill `.apm/skills/ddrs-bulk-rating-scope/SKILL.md`.
+**User command:** `/ddrs-compose-bulk-workbook` — intent compile is **inside** that flow (no separate slash). See
+[MODULE-WORKFLOW.md](MODULE-WORKFLOW.md) (filters) and skill `.apm/skills/ddrs-bulk-rating-scope/SKILL.md`.
 
 ## How to describe a “different” formula in filters
 
-1. QA adds bullets under **`## QA intent — ER`** → `### <suite_id>` (same ids as `discover-suites`).
-2. State explicitly: **source** (rate plan sheet/column vs QA catalog xlsx), **costing rule name**, **pulse / duration**, **scaling_units_divisor**, **volume** (data), and whether ER is **calculated** or **copied**.
-3. Agent maps prose to executable keys under **`## Per suite overrides`** (`er_preset`, `er_strategy`, `scaling_units_divisor`, `costing_rule_match`, …) via `apply-compiled`, shows `preview-er-sample`, then `stamp-compiled-metadata`.
-4. If prose does not fit any registered strategy → extend the **package** (`er_profiles.py` + tests), then reference the new `er_strategy` in compiled overrides.
+1. QA adds bullets under **`## QA intent — ER`** → `### <suite_id>` (same IDs as `discover-suites`).
+1. State explicitly: **source** (rate plan sheet/column vs QA catalog xlsx), **costing rule name**, **pulse / duration**, **scaling_units_divisor**,
+**volume** (data), and whether ER is **calculated** or **copied**.
+1. Agent maps prose to executable keys under **`## Per suite overrides`** (`er_preset`, `er_strategy`, `scaling_units_divisor`, `costing_rule_match`,
+…) via `apply-compiled`, shows `preview-er-sample`, then `stamp-compiled-metadata`.
+1. If prose does not fit any registered strategy → extend the **package** (`er_profiles.py` + tests), then reference the new `er_strategy` in compiled
+overrides.
 
-Compose does **not** evaluate arbitrary expressions from markdown at runtime.
+Compose does **not** evaluate arbitrary expressions from Markdown at runtime.
 
-## Where the calculation code lives (package repo)
+## Where the calculation code lives (package repository)
 
 | Piece | Location |
 |-------|----------|
@@ -47,13 +51,12 @@ python -m ddrs_compose preview-er-sample --repo-root <repo> --suite <suite_id> -
 python -m ddrs_compose filters-validate --repo-root <repo>
 python -m ddrs_compose stamp-compiled-metadata --repo-root <repo>
 ```
+Registered ER presets: see `known_er_preset_names()` in `er_recipe_presets.py` (e.g. `intl_voice_pulse_60_divisor_30`,
+`national_voice_pulse_divisor_30`, `rating_band_default`).
 
-Registered ER presets: see `known_er_preset_names()` in `er_recipe_presets.py` (e.g. `intl_voice_pulse_60_divisor_30`, `national_voice_pulse_divisor_30`, `rating_band_default`).
-
-## Install / update package in a test repo
+## Install / update package in a test repository
 
 ```bash
 apm install --target claude <your-apm-catalog>/agent-packages/ddrs-bulk-usage@<branch>
 ```
-
-After install, commands and skills land under `.claude/commands/` / `.cursor/commands/` and `.apm/skills/` in the **test repository**; compose Python stays in the package path used by the agent (`tools/compose` in the ai-packages clone or installed copy).
+After install, commands and skills land under `.claude/commands/` / `.cursor/commands/` and `.apm/skills/` in the **test repository**; compose Pythonstays in the package path used by the agent (`tools/compose` in the ai-packages clone or installed copy).

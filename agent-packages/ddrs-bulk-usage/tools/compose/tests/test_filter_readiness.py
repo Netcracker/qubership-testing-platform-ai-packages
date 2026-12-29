@@ -1,6 +1,10 @@
 from pathlib import Path
 
-from ddrs_compose.bulk_rating_filters import BulkRatingFilters, NamedItem, parse_bulk_rating_filters
+from ddrs_compose.bulk_rating_filters import (
+    BulkRatingFilters,
+    NamedItem,
+    parse_bulk_rating_filters,
+)
 from ddrs_compose.filter_readiness import collect_readiness_issues, is_placeholder_name
 from ddrs_compose.persist_compose_policy import persist_compose_policy
 from ddrs_compose.row_cap import row_selection_for_suite

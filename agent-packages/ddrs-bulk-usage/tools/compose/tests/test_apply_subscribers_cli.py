@@ -42,6 +42,7 @@ def test_apply_subscribers_cli_workbook_override(tmp_path: Path) -> None:
         cwd=str(compose_dir),
         capture_output=True,
         text=True,
+        check=False,
     )
     assert proc.returncode == 0, (proc.stderr, proc.stdout)
     assert '"rows_patched": 1' in proc.stdout

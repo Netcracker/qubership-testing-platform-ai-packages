@@ -68,7 +68,19 @@ def _write_costcode_workbook(path: Path, codes: list[tuple[str, str]]) -> None:
         ]
     )
     for code, band in codes:
-        cc.append(["n", code, None, None, "", "Free Serv number", band, "MNO", "Non-Roaming Banding model"])
+        cc.append(
+            [
+                "n",
+                code,
+                None,
+                None,
+                "",
+                "Free Serv number",
+                band,
+                "MNO",
+                "Non-Roaming Banding model",
+            ]
+        )
 
     re = wb.create_sheet("RatingElement")
     re.append(["Band"] + [""] * 17 + ["Rate plan"])
@@ -130,7 +142,9 @@ def test_costcode_pulse_drops_nondigit_codes(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 
-def _write_band_workbook(path: Path, bands: list[str], *, rate_plan: str, event_class: str) -> None:
+def _write_band_workbook(
+    path: Path, bands: list[str], *, rate_plan: str, event_class: str
+) -> None:
     wb = Workbook()
     wb.remove(wb.active)
     re = wb.create_sheet("RatingElement")
@@ -147,7 +161,9 @@ def _write_band_workbook(path: Path, bands: list[str], *, rate_plan: str, event_
 
 def test_rating_band_b_from_subscriber_msisdn_is_digits(tmp_path: Path) -> None:
     rp = tmp_path / "rp.xlsx"
-    _write_band_workbook(rp, ["b1", "b2"], rate_plan="SMS Charges", event_class="MO Usage")
+    _write_band_workbook(
+        rp, ["b1", "b2"], rate_plan="SMS Charges", event_class="MO Usage"
+    )
     params = RatingBandParams(
         usage_type="SMS",
         event_type="sms-mo",

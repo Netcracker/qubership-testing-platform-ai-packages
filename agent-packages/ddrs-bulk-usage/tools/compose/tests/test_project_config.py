@@ -20,7 +20,9 @@ def _layout(repo_root: Path) -> RepoLayout:
     return layout
 
 
-def _valid_payload(output: str = "ddrs-bulk-usage/tests-ddrs/input/international-voice.xlsx") -> dict:
+def _valid_payload(
+    output: str = "ddrs-bulk-usage/tests-ddrs/input/international-voice.xlsx",
+) -> dict:
     return {
         "version": 1,
         "design_sources": {"rate_plan_workbook": "input/rate.xlsx"},
@@ -58,7 +60,12 @@ def test_output_outside_sandbox_is_rejected(tmp_path: Path) -> None:
     layout = _layout(tmp_path)
     payload = _valid_payload(output="tests-ddrs/input/intl.xlsx")
     with pytest.raises(ProjectConfigError):
-        parse_config(payload, source_path=tmp_path / "x.json", source_kind="project", layout=layout)
+        parse_config(
+            payload,
+            source_path=tmp_path / "x.json",
+            source_kind="project",
+            layout=layout,
+        )
 
 
 def test_duplicate_suite_id_rejected(tmp_path: Path) -> None:
@@ -66,7 +73,12 @@ def test_duplicate_suite_id_rejected(tmp_path: Path) -> None:
     payload = _valid_payload()
     payload["suites"].append(dict(payload["suites"][0]))
     with pytest.raises(ProjectConfigError):
-        parse_config(payload, source_path=tmp_path / "x.json", source_kind="project", layout=layout)
+        parse_config(
+            payload,
+            source_path=tmp_path / "x.json",
+            source_kind="project",
+            layout=layout,
+        )
 
 
 def test_read_config_prefers_sandbox_over_project(tmp_path: Path) -> None:

@@ -52,7 +52,11 @@ PRESETS: dict[str, dict[str, Any]] = {
         costing_rule_match="Voice National - Pulse",
         default_cost_band="Special numbers 9200XXXXX",
         tc_id_prefix="FRE_VMO_",
-        case_selection={"exclude_b_regex": "[Xx]", "sample_mode": "spread", "max_rows": 89},
+        case_selection={
+            "exclude_b_regex": "[Xx]",
+            "sample_mode": "spread",
+            "max_rows": 89,
+        },
     ),
     "roaming_voice_home_bands": _patch(
         band_allow_patterns=["*->Home"],
@@ -84,7 +88,9 @@ def resolve_preset_id(name: str) -> str:
     key = name.strip()
     if key in PRESETS:
         return key
-    raise SamplingPresetError(f"unknown sampling_preset {key!r} (known: {', '.join(known_preset_names())})")
+    raise SamplingPresetError(
+        f"unknown sampling_preset {key!r} (known: {', '.join(known_preset_names())})"
+    )
 
 
 def known_preset_names() -> list[str]:

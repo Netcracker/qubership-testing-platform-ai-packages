@@ -10,7 +10,9 @@ def test_missing_pyz(tmp_path: Path) -> None:
     assert any("ddrs.pyz" in e for e in errs)
 
 
-def test_soft_gate_does_not_exit(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_soft_gate_does_not_exit(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     warnings = apply_repo_gate(tmp_path, soft=True, require_canonical=True)
     assert warnings
     captured = capsys.readouterr()
@@ -48,6 +50,7 @@ def test_check_repo_cli_soft_exit_zero(tmp_path: Path) -> None:
         cwd=str(Path(__file__).resolve().parents[1]),
         capture_output=True,
         text=True,
+        check=False,
     )
     assert proc.returncode == 0
     assert "WARNING:" in proc.stderr

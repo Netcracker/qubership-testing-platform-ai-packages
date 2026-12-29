@@ -21,7 +21,11 @@ def run_xlsx_template(repo_root: Path, out_path: Path) -> None:
 
 
 def fill_workbook_aoa(
-    out_path: Path, rows: list[list[Any]], *, use_template: bool = False, repo_root: Path | None = None
+    out_path: Path,
+    rows: list[list[Any]],
+    *,
+    use_template: bool = False,
+    repo_root: Path | None = None,
 ) -> None:
     if not rows:
         raise ValueError("rows must include a header row")

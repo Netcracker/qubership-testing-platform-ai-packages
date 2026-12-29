@@ -13,14 +13,27 @@ from openpyxl import load_workbook
 
 from ddrs_compose.er_rate_plan_common import normalize_b
 from ddrs_compose.paths import RepoLayout
-from ddrs_compose.project_config import ProjectConfig, ProjectConfigError, read_config, sandbox_config_path
+from ddrs_compose.project_config import (
+    ProjectConfig,
+    ProjectConfigError,
+    read_config,
+    sandbox_config_path,
+)
 
 SUBSCRIBER_BINDINGS_FILENAME = "subscriber-bindings.json"
 DEFAULT_SHEET = "Usages"
 
-RESULT_COLUMNS = ("STATUS", "ERROR DESC", "EVENT COST AR", "EVENT COST AR (ND)", "TC STATUS")
+RESULT_COLUMNS = (
+    "STATUS",
+    "ERROR DESC",
+    "EVENT COST AR",
+    "EVENT COST AR (ND)",
+    "TC STATUS",
+)
 
-SUBSCRIBER_FIELD_KEYS = frozenset({"calling_number", "imsi", "account_number", "note", "customer_ref"})
+SUBSCRIBER_FIELD_KEYS = frozenset(
+    {"calling_number", "imsi", "account_number", "note", "customer_ref"}
+)
 
 
 class SubscriberBindingsError(ValueError):
@@ -87,7 +100,9 @@ def _opt_str(v: Any) -> str | None:
     return s or None
 
 
-def _json_bindings_error(path: Path, exc: json.JSONDecodeError) -> SubscriberBindingsError:
+def _json_bindings_error(
+    path: Path, exc: json.JSONDecodeError
+) -> SubscriberBindingsError:
     msg = f"{path}: invalid JSON: {exc}"
     detail = str(exc)
     if "BOM" in detail or path.read_bytes().startswith(b"\xef\xbb\xbf"):
@@ -149,7 +164,9 @@ def load_subscriber_bindings(path: Path) -> SubscriberBindings:
         if name.strip().startswith("_"):
             continue
         workbooks[name.strip()] = _triple_from_obj(body)
-    return SubscriberBindings(version=version, default=default, workbooks=workbooks, raw=raw)
+    return SubscriberBindings(
+        version=version, default=default, workbooks=workbooks, raw=raw
+    )
 
 
 def bindings_has_actionable(bindings: SubscriberBindings) -> bool:
@@ -241,7 +258,9 @@ def sync_subscriber_bindings_file(
 
     meta = raw.setdefault("_meta", {})
     if isinstance(meta, dict):
-        meta["last_synced_from_compose"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        meta["last_synced_from_compose"] = datetime.now(timezone.utc).strftime(
+            "%Y-%m-%dT%H:%M:%SZ"
+        )
 
     _write_json_file(path, raw)
     return path
@@ -271,7 +290,9 @@ def apply_subscribers_to_paths(
             skipped.append(name)
             continue
         if not triple.has_any():
-            print(f"WARNING: empty subscriber binding for {name} (skip)", file=sys.stderr)
+            print(
+                f"WARNING: empty subscriber binding for {name} (skip)", file=sys.stderr
+            )
             skipped.append(name)
             continue
         if not dry_run:
@@ -335,7 +356,12 @@ def after_compose_subscriber_step(
         except SubscriberBindingsError as exc:
             print(f"WARNING: subscriber bindings: {exc}", file=sys.stderr)
 
-    if allow_apply and bindings is not None and bindings_has_actionable(bindings) and composed_paths:
+    if (
+        allow_apply
+        and bindings is not None
+        and bindings_has_actionable(bindings)
+        and composed_paths
+    ):
         successes, skipped = apply_subscribers_to_paths(
             layout,
             cfg,
@@ -375,7 +401,9 @@ def after_compose_subscriber_step(
             default_triple: SubscriberTriple | None = None
             if bindings is not None and bindings.default.has_any():
                 default_triple = bindings.default
-            sync_subscriber_bindings_file(bindings_path, updates, default_triple=default_triple)
+            sync_subscriber_bindings_file(
+                bindings_path, updates, default_triple=default_triple
+            )
             did_sync = True
             rel = bindings_path.relative_to(layout.repo_root).as_posix()
             print(f"NOTE: synced subscriber-bindings -> {rel}", file=sys.stderr)
@@ -478,17 +506,23 @@ def patch_workbook_subscriber(
     sample_row: int | None = None
 
     for row_idx in range(2, ws.max_row + 1):
-        if ws.cell(row=row_idx, column=1).value in (None, ""):
+        if (
+            ws.cell(row=row_idx, column=1).value in (None, "")
+            and col_calling is not None
+            and ws.cell(row=row_idx, column=col_calling + 1).value in (None, "")
+            and col_imsi is not None
+            and ws.cell(row=row_idx, column=col_imsi + 1).value in (None, "")
+        ):
             # skip fully blank leading id rows only if entire row empty — check calling
-            if col_calling is not None and ws.cell(row=row_idx, column=col_calling + 1).value in (None, ""):
-                if col_imsi is not None and ws.cell(row=row_idx, column=col_imsi + 1).value in (None, ""):
-                    continue
+            continue
         if sample_row is None:
             sample_row = row_idx
             for hdr in ("CALLING NUMBER", "IMSI", "ACCOUNT NUMBER", "B"):
                 c = headers.get(hdr)
                 if c is not None:
-                    sample_before[hdr] = _cell_str(ws.cell(row=row_idx, column=c + 1).value)
+                    sample_before[hdr] = _cell_str(
+                        ws.cell(row=row_idx, column=c + 1).value
+                    )
 
         changed = False
         if sub.calling_number and col_calling is not None:
@@ -502,7 +536,9 @@ def patch_workbook_subscriber(
             changed = True
         if sub.account_number and col_account is not None:
             if not dry_run:
-                cell = ws.cell(row=row_idx, column=col_account + 1, value=sub.account_number)
+                cell = ws.cell(
+                    row=row_idx, column=col_account + 1, value=sub.account_number
+                )
                 cell.number_format = "@"
             changed = True
         if new_b is not None and col_b is not None:

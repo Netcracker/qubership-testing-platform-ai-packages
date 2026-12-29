@@ -30,7 +30,11 @@ class RowCountEstimate:
         ):
             basis = self.filtered_rows
         else:
-            basis = self.uncapped_rows if self.uncapped_rows is not None else self.filtered_rows
+            basis = (
+                self.uncapped_rows
+                if self.uncapped_rows is not None
+                else self.filtered_rows
+            )
         return basis is not None and basis > threshold
 
 
@@ -120,7 +124,7 @@ def print_row_confirmation_required(
     shorten_cap: int,
     file: Any = sys.stderr,
 ) -> None:
-    print("", file=file)
+    print(file=file)
     print("ROW COUNT CONFIRMATION REQUIRED", file=file)
     print(
         f"The suites below exceed {threshold} cases after filters (without row cap). "
@@ -143,9 +147,9 @@ def print_row_confirmation_required(
         "Optional: persist-compose-policy after user confirms saving to bulk-rating-filters.md",
         file=file,
     )
-    print("", file=file)
+    print(file=file)
     print("| Suite | Rows after filters | Rows if shortened |", file=file)
     print("|-------|-------------------:|------------------:|", file=file)
     for sid, filtered, short in suites:
         print(f"| {sid} | {filtered} | {short} |", file=file)
-    print("", file=file)
+    print(file=file)

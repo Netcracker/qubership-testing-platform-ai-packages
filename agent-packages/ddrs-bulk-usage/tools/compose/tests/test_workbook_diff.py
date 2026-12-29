@@ -23,8 +23,22 @@ def test_diff_added_removed(tmp_path: Path) -> None:
         ],
     )
     plan = {
-        "A1": {"TC ID": "A1", "B": "2", "EVENT COST ER": "0.5", "DURATION": "60", "USAGE TYPE": "X", "EVENT TYPE": "V"},
-        "A2": {"TC ID": "A2", "B": "3", "EVENT COST ER": "1", "DURATION": "60", "USAGE TYPE": "X", "EVENT TYPE": "V"},
+        "A1": {
+            "TC ID": "A1",
+            "B": "2",
+            "EVENT COST ER": "0.5",
+            "DURATION": "60",
+            "USAGE TYPE": "X",
+            "EVENT TYPE": "V",
+        },
+        "A2": {
+            "TC ID": "A2",
+            "B": "3",
+            "EVENT COST ER": "1",
+            "DURATION": "60",
+            "USAGE TYPE": "X",
+            "EVENT TYPE": "V",
+        },
     }
     d = diff_workbooks(existing, plan)
     assert d.added == ["A2"]

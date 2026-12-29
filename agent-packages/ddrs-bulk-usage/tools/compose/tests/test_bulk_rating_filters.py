@@ -76,9 +76,15 @@ def test_merge_suite_override_max_rows() -> None:
     from ddrs_compose.bulk_rating_filters import BulkRatingFilters
 
     f = BulkRatingFilters(
-        suite_overrides={"voice-domestic": SuiteOverride(suite_id="voice-domestic", entries={"max_rows": "50"})}
+        suite_overrides={
+            "voice-domestic": SuiteOverride(
+                suite_id="voice-domestic", entries={"max_rows": "50"}
+            )
+        }
     )
-    body = merge_scope_into_profile(f, "voice-domestic", {"type": "x", "case_selection": {"sample_mode": "spread"}})
+    body = merge_scope_into_profile(
+        f, "voice-domestic", {"type": "x", "case_selection": {"sample_mode": "spread"}}
+    )
     assert body["case_selection"]["max_rows"] == 50
 
 
