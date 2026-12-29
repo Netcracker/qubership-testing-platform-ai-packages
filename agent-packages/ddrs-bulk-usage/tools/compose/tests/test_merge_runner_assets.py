@@ -13,15 +13,9 @@ def test_merge_aliases_data_domestic_tpl_from_canonical_data(tmp_path: Path) -> 
 
     ws_bulk = layout.workspace_root / "shared-ddrs" / "bulk" / "data-domestic"
     ws_bulk.mkdir(parents=True)
-    (ws_bulk / "family.json").write_text(
-        '{"family_status":"derived"}', encoding="utf-8"
-    )
+    (ws_bulk / "family.json").write_text('{"family_status":"derived"}', encoding="utf-8")
 
     merge_canonical_runner_assets(layout)
 
     assert (ws_bulk / "scenario.xml.tpl").is_file()
-    assert (
-        (ws_bulk / "family.json")
-        .read_text(encoding="utf-8")
-        .startswith('{"family_status"')
-    )
+    assert (ws_bulk / "family.json").read_text(encoding="utf-8").startswith('{"family_status"')

@@ -89,9 +89,7 @@ class DiscoveryReport:
             f"Draft: `{self.draft_path.as_posix()}`",
         ]
         if self.existing_project_config:
-            lines.append(
-                f"Existing project config preserved: `{self.existing_project_config.as_posix()}`"
-            )
+            lines.append(f"Existing project config preserved: `{self.existing_project_config.as_posix()}`")
         lines.append("")
         if self.event_types:
             lines.extend(("", "## Event types (design)", ""))
@@ -110,9 +108,7 @@ class DiscoveryReport:
         for s in self.suites:
             sid = s["id"]
             flag = "yes" if sid in composable else "pending"
-            scope = self.suite_scope.get(sid) or s.get("bulk", {}).get(
-                "bulk_scope", "in_bulk"
-            )
+            scope = self.suite_scope.get(sid) or s.get("bulk", {}).get("bulk_scope", "in_bulk")
             est = self.suite_estimated_rows.get(sid)
             est_s = str(est) if est is not None else "n/a"
             lines.append(
@@ -369,9 +365,7 @@ def _build_draft_from_design(
     catalog_events: list[str] | None = None
     if event_catalog:
         catalog_events = list_event_types(event_catalog)
-    proposals, _summary, event_labels = propose_suites_from_design(
-        rate_plan, catalog_event_types=catalog_events
-    )
+    proposals, _summary, event_labels = propose_suites_from_design(rate_plan, catalog_event_types=catalog_events)
     workspace_bulk = layout.workspace_root / "shared-ddrs" / "bulk"
     write_suite_family_blueprints(workspace_bulk, proposals, force=write_families_force)
     suites, er_profiles, composable, pending, notes = proposals_to_draft_payload(
@@ -381,18 +375,10 @@ def _build_draft_from_design(
         event_labels=event_labels,
         summary=_summary,
     )
-    notes.extend(
-        _overlay_qa_import_profiles(
-            suites, er_profiles, allow_qa_import=allow_qa_import
-        )
-    )
+    notes.extend(_overlay_qa_import_profiles(suites, er_profiles, allow_qa_import=allow_qa_import))
     for body in er_profiles.values():
         sync_composable_flags(body)
-    composable = [
-        s["id"]
-        for s in suites
-        if er_profiles.get(s["er_profile"], {}).get("composable") is True
-    ]
+    composable = [s["id"] for s in suites if er_profiles.get(s["er_profile"], {}).get("composable") is True]
     pending = [s["id"] for s in suites if s["id"] not in composable]
     notes.append(
         f"Wrote {len(proposals)} sandbox family.json under "
@@ -405,9 +391,7 @@ def _build_draft_family_first(
     layout: RepoLayout,
     *,
     allow_qa_import: bool,
-) -> tuple[
-    list[dict[str, Any]], dict[str, dict[str, Any]], list[str], list[str], list[str]
-]:
+) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]], list[str], list[str], list[str]]:
     families = list_canonical_families(layout)
     suites: list[dict[str, Any]] = []
     er_profiles: dict[str, dict[str, Any]] = {}
@@ -425,29 +409,19 @@ def _build_draft_family_first(
         for variant_name, variant_body in variants.items():
             usage_types = list(variant_body.get("usage_types") or [])
             suite_id = _suite_id_for(family, variant_name)
-            template = _proposal_template(
-                family.folder, variant_name, allow_qa_import=allow_qa_import
-            )
+            template = _proposal_template(family.folder, variant_name, allow_qa_import=allow_qa_import)
             workbook_name = (
-                template.workbook_name
-                if template is not None
-                else _default_workbook(family.folder, variant_name)
+                template.workbook_name if template is not None else _default_workbook(family.folder, variant_name)
             )
             if template is not None:
                 profile_name = template.er_profile_name
                 body = dict(template.er_profile_body)
-                if (
-                    body.get("type") == "rate-plan-intl-voice-pulse-v1"
-                    or body.get("type") == "qa-catalog-section"
-                ):
+                if body.get("type") == "rate-plan-intl-voice-pulse-v1" or body.get("type") == "qa-catalog-section":
                     body["composable"] = True
                 er_profiles.setdefault(profile_name, body)
                 if body.get("composable"):
                     composable.append(suite_id)
-                if (
-                    usage_types
-                    and template.er_profile_body.get("usage_type") not in usage_types
-                ):
+                if usage_types and template.er_profile_body.get("usage_type") not in usage_types:
                     notes.append(
                         f"{suite_id}: family.json usage_types {usage_types} do not match template default "
                         f"{template.er_profile_body.get('usage_type')!r} — review before compose"
@@ -543,12 +517,8 @@ def build_draft(
 
     payload: dict[str, Any] = {
         "version": 1,
-        "workspace_root": layout.workspace_root.relative_to(
-            layout.repo_root
-        ).as_posix(),
-        "canonical_root": layout.canonical_root.relative_to(
-            layout.repo_root
-        ).as_posix(),
+        "workspace_root": layout.workspace_root.relative_to(layout.repo_root).as_posix(),
+        "canonical_root": layout.canonical_root.relative_to(layout.repo_root).as_posix(),
         "design_sources": design_sources,
         "compose_tooling": compose_tooling_metadata(),
         "suites": suites,
@@ -582,9 +552,7 @@ def build_draft(
         for pr in previews:
             suite_scope[pr.suite_id] = pr.scope_status
             suite_estimated_rows[pr.suite_id] = pr.estimated_rows
-        notes.append(
-            f"Applied scope from `{filters_path.relative_to(layout.repo_root).as_posix()}`"
-        )
+        notes.append(f"Applied scope from `{filters_path.relative_to(layout.repo_root).as_posix()}`")
     elif rate_plan:
         from ddrs_compose.bulk_rating_filters import BulkRatingFilters
 
@@ -625,11 +593,7 @@ def build_draft(
         pending_profile_suites=pending,
         composable_suites=composable,
         event_types=event_labels,
-        existing_project_config=(
-            project_config_path(layout)
-            if project_config_path(layout).is_file()
-            else None
-        ),
+        existing_project_config=(project_config_path(layout) if project_config_path(layout).is_file() else None),
         notes=notes,
         suite_scope=suite_scope,
         suite_estimated_rows=suite_estimated_rows,
@@ -647,9 +611,7 @@ def discover_to_sandbox(
     force: bool = False,
 ) -> DiscoveryReport:
     if not rate_plan:
-        raise ValueError(
-            "discover-suites requires --rate-plan (design → event types → suites → family blueprints)"
-        )
+        raise ValueError("discover-suites requires --rate-plan (design → event types → suites → family blueprints)")
     layout.ensure_workspace_dirs()
     existing: dict[str, Any] | None = None
     project_path = project_config_path(layout)

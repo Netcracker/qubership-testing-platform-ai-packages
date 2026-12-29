@@ -46,7 +46,5 @@ def test_row_selection_precedence() -> None:
     f = BulkRatingFilters(row_selection="shorten", use_persisted_compose_policy=True)
     assert row_selection_for_suite(f, "voice-domestic", cli_selection="full") == "full"
     assert row_selection_for_suite(f, "voice-domestic") == "shorten"
-    f_md_only = BulkRatingFilters(
-        row_selection="shorten", use_persisted_compose_policy=False
-    )
+    f_md_only = BulkRatingFilters(row_selection="shorten", use_persisted_compose_policy=False)
     assert row_selection_for_suite(f_md_only, "voice-domestic") is None

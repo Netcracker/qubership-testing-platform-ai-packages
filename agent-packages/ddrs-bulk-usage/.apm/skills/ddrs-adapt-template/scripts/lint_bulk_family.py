@@ -173,15 +173,11 @@ def lint_family_dir(family_dir: Path, variant: str | None = None) -> list[str]:
             _err(problems, f"unknown token(s) for variant {name}: {', '.join(unknown)}")
         clash = sorted(k for k in values if k in RUNNER_TOKENS and k != "RATING_GROUP")
         if clash:
-            _err(
-                problems, f"values of {name} repeat runner token(s): {', '.join(clash)}"
-            )
+            _err(problems, f"values of {name} repeat runner token(s): {', '.join(clash)}")
         if effective_kind == "voice" and "CC_TIME" not in tokens:
             _err(problems, f"voice template must use @@CC_TIME@@ (variant {name})")
         if effective_kind == "data" and "OCTETS_T_TOTAL" not in tokens:
-            _err(
-                problems, f"data template must use @@OCTETS_T_TOTAL@@ (variant {name})"
-            )
+            _err(problems, f"data template must use @@OCTETS_T_TOTAL@@ (variant {name})")
 
     sequence = _ccr_sequence(scenario_tpl, problems)
     if sequence and any(step not in CCR_NAMES for step in sequence):
@@ -191,18 +187,14 @@ def lint_family_dir(family_dir: Path, variant: str | None = None) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        description="Lint bulk family.json and scenario.xml.tpl without ddrs.pyz."
-    )
+    parser = argparse.ArgumentParser(description="Lint bulk family.json and scenario.xml.tpl without ddrs.pyz.")
     parser.add_argument(
         "--family-dir",
         type=Path,
         required=True,
         help="shared-ddrs/bulk/<family> folder",
     )
-    parser.add_argument(
-        "--variant", help="lint only this variant name from family.json"
-    )
+    parser.add_argument("--variant", help="lint only this variant name from family.json")
     args = parser.parse_args(argv)
 
     if not args.family_dir.is_dir():

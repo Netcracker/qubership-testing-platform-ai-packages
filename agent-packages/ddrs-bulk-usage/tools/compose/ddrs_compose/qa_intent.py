@@ -152,18 +152,10 @@ def intent_staleness_warnings(path: Path) -> list[str]:
         ]
     scope_sha, er_sha = intent_fingerprints(intent)
     warns: list[str] = []
-    if (
-        intent.raw_scope
-        and meta.intent_scope_sha256
-        and meta.intent_scope_sha256 != scope_sha
-    ):
-        warns.append(
-            "QA intent — scope changed since last compile — agent must refresh compiled layer 1"
-        )
+    if intent.raw_scope and meta.intent_scope_sha256 and meta.intent_scope_sha256 != scope_sha:
+        warns.append("QA intent — scope changed since last compile — agent must refresh compiled layer 1")
     if intent.raw_er and meta.intent_er_sha256 and meta.intent_er_sha256 != er_sha:
-        warns.append(
-            "QA intent — ER changed since last compile — agent must refresh per-suite overrides"
-        )
+        warns.append("QA intent — ER changed since last compile — agent must refresh per-suite overrides")
     return warns
 
 
@@ -182,9 +174,7 @@ def _merge_suite_bullets(existing: list[str], patch: dict[str, Any]) -> list[str
     return [f"- {k}: {keyed[k]}" for k in sorted(keyed.keys())]
 
 
-def _find_suite_override_range(
-    lines: list[str], suite_id: str
-) -> tuple[int, int, list[str]]:
+def _find_suite_override_range(lines: list[str], suite_id: str) -> tuple[int, int, list[str]]:
     section: str | None = None
     header_idx: int | None = None
     body_lines: list[str] = []
@@ -214,9 +204,7 @@ def _find_suite_override_range(
     raise ValueError(f"suite {suite_id!r} not found under Per suite overrides")
 
 
-def apply_suite_compiled_patch(
-    path: Path, suite_id: str, entries: dict[str, Any]
-) -> None:
+def apply_suite_compiled_patch(path: Path, suite_id: str, entries: dict[str, Any]) -> None:
     """Merge keys into ### suite_id under Per suite overrides."""
     lines = path.read_text(encoding="utf-8").splitlines()
     try:

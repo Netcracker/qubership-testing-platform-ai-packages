@@ -68,9 +68,7 @@ compiled_at: 2020-01-01T00:00:00Z
 """,
         encoding="utf-8",
     )
-    apply_suite_compiled_patch(
-        md, "voice-intl", {"er_preset": "intl_voice_pulse_60_divisor_30"}
-    )
+    apply_suite_compiled_patch(md, "voice-intl", {"er_preset": "intl_voice_pulse_60_divisor_30"})
     text = md.read_text(encoding="utf-8")
     assert "er_preset: intl_voice_pulse_60_divisor_30" in text
     warns = intent_staleness_warnings(md)

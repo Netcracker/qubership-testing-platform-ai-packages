@@ -171,9 +171,7 @@ def _pick_canonical_variant(
     sandbox_variant: str,
     sandbox_usage_types: list[str],
 ) -> dict[str, Any] | None:
-    if sandbox_variant in canon_variants and isinstance(
-        canon_variants[sandbox_variant], dict
-    ):
+    if sandbox_variant in canon_variants and isinstance(canon_variants[sandbox_variant], dict):
         return canon_variants[sandbox_variant]
     sandbox_set = {u for u in sandbox_usage_types if isinstance(u, str)}
     best: dict[str, Any] | None = None

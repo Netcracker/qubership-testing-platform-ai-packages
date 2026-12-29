@@ -98,8 +98,7 @@ def write_handoff(
                 "## Validate (sandbox)",
                 "",
                 "```bash",
-                validate_cmd
-                or "python tools/ddrs/ddrs.pyz validate ddrs-bulk-usage/tests-ddrs/input/<book>.xlsx",
+                validate_cmd or "python tools/ddrs/ddrs.pyz validate ddrs-bulk-usage/tests-ddrs/input/<book>.xlsx",
                 "```",
                 "",
                 "## Optional run (reads Seagull from canonical ddrs-local.json)",

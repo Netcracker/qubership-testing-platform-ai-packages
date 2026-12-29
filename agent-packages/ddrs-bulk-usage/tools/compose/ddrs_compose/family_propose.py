@@ -55,9 +55,7 @@ def propose_families(
     def event_hits(names: list[str]) -> bool:
         if not events:
             return True
-        return any(
-            n.lower() in events or any(n.lower() in e for e in events) for n in names
-        )
+        return any(n.lower() in events or any(n.lower() in e for e in events) for n in names)
 
     for folder, kind, mt, usage_types, ev in VOICE_HEURISTICS:
         if not event_hits(ev):
@@ -99,9 +97,7 @@ def write_family_skeleton(
     return path
 
 
-def write_families_proposal_json(
-    out_path: Path, proposals: list[FamilyProposal]
-) -> None:
+def write_families_proposal_json(out_path: Path, proposals: list[FamilyProposal]) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     payload = {"families": [p.to_dict() for p in proposals]}
     out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")

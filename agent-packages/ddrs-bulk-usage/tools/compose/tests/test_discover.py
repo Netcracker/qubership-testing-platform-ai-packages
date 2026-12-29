@@ -76,9 +76,7 @@ def test_discovery_does_not_touch_project_config(tmp_path: Path) -> None:
         },
     )
     project_path = project_config_path(layout)
-    project_path.write_text(
-        json.dumps({"version": 1, "sentinel": True}), encoding="utf-8"
-    )
+    project_path.write_text(json.dumps({"version": 1, "sentinel": True}), encoding="utf-8")
     mtime_before = project_path.stat().st_mtime
     _payload, report = build_draft(layout)
     assert project_path.stat().st_mtime == mtime_before
@@ -109,9 +107,7 @@ def test_no_auto_qa_catalog_beside_rate_plan(tmp_path: Path) -> None:
     wb2.save(qa)
     report = discover_to_sandbox(layout, rate_plan=rate, force=True)
     draft = json.loads(sandbox_config_path(layout).read_text(encoding="utf-8"))
-    roaming_family = (
-        layout.workspace_root / "shared-ddrs" / "bulk" / "voice-roaming" / "family.json"
-    )
+    roaming_family = layout.workspace_root / "shared-ddrs" / "bulk" / "voice-roaming" / "family.json"
     assert roaming_family.is_file()
     fam = json.loads(roaming_family.read_text(encoding="utf-8"))
     assert fam["variants"]["voice-roaming"]["usage_types"] == ["Roaming Voice"]
@@ -120,8 +116,6 @@ def test_no_auto_qa_catalog_beside_rate_plan(tmp_path: Path) -> None:
     assert roaming["er_profile"] == "roaming_voice"
     assert "roaming_voice" in draft.get("er_profiles", {})
     assert roaming["er_profile"] in draft["er_profiles"]
-    assert (
-        draft["er_profiles"]["roaming_voice"].get("type") == "rate-plan-rating-band-v1"
-    )
+    assert draft["er_profiles"]["roaming_voice"].get("type") == "rate-plan-rating-band-v1"
     assert draft["er_profiles"]["roaming_voice"].get("composable") is True
     assert "voice-roaming" in report.composable_suites

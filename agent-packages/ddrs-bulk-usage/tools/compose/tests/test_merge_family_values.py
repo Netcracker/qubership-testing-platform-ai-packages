@@ -71,13 +71,7 @@ def test_merge_skips_when_sandbox_values_already_set(tmp_path: Path) -> None:
     ws_bulk = layout.workspace_root / "shared-ddrs" / "bulk" / "sms"
     ws_bulk.mkdir(parents=True)
     (ws_bulk / "family.json").write_text(
-        json.dumps(
-            {
-                "variants": {
-                    "sms": {"values": {"USER_NAME": "KEEP"}, "usage_types": ["SMS"]}
-                }
-            }
-        ),
+        json.dumps({"variants": {"sms": {"values": {"USER_NAME": "KEEP"}, "usage_types": ["SMS"]}}}),
         encoding="utf-8",
     )
 
@@ -107,9 +101,7 @@ def test_prepare_sandbox_runner_contract_aliases_data_domestic(tmp_path: Path) -
     ws_bulk = layout.workspace_root / "shared-ddrs" / "bulk" / "data-domestic"
     ws_bulk.mkdir(parents=True)
     (ws_bulk / "family.json").write_text(
-        json.dumps(
-            {"variants": {"data-domestic": {"values": {}, "usage_types": ["Data"]}}}
-        ),
+        json.dumps({"variants": {"data-domestic": {"values": {}, "usage_types": ["Data"]}}}),
         encoding="utf-8",
     )
 

@@ -18,8 +18,6 @@ def test_resolve_seed_regression() -> None:
 
 
 def test_template_overrides_seed() -> None:
-    custom = (
-        Path(__file__).resolve().parents[3] / "docs" / "bulk-rating-filters.template.md"
-    )
+    custom = Path(__file__).resolve().parents[3] / "docs" / "bulk-rating-filters.template.md"
     p = resolve_filters_init_source(template=custom, seed="regression")
     assert p == custom.resolve()

@@ -116,30 +116,20 @@ def _row_count_from_profile(
         try:
             body = dict(profile_body)
             wb_ref = body.get("rate_plan_workbook")
-            if (
-                not isinstance(wb_ref, str)
-                or not wb_ref
-                or wb_ref.startswith("$design_sources.")
-            ):
+            if not isinstance(wb_ref, str) or not wb_ref or wb_ref.startswith("$design_sources."):
                 body["rate_plan_workbook"] = str(rate_plan.resolve())
             sync_composable_flags(body)
             if profile_compose_block_reason(body):
                 rf = RowFilterSpec.from_profile_row_filter(
-                    body.get("row_filter")
-                    if isinstance(body.get("row_filter"), dict)
-                    else None
+                    body.get("row_filter") if isinstance(body.get("row_filter"), dict) else None
                 )
-                return _count_rating_element_rows(
-                    rate_plan, design_filter, row_filter=rf
-                )
+                return _count_rating_element_rows(rate_plan, design_filter, row_filter=rf)
             root = repo_root or rate_plan.parent
             rows = build_rows(body, ProfileContext(repo_root=root))
             return max(0, len(rows) - 1)
         except (OSError, ValueError, KeyError, TypeError):
             rf = RowFilterSpec.from_profile_row_filter(
-                profile_body.get("row_filter")
-                if isinstance(profile_body.get("row_filter"), dict)
-                else None
+                profile_body.get("row_filter") if isinstance(profile_body.get("row_filter"), dict) else None
             )
             return _count_rating_element_rows(rate_plan, design_filter, row_filter=rf)
     return None
@@ -154,18 +144,12 @@ def estimate_suite_row_counts(
     cap: int = 200,
 ) -> RowCountEstimate:
     uncapped_body = strip_max_rows_from_profile(profile_body)
-    uncapped = _row_count_from_profile(
-        rate_plan, uncapped_body, design_filter=design_filter, repo_root=repo_root
-    )
-    executable = _row_count_from_profile(
-        rate_plan, profile_body, design_filter=design_filter, repo_root=repo_root
-    )
+    uncapped = _row_count_from_profile(rate_plan, uncapped_body, design_filter=design_filter, repo_root=repo_root)
+    executable = _row_count_from_profile(rate_plan, profile_body, design_filter=design_filter, repo_root=repo_root)
     shortened: int | None = None
     if uncapped is not None and uncapped > cap:
         capped_body = apply_row_cap_to_profile(uncapped_body, cap)
-        shortened = _row_count_from_profile(
-            rate_plan, capped_body, design_filter=design_filter, repo_root=repo_root
-        )
+        shortened = _row_count_from_profile(rate_plan, capped_body, design_filter=design_filter, repo_root=repo_root)
     elif uncapped is not None:
         shortened = uncapped
     return RowCountEstimate(
@@ -197,9 +181,7 @@ def build_scope_previews(
     suite_id_filter: str | None = None,
 ) -> list[SuiteScopePreview]:
     catalog_events = list_event_types(event_catalog) if event_catalog else None
-    proposals, _summary, _ = propose_suites_from_design(
-        rate_plan, catalog_event_types=catalog_events
-    )
+    proposals, _summary, _ = propose_suites_from_design(rate_plan, catalog_event_types=catalog_events)
     filters_path = layout.workspace_design(FILTERS_FILENAME)
     if filters is None:
         filters = load_filters_if_present(filters_path)
@@ -228,11 +210,7 @@ def build_scope_previews(
         if sel:
             eff.append(f"case_selection: {json.dumps(sel, sort_keys=True)}")
         sampling = effective_sampling_for_suite(filters, p.id, body) if filters else {}
-        wb_rel = (
-            layout.workspace_input(p.workbook_name)
-            .relative_to(layout.repo_root)
-            .as_posix()
-        )
+        wb_rel = layout.workspace_input(p.workbook_name).relative_to(layout.repo_root).as_posix()
         warnings: list[str] = []
         est = None
         filtered_n: int | None = None
@@ -289,11 +267,7 @@ def write_scope_inventory_md(
 ) -> Path:
     summary = load_rate_plan_summary(rate_plan)
     out = layout.workspace_design(INVENTORY_FILENAME)
-    filters_rel = (
-        layout.workspace_design(FILTERS_FILENAME)
-        .relative_to(layout.repo_root)
-        .as_posix()
-    )
+    filters_rel = layout.workspace_design(FILTERS_FILENAME).relative_to(layout.repo_root).as_posix()
     lines = [
         "# Scope inventory (auto-generated — do not edit)",
         "",
@@ -338,22 +312,16 @@ def write_scope_inventory_md(
     )
     for pr in previews:
         notes = pr.exclusion_reason or "; ".join(pr.warnings) or "-"
-        filt = (
-            str(pr.filtered_row_count) if pr.filtered_row_count is not None else "n/a"
-        )
+        filt = str(pr.filtered_row_count) if pr.filtered_row_count is not None else "n/a"
         short = str(pr.rows_if_shortened) if pr.rows_if_shortened is not None else "n/a"
-        lines.append(
-            f"| {pr.suite_id} | {pr.scope_status} | {filt} | {short} | `{pr.workbook_output}` | {notes} |"
-        )
+        lines.append(f"| {pr.suite_id} | {pr.scope_status} | {filt} | {short} | `{pr.workbook_output}` | {notes} |")
     lines.append("")
     if filters:
         lines.extend(["## Active filter summary", ""])
         for line in filters_human_summary(filters):
             lines.append(f"- {line}")
     else:
-        lines.append(
-            "No `bulk-rating-filters.md` — all discovered suites marked included (warn on compose)."
-        )
+        lines.append("No `bulk-rating-filters.md` — all discovered suites marked included (warn on compose).")
     lines.append("")
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return out
@@ -379,16 +347,10 @@ def qa_checklist_markdown(
         "|-------|-------|--------------:|-------------:|-------|",
     ]
     for pr in previews:
-        filt = (
-            str(pr.filtered_row_count) if pr.filtered_row_count is not None else "n/a"
-        )
+        filt = str(pr.filtered_row_count) if pr.filtered_row_count is not None else "n/a"
         short = str(pr.rows_if_shortened) if pr.rows_if_shortened is not None else "n/a"
-        note = pr.exclusion_reason or (
-            "confirm row_selection" if pr.needs_row_confirmation else "-"
-        )
-        lines.append(
-            f"| {pr.suite_id} | {pr.scope_status} | {filt} | {short} | {note} |"
-        )
+        note = pr.exclusion_reason or ("confirm row_selection" if pr.needs_row_confirmation else "-")
+        lines.append(f"| {pr.suite_id} | {pr.scope_status} | {filt} | {short} | {note} |")
     lines.extend(["", "### Executable sampling (from bulk-rating-filters.md)", ""])
     for pr in previews:
         if pr.scope_status != "included":
@@ -398,9 +360,7 @@ def qa_checklist_markdown(
         cap = samp.get("max_rows")
         cap_s = str(cap) if cap is not None else "(no cap)"
         rows = pr.filtered_row_count if pr.filtered_row_count is not None else "n/a"
-        lines.append(
-            f"- **{pr.suite_id}**: preset `{preset}`, executable rows {rows}, max_rows {cap_s}"
-        )
+        lines.append(f"- **{pr.suite_id}**: preset `{preset}`, executable rows {rows}, max_rows {cap_s}")
         if samp.get("band_allow_patterns"):
             lines.append(f"  - band_allow: {samp.get('band_allow_patterns')}")
         if samp.get("cost_groups"):
@@ -440,17 +400,9 @@ def qa_checklist_markdown(
                     "|------------|-------|---------|---------|",
                 ]
             )
-            allow_set = {
-                a.lower() for a in (filters.event_types_allow if filters else [])
-            }
-            excl = {
-                i.name.lower(): i.reason
-                for i in (filters.event_types_exclude if filters else [])
-            }
-            pend = {
-                i.name.lower(): i.reason
-                for i in (filters.event_types_pending if filters else [])
-            }
+            allow_set = {a.lower() for a in (filters.event_types_allow if filters else [])}
+            excl = {i.name.lower(): i.reason for i in (filters.event_types_exclude if filters else [])}
+            pend = {i.name.lower(): i.reason for i in (filters.event_types_pending if filters else [])}
             for name in ets:
                 key = name.lower()
                 a = "yes" if key in allow_set else ""
@@ -491,23 +443,14 @@ def preview_to_markdown(previews: list[SuiteScopePreview]) -> str:
             lines.append(f"- **Excluded:** {pr.exclusion_reason}")
         lines.append(f"- **ER strategy:** {pr.er_strategy or '-'}")
         if pr.effective_sampling:
-            lines.append(
-                f"- **Executable sampling:** `{json.dumps(pr.effective_sampling, sort_keys=True)}`"
-            )
+            lines.append(f"- **Executable sampling:** `{json.dumps(pr.effective_sampling, sort_keys=True)}`")
         lines.append(f"- **Usage types:** {', '.join(pr.usage_types) or '-'}")
         if pr.filtered_row_count is not None:
-            lines.append(
-                f"- **Executable rows (after sampling):** {pr.filtered_row_count}"
-            )
-        if (
-            pr.rows_if_shortened is not None
-            and pr.filtered_row_count != pr.rows_if_shortened
-        ):
+            lines.append(f"- **Executable rows (after sampling):** {pr.filtered_row_count}")
+        if pr.rows_if_shortened is not None and pr.filtered_row_count != pr.rows_if_shortened:
             lines.append(f"- **Rows if shortened:** {pr.rows_if_shortened}")
         if pr.needs_row_confirmation:
-            lines.append(
-                "- **Action:** confirm row_selection (shorten vs full) before compose"
-            )
+            lines.append("- **Action:** confirm row_selection (shorten vs full) before compose")
         lines.append("- **Filters:**")
         for ef in pr.effective_filters:
             lines.append(f"  - {ef}")

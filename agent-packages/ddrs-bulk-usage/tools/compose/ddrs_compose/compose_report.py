@@ -27,19 +27,13 @@ class ComposeSuiteResult:
 def describe_suite_filters(cfg: ProjectConfig, suite: SuiteEntry) -> list[str]:
     lines: list[str] = []
     if suite.design_filter:
-        lines.append(
-            f"design_filter: {json.dumps(suite.design_filter, sort_keys=True)}"
-        )
+        lines.append(f"design_filter: {json.dumps(suite.design_filter, sort_keys=True)}")
     bulk = suite.bulk or {}
     if bulk.get("bulk_scope") == "out_of_bulk":
-        lines.append(
-            f"bulk_scope: out_of_bulk ({suite.raw.get('scope_exclusion_reason', '')})"
-        )
+        lines.append(f"bulk_scope: out_of_bulk ({suite.raw.get('scope_exclusion_reason', '')})")
     profile = cfg.resolve_profile(suite)
     if profile.get("case_selection"):
-        lines.append(
-            f"case_selection: {json.dumps(profile['case_selection'], sort_keys=True)}"
-        )
+        lines.append(f"case_selection: {json.dumps(profile['case_selection'], sort_keys=True)}")
     if profile.get("type") == "qa-catalog-section":
         lines.append(f"qa-catalog section: {profile.get('section_header')!r}")
     scope_applied = cfg.raw.get("scope_applied") or {}
@@ -74,11 +68,7 @@ def print_compose_banner(
         print(f"Rows after filters (no cap): {filtered_row_count}", file=file)
     elif estimated_rows is not None:
         print(f"Rows after filters (no cap): {estimated_rows}", file=file)
-    if (
-        rows_if_shortened is not None
-        and filtered_row_count is not None
-        and rows_if_shortened != filtered_row_count
-    ):
+    if rows_if_shortened is not None and filtered_row_count is not None and rows_if_shortened != filtered_row_count:
         print(f"Rows if shortened to cap: {rows_if_shortened}", file=file)
     print("Filters:", file=file)
     for line in describe_suite_filters(cfg, suite):
@@ -94,11 +84,7 @@ def write_compose_report_md(
     repo_gate_warnings: list[str] | None = None,
 ) -> Path:
     out = layout.workspace_design(COMPOSE_REPORT_FILENAME)
-    filters_note = (
-        layout.workspace_design(FILTERS_FILENAME)
-        .relative_to(layout.repo_root)
-        .as_posix()
-    )
+    filters_note = layout.workspace_design(FILTERS_FILENAME).relative_to(layout.repo_root).as_posix()
     lines = [
         "# Compose report",
         "",
@@ -116,9 +102,7 @@ def write_compose_report_md(
         if r.skipped:
             lines.append(f"| {r.suite_id} | {wb} | skipped | - | {r.skip_reason} | - |")
         else:
-            lines.append(
-                f"| {r.suite_id} | `{wb}` | {r.row_count} | {r.er_strategy} | {filt or '-'} | {warn} |"
-            )
+            lines.append(f"| {r.suite_id} | `{wb}` | {r.row_count} | {r.er_strategy} | {filt or '-'} | {warn} |")
     lines.append("")
     if runner_validate_skipped:
         lines.extend(

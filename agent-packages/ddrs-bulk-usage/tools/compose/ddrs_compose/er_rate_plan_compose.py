@@ -89,9 +89,7 @@ def _group_ok(
     return True
 
 
-def build_costcode_pulse_rows(
-    catalog_path: Path, params: CostcodePulseParams
-) -> list[list[Any]]:
+def build_costcode_pulse_rows(catalog_path: Path, params: CostcodePulseParams) -> list[list[Any]]:
     wb = load_workbook(catalog_path, read_only=True, data_only=True)
     try:
         costcode = rows_of(wb, "Costcode")
@@ -205,15 +203,11 @@ def build_costcode_pulse_rows(
         tc_id_prefix=params.tc_id_prefix,
     )
     if not rows:
-        raise ValueError(
-            "no rows built from rate plan costcode strategy (after case_selection)"
-        )
+        raise ValueError("no rows built from rate plan costcode strategy (after case_selection)")
     return [HEADERS, *rows]
 
 
-def build_rating_band_rows(
-    catalog_path: Path, params: RatingBandParams
-) -> list[list[Any]]:
+def build_rating_band_rows(catalog_path: Path, params: RatingBandParams) -> list[list[Any]]:
     wb = load_workbook(catalog_path, read_only=True, data_only=True)
     try:
         rating_el = rows_of(wb, "RatingElement")
@@ -301,7 +295,5 @@ def build_rating_band_rows(
         tc_id_prefix=params.tc_id_prefix,
     )
     if not rows:
-        raise ValueError(
-            "no rows built from rate plan rating-band strategy (after case_selection)"
-        )
+        raise ValueError("no rows built from rate plan rating-band strategy (after case_selection)")
     return [HEADERS, *rows]

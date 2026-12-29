@@ -73,17 +73,13 @@ def _section_bounds(
             start = i
             break
     if start < 0:
-        raise ValueError(
-            f'section header "{section}" not found in column index {header_col}'
-        )
+        raise ValueError(f'section header "{section}" not found in column index {header_col}')
 
     mode = end.get("mode") or "empty_rest"
     if mode == "section_header":
         target = end.get("section_header")
         if not isinstance(target, str) or not target:
-            raise ValueError(
-                'section_end.mode="section_header" requires `section_header`'
-            )
+            raise ValueError('section_end.mode="section_header" requires `section_header`')
         for i in range(start + 1, len(rows)):
             if _get(rows[i], header_col) == target:
                 return start, i
@@ -262,9 +258,7 @@ def build_catalog_section_rows(
             if "X" in b_val or "x" in b_val:
                 continue
         row_id += 1
-        dir_value = (
-            direction if direction is not None else _get(r, columns.get("direction"))
-        )
+        dir_value = direction if direction is not None else _get(r, columns.get("direction"))
         price = _get(r, columns.get("price"))
         base = [
             str(row_id),

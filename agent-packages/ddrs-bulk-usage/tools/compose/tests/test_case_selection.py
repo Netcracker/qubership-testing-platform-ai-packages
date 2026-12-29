@@ -2,10 +2,7 @@ from ddrs_compose.case_selection import apply_case_selection
 
 
 def test_spread_cap_renumbers() -> None:
-    rows = [
-        [str(i), f"TC_{i:03d}", "", "", "", "", "", "", "", "", f"b{i}"]
-        for i in range(1, 201)
-    ]
+    rows = [[str(i), f"TC_{i:03d}", "", "", "", "", "", "", "", "", f"b{i}"] for i in range(1, 201)]
     out = apply_case_selection(
         rows,
         {"max_rows": 10, "sample_mode": "spread"},
@@ -22,8 +19,6 @@ def test_exclude_regex() -> None:
         ["1", "T1", "", "", "", "", "", "", "", "", "800123"],
         ["2", "T2", "", "", "", "", "", "", "", "", "800X00"],
     ]
-    out = apply_case_selection(
-        rows, {"exclude_b_regex": "[Xx]"}, b_col=10, tc_id_prefix="X_"
-    )
+    out = apply_case_selection(rows, {"exclude_b_regex": "[Xx]"}, b_col=10, tc_id_prefix="X_")
     assert len(out) == 1
     assert out[0][10] == "800123"

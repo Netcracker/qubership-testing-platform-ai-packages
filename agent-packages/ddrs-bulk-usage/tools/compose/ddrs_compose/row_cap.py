@@ -30,11 +30,7 @@ class RowCountEstimate:
         ):
             basis = self.filtered_rows
         else:
-            basis = (
-                self.uncapped_rows
-                if self.uncapped_rows is not None
-                else self.filtered_rows
-            )
+            basis = self.uncapped_rows if self.uncapped_rows is not None else self.filtered_rows
         return basis is not None and basis > threshold
 
 

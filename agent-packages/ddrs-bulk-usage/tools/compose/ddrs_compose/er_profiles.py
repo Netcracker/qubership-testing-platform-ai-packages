@@ -58,9 +58,7 @@ def register(name: str) -> Callable[[Strategy], Strategy]:
 def resolve_strategy(name: str) -> Strategy:
     if name not in _REGISTRY:
         known = ", ".join(sorted(_REGISTRY)) or "<none>"
-        raise ErProfileError(
-            f"unknown er_profile strategy: {name!r} (registered: {known})"
-        )
+        raise ErProfileError(f"unknown er_profile strategy: {name!r} (registered: {known})")
     return _REGISTRY[name]
 
 
@@ -93,9 +91,7 @@ def _resolve_input(path_like: Any, ctx: ProfileContext, *, field: str) -> Path:
 
 @register("rate-plan-intl-voice-pulse-v1")
 def _intl_voice(profile: dict[str, Any], ctx: ProfileContext) -> list[list[Any]]:
-    rate_plan = _resolve_input(
-        profile.get("rate_plan_workbook"), ctx, field="rate_plan_workbook"
-    )
+    rate_plan = _resolve_input(profile.get("rate_plan_workbook"), ctx, field="rate_plan_workbook")
     groups = profile.get("groups") or []
     subscriber = profile.get("subscriber") or {}
     params = IntlVoiceParams(
@@ -103,12 +99,8 @@ def _intl_voice(profile: dict[str, Any], ctx: ProfileContext) -> list[list[Any]]
         usage_type=profile.get("usage_type") or IntlVoiceParams.usage_type,
         event_type=profile.get("event_type") or IntlVoiceParams.event_type,
         direction=profile.get("direction") or IntlVoiceParams.direction,
-        scaling_units_divisor=int(
-            profile.get("scaling_units_divisor")
-            or IntlVoiceParams.scaling_units_divisor
-        ),
-        costing_rule_match=profile.get("costing_rule_match")
-        or IntlVoiceParams.costing_rule_match,
+        scaling_units_divisor=int(profile.get("scaling_units_divisor") or IntlVoiceParams.scaling_units_divisor),
+        costing_rule_match=profile.get("costing_rule_match") or IntlVoiceParams.costing_rule_match,
         rate_plan=profile.get("rate_plan") or IntlVoiceParams.rate_plan,
         event_class=profile.get("event_class") or IntlVoiceParams.event_class,
         groups=tuple(groups) if groups else IntlVoiceParams.groups,
@@ -149,9 +141,7 @@ def _subscriber_fields(profile: dict[str, Any]) -> tuple[str, str, str]:
 
 @register("rate-plan-costcode-pulse-v1")
 def _costcode_pulse(profile: dict[str, Any], ctx: ProfileContext) -> list[list[Any]]:
-    rate_plan = _resolve_input(
-        profile.get("rate_plan_workbook"), ctx, field="rate_plan_workbook"
-    )
+    rate_plan = _resolve_input(profile.get("rate_plan_workbook"), ctx, field="rate_plan_workbook")
     msisdn, imsi, account = _subscriber_fields(profile)
     groups = profile.get("cost_groups")
     exclude = profile.get("cost_groups_exclude") or []
@@ -161,8 +151,7 @@ def _costcode_pulse(profile: dict[str, Any], ctx: ProfileContext) -> list[list[A
         direction=profile.get("direction") or "MO",
         event_class=profile.get("event_class") or "MO Usage",
         rate_plan=profile.get("rate_plan") or "Voice Charges",
-        costing_rule_match=profile.get("costing_rule_match")
-        or "Voice National - Pulse",
+        costing_rule_match=profile.get("costing_rule_match") or "Voice National - Pulse",
         scaling_units_divisor=int(profile.get("scaling_units_divisor") or 30),
         default_pulse=int(profile.get("default_pulse") or 60),
         banding_model_contains=profile.get("banding_model_contains") or "",
@@ -175,11 +164,7 @@ def _costcode_pulse(profile: dict[str, Any], ctx: ProfileContext) -> list[list[A
         account=account or CostcodePulseParams.account,
         tc_id_prefix=profile.get("tc_id_prefix") or "RP_VMO_",
         b_use_costcode=profile.get("b_use_costcode", True) is not False,
-        case_selection=(
-            profile.get("case_selection")
-            if isinstance(profile.get("case_selection"), dict)
-            else None
-        ),
+        case_selection=(profile.get("case_selection") if isinstance(profile.get("case_selection"), dict) else None),
         row_filter=_row_filter_from_profile(profile),
     )
     return build_costcode_pulse_rows(rate_plan, params)
@@ -187,9 +172,7 @@ def _costcode_pulse(profile: dict[str, Any], ctx: ProfileContext) -> list[list[A
 
 @register("rate-plan-rating-band-v1")
 def _rating_band(profile: dict[str, Any], ctx: ProfileContext) -> list[list[Any]]:
-    rate_plan = _resolve_input(
-        profile.get("rate_plan_workbook"), ctx, field="rate_plan_workbook"
-    )
+    rate_plan = _resolve_input(profile.get("rate_plan_workbook"), ctx, field="rate_plan_workbook")
     msisdn, imsi, account = _subscriber_fields(profile)
     params = RatingBandParams(
         usage_type=profile.get("usage_type") or "SMS",
@@ -197,8 +180,7 @@ def _rating_band(profile: dict[str, Any], ctx: ProfileContext) -> list[list[Any]
         direction=profile.get("direction") or "MO",
         event_class=profile.get("event_class") or "MO Usage",
         rate_plan=profile.get("rate_plan") or "SMS Charges",
-        costing_rule_match=profile.get("costing_rule_match")
-        or "Default  Costing Rules",
+        costing_rule_match=profile.get("costing_rule_match") or "Default  Costing Rules",
         scaling_units_divisor=int(profile.get("scaling_units_divisor") or 1),
         default_pulse=int(profile.get("default_pulse") or 1),
         b_empty=profile.get("b_empty", True) is not False,
@@ -210,11 +192,7 @@ def _rating_band(profile: dict[str, Any], ctx: ProfileContext) -> list[list[Any]
         account=account or RatingBandParams.account,
         tc_id_prefix=profile.get("tc_id_prefix") or "RP_",
         direction_override=profile.get("direction_override"),
-        case_selection=(
-            profile.get("case_selection")
-            if isinstance(profile.get("case_selection"), dict)
-            else None
-        ),
+        case_selection=(profile.get("case_selection") if isinstance(profile.get("case_selection"), dict) else None),
         row_filter=_row_filter_from_profile(profile),
     )
     return build_rating_band_rows(rate_plan, params)
@@ -228,9 +206,7 @@ def _qa_catalog(profile: dict[str, Any], ctx: ProfileContext) -> list[list[Any]]
     `usage_type`. Optional keys: `section_end`, `direction`, `subscriber`,
     `b_override`, `tc_id_prefix_filter`, `extra_columns`.
     """
-    catalog = _resolve_input(
-        profile.get("catalog_workbook"), ctx, field="catalog_workbook"
-    )
+    catalog = _resolve_input(profile.get("catalog_workbook"), ctx, field="catalog_workbook")
     sheet = profile.get("sheet")
     section = profile.get("section_header")
     columns = profile.get("columns") or {}
@@ -275,12 +251,8 @@ def _matrix_fill(profile: dict[str, Any], ctx: ProfileContext) -> list[list[Any]
     """
     rows = profile.get("rows")
     if not isinstance(rows, list) or len(rows) < 2:
-        raise ErProfileError(
-            "matrix-fill: `rows` must be an AoA with at least a header row + 1 data row"
-        )
+        raise ErProfileError("matrix-fill: `rows` must be an AoA with at least a header row + 1 data row")
     header = rows[0]
     if not isinstance(header, list) or not header:
-        raise ErProfileError(
-            "matrix-fill: first element of `rows` must be a header list"
-        )
+        raise ErProfileError("matrix-fill: first element of `rows` must be a header list")
     return [list(r) for r in rows]

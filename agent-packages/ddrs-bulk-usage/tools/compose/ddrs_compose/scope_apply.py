@@ -46,9 +46,7 @@ def apply_scope_to_payload(
         bulk = dict(suite_copy.get("bulk") or {})
         er_name = suite_copy.get("er_profile")
         if isinstance(er_name, str) and er_name in er_profiles:
-            er_profiles[er_name] = apply_filters_to_profile(
-                filters, sid, er_profiles[er_name]
-            )
+            er_profiles[er_name] = apply_filters_to_profile(filters, sid, er_profiles[er_name])
 
         if pr and pr.scope_status == "excluded":
             bulk["bulk_scope"] = "out_of_bulk"
@@ -75,11 +73,7 @@ def apply_scope_to_payload(
                     effective_sampling_for_suite(
                         filters,
                         sid,
-                        (
-                            er_profiles.get(er_name, {})
-                            if isinstance(er_name, str)
-                            else {}
-                        ),
+                        (er_profiles.get(er_name, {}) if isinstance(er_name, str) else {}),
                     )
                     if filters
                     else {}

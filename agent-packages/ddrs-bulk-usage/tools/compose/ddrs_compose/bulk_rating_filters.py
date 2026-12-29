@@ -16,9 +16,7 @@ COMPOSE_REPORT_FILENAME = "compose-report.md"
 _PACKAGE_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_TEMPLATE_PATH = _PACKAGE_ROOT / "docs" / "bulk-rating-filters.template.md"
 DEFAULT_EXAMPLE_PATH = _PACKAGE_ROOT / "docs" / "bulk-rating-filters.example.md"
-_REGRESSION_SEED = (
-    _PACKAGE_ROOT / "docs" / "seeds" / "bulk-rating-filters.regression.md"
-)
+_REGRESSION_SEED = _PACKAGE_ROOT / "docs" / "seeds" / "bulk-rating-filters.regression.md"
 FILTER_SEEDS: dict[str, Path] = {
     "regression": _REGRESSION_SEED,
 }
@@ -112,9 +110,7 @@ ER_SUITE_KEYS = frozenset(
 COMPILED_SUITE_KEYS = EXECUTABLE_SUITE_KEYS | ER_SUITE_KEYS
 
 # Deprecated in MD (ignored): qa_target_rows — use max_rows only.
-NON_EXECUTABLE_SUITE_KEYS = frozenset(
-    {"intent_note", "exclude_reason", "qa_target_rows"}
-)
+NON_EXECUTABLE_SUITE_KEYS = frozenset({"intent_note", "exclude_reason", "qa_target_rows"})
 
 
 @dataclass
@@ -190,9 +186,7 @@ def _parse_plain_bullet(line: str, line_no: int) -> str:
 def _parse_constraint_line(line: str, line_no: int) -> tuple[str, dict[str, Any]]:
     raw = line.strip().lstrip("-").strip()
     if ":" not in raw:
-        raise BulkRatingFiltersError(
-            f"line {line_no}: constraint must be Name: key=value"
-        )
+        raise BulkRatingFiltersError(f"line {line_no}: constraint must be Name: key=value")
     name, rest = raw.split(":", 1)
     segment = name.strip()
     params: dict[str, Any] = {}
@@ -232,9 +226,7 @@ def parse_bulk_rating_filters(path: Path) -> BulkRatingFilters:
             sub = stripped[4:].strip()
             if section == "per suite overrides":
                 current_suite = sub
-                out.suite_overrides.setdefault(
-                    current_suite, SuiteOverride(suite_id=current_suite)
-                )
+                out.suite_overrides.setdefault(current_suite, SuiteOverride(suite_id=current_suite))
                 subsection = None
             else:
                 subsection = sub.lower()
@@ -246,9 +238,7 @@ def parse_bulk_rating_filters(path: Path) -> BulkRatingFilters:
                 if stripped.startswith("- "):
                     out.event_types_allow.append(_parse_plain_bullet(stripped, i))
                 elif stripped and not stripped.startswith("#"):
-                    raise BulkRatingFiltersError(
-                        f"line {i}: expected bullet under ### allow"
-                    )
+                    raise BulkRatingFiltersError(f"line {i}: expected bullet under ### allow")
             elif subsection == "exclude" and stripped.startswith("- "):
                 out.event_types_exclude.append(_parse_item_line(stripped, i))
             elif subsection == "pending" and stripped.startswith("- "):
@@ -293,25 +283,19 @@ def parse_bulk_rating_filters(path: Path) -> BulkRatingFilters:
                 try:
                     out.row_confirm_threshold = int(v.strip())
                 except ValueError:
-                    raise BulkRatingFiltersError(
-                        f"line {i}: invalid row_confirm_threshold"
-                    ) from None
+                    raise BulkRatingFiltersError(f"line {i}: invalid row_confirm_threshold") from None
             elif key == "shorten_cap":
                 try:
                     out.shorten_cap = int(v.strip())
                 except ValueError:
-                    raise BulkRatingFiltersError(
-                        f"line {i}: invalid shorten_cap"
-                    ) from None
+                    raise BulkRatingFiltersError(f"line {i}: invalid shorten_cap") from None
             elif key == "row_selection":
                 if not val:
                     out.row_selection = None
                 elif val in ("shorten", "full"):
                     out.row_selection = val
                 else:
-                    raise BulkRatingFiltersError(
-                        f"line {i}: row_selection must be shorten or full"
-                    )
+                    raise BulkRatingFiltersError(f"line {i}: row_selection must be shorten or full")
             elif key == "use_persisted_compose_policy":
                 out.use_persisted_compose_policy = val in ("true", "yes", "1")
 
@@ -332,9 +316,7 @@ def _name_excluded_by_list(name: str, items: list[NamedItem]) -> str | None:
     return None
 
 
-def rate_plan_allowed(
-    filters: BulkRatingFilters, rate_plan_name: str
-) -> tuple[bool, str]:
+def rate_plan_allowed(filters: BulkRatingFilters, rate_plan_name: str) -> tuple[bool, str]:
     rp = rate_plan_name.strip()
     if not rp:
         return True, ""
@@ -351,18 +333,14 @@ def rate_plan_allowed(
     return True, ""
 
 
-def event_class_allowed(
-    filters: BulkRatingFilters, event_class: str
-) -> tuple[bool, str]:
+def event_class_allowed(filters: BulkRatingFilters, event_class: str) -> tuple[bool, str]:
     reason = _name_excluded_by_list(event_class, filters.event_classes_exclude)
     if reason:
         return False, reason
     return True, ""
 
 
-def charge_segment_allowed(
-    filters: BulkRatingFilters, segment: str
-) -> tuple[bool, str]:
+def charge_segment_allowed(filters: BulkRatingFilters, segment: str) -> tuple[bool, str]:
     reason = _name_excluded_by_list(segment, filters.charge_segments_exclude)
     if reason:
         return False, reason
@@ -437,9 +415,7 @@ def _apply_er_patch(body: dict[str, Any], patch: dict[str, Any]) -> None:
             body[key] = val
 
 
-def build_row_filter_dict(
-    filters: BulkRatingFilters, body: dict[str, Any]
-) -> dict[str, Any]:
+def build_row_filter_dict(filters: BulkRatingFilters, body: dict[str, Any]) -> dict[str, Any]:
     if not filters.apply_row_filters_globally:
         return {
             "event_classes_exclude": [],
@@ -463,28 +439,17 @@ def effective_sampling_for_suite(
     profile_body: dict[str, Any],
 ) -> dict[str, Any]:
     ov = filters.suite_overrides.get(suite_id) if filters else None
-    rf = (
-        profile_body.get("row_filter")
-        if isinstance(profile_body.get("row_filter"), dict)
-        else {}
-    )
-    cs = (
-        profile_body.get("case_selection")
-        if isinstance(profile_body.get("case_selection"), dict)
-        else {}
-    )
+    rf = profile_body.get("row_filter") if isinstance(profile_body.get("row_filter"), dict) else {}
+    cs = profile_body.get("case_selection") if isinstance(profile_body.get("case_selection"), dict) else {}
     max_rows = cs.get("max_rows")
     if ov and max_rows is None:
         max_rows = ov.get_int("max_rows")
     return {
         "sampling_preset": (ov.entries.get("sampling_preset") if ov else "") or "",
         "cost_groups": profile_body.get("cost_groups"),
-        "band_allow_patterns": rf.get("band_allow_patterns")
-        or profile_body.get("band_allow_patterns"),
-        "band_deny_patterns": rf.get("band_deny_patterns")
-        or profile_body.get("band_deny_patterns"),
-        "charge_segment_contains": rf.get("charge_segment_contains")
-        or profile_body.get("charge_segment_contains"),
+        "band_allow_patterns": rf.get("band_allow_patterns") or profile_body.get("band_allow_patterns"),
+        "band_deny_patterns": rf.get("band_deny_patterns") or profile_body.get("band_deny_patterns"),
+        "charge_segment_contains": rf.get("charge_segment_contains") or profile_body.get("charge_segment_contains"),
         "max_rows": max_rows,
         "er_strategy": profile_body.get("type") or "",
         "er_preset": (ov.entries.get("er_preset") if ov else "") or "",
@@ -540,11 +505,7 @@ def apply_filters_to_profile(
         ):
             if key in ov.entries and ov.entries[key].strip():
                 raw = ov.entries[key].strip()
-                if (
-                    key == "scaling_units_divisor"
-                    or key == "default_pulse"
-                    or key == "duration_default_seconds"
-                ):
+                if key == "scaling_units_divisor" or key == "default_pulse" or key == "duration_default_seconds":
                     body[key] = int(raw)
                 else:
                     body[key] = raw
@@ -569,9 +530,7 @@ def apply_filters_to_profile(
         if deny_p:
             body["band_deny_patterns"] = deny_p
         if "charge_segment_contains" in ov.entries:
-            body["charge_segment_contains"] = ov.entries[
-                "charge_segment_contains"
-            ].strip()
+            body["charge_segment_contains"] = ov.entries["charge_segment_contains"].strip()
 
     body["row_filter"] = build_row_filter_dict(filters, body)
 
@@ -613,24 +572,13 @@ def filters_human_summary(filters: BulkRatingFilters | None) -> list[str]:
     if filters.event_types_allow:
         lines.append(f"event types allow: {', '.join(filters.event_types_allow)}")
     if filters.rate_plan_deny_patterns:
-        lines.append(
-            f"rate plan deny patterns: {', '.join(filters.rate_plan_deny_patterns)}"
-        )
+        lines.append(f"rate plan deny patterns: {', '.join(filters.rate_plan_deny_patterns)}")
     if filters.rate_plans_exclude:
-        lines.append(
-            "rate plans exclude: "
-            + ", ".join(f"{i.name}" for i in filters.rate_plans_exclude)
-        )
+        lines.append("rate plans exclude: " + ", ".join(f"{i.name}" for i in filters.rate_plans_exclude))
     if filters.event_classes_exclude:
-        lines.append(
-            "event classes exclude: "
-            + ", ".join(f"{i.name}" for i in filters.event_classes_exclude)
-        )
+        lines.append("event classes exclude: " + ", ".join(f"{i.name}" for i in filters.event_classes_exclude))
     if filters.charge_segments_exclude:
-        lines.append(
-            "charge segments exclude: "
-            + ", ".join(f"{i.name}" for i in filters.charge_segments_exclude)
-        )
+        lines.append("charge segments exclude: " + ", ".join(f"{i.name}" for i in filters.charge_segments_exclude))
     lines.extend(
         (
             f"row_confirm_threshold: {filters.row_confirm_threshold}",

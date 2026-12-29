@@ -16,9 +16,7 @@ from ddrs_compose.workbook_subscriber import (
 )
 
 
-def _write_subscriber_xlsx(
-    path: Path, *, calling: str, imsi: str, account: str
-) -> None:
+def _write_subscriber_xlsx(path: Path, *, calling: str, imsi: str, account: str) -> None:
     wb = Workbook()
     ws = wb.active
     ws.title = "Usages"
@@ -36,9 +34,7 @@ def _write_subscriber_xlsx(
 
 
 def test_bindings_has_actionable() -> None:
-    empty = SubscriberBindings(
-        version=1, default=SubscriberTriple(), workbooks={}, raw={}
-    )
+    empty = SubscriberBindings(version=1, default=SubscriberTriple(), workbooks={}, raw={})
     assert not bindings_has_actionable(empty)
     with_default = SubscriberBindings(
         version=1,
