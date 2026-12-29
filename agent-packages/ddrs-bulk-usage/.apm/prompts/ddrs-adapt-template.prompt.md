@@ -1,6 +1,7 @@
 ---
-description: Adapt bulk Seagull templates (scenario.xml.tpl, family.JSON) to your OCS using a reference Seagull log or decoded step XML. No ddrs.pyz
-required for decode.
+description: >-
+  Adapt bulk Seagull templates (scenario.xml.tpl, family.JSON) to your OCS using a reference
+  Seagull log or decoded step XML. No ddrs.pyz required for decode.
 ---
 
 # DDRS adapt bulk template
