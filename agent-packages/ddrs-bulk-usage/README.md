@@ -63,8 +63,8 @@ Prompt sources: `.apm/prompts/*.prompt.md` → deployed to `.claude/commands/` a
 [tools/compose/README.md](tools/compose/README.md) — `python -m ddrs_compose` with repository gate, intl voice compose, suite/family discovery, workbook
 diff.
 
-**Compiled plan** (output of `discover-suites`, not user input): schema [docs/ddrs-project.schema.JSON](docs/ddrs-project.schema.JSON), example
-[docs/ddrs-project.example.JSON](docs/ddrs-project.example.JSON).
+**Compiled plan** (output of `discover-suites`, not user input): schema [docs/ddrs-project.schema.json](docs/ddrs-project.schema.json), example
+[docs/ddrs-project.example.json](docs/ddrs-project.example.json).
 
 ## Prerequisites (test repository)
 

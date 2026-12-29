@@ -109,7 +109,7 @@ in **`.result.xlsx`**.
 1. The bindings file is **seeded from the final xlsx**. `compose-manifest.JSON` / handoff list `subscriber_bindings_path`,
 `subscriber_bindings_applied`, `subscriber_bindings_synced`.
 
-Opt out is agent-only (translated from chat). Example: [subscriber-bindings.example.JSON](subscriber-bindings.example.JSON). Optional per-workbook
+Opt out is agent-only (translated from chat). Example: [subscriber-bindings.example.json](subscriber-bindings.example.json). Optional per-workbook
 **`locked`: true**; `_meta.last_synced_from_compose` on sync.
 
 **After compose:** customer recreated in TDM → **`/ddrs-apply-subscribers`**, not full re-compose.

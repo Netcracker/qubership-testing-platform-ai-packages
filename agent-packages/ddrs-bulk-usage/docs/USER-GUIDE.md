@@ -43,7 +43,7 @@ You do **not** run `python -m ddrs_compose` or edit `ddrs-project.JSON` by hand 
 | **`Rate_plan_Configuration_*.xlsx`** | **Yes** for compose | Main design workbook |
 | **`EventTypeDefinition_*.xlsx`** | Optional | Product event names for scope filters; often beside rate plan |
 | **`bulk-rating-filters.md`** | Recommended | You write **QA intent** in prose (see below); agent compiles the rest |
-| **`subscriber-bindings.JSON`** | Optional | Customer MSISDN/IMSI/account per book; example: [subscriber-bindings.example.JSON](subscriber-bindings.example.JSON) |
+| **`subscriber-bindings.JSON`** | Optional | Customer MSISDN/IMSI/account per book; example: [subscriber-bindings.example.json](subscriber-bindings.example.json) |
 | Ready **`*.xlsx`** | Optional | Skip compose → go to run/validate only |
 
 ---
