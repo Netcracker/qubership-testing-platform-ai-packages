@@ -20,9 +20,13 @@ Work from the **repository root** (parent of `tools/ddrs/`).
 **Interaction order** (skip steps the user already gave in the message):
 
 1. **Tooling preflight** — `ddrs.pyz` + Seagull (real run).
+
 1. **Workbook** — AskQuestion if no book named.
+
 1. **Environment** — AskQuestion if no env named.
+
 1. **`validate` → `dry-run` → real `run`** (unless user asked dry-only).
+
 1. Report **Allure** path + `.result.xlsx`.
 
 Use **AskQuestion** for workbook and env when lists have more than one entry; if exactly one workbook or one env file, confirm in chat instead of a
@@ -42,8 +46,11 @@ Check **`tools/ddrs/ddrs.pyz`** under the repository root.
 If **missing**:
 
 - **Stop** the run pipeline.
+
 - Tell the user the local runner archive is not in the project.
+
 - Ask them to **copy or build** `ddrs.pyz` into `tools/ddrs/` (from `atp3-ddrs-runner` build) **or** give the absolute path to an existing `ddrs.pyz`
+
 - if the agent should invoke that path instead of `tools/ddrs/ddrs.pyz`.
 
 Do not invent a substitute runner.
@@ -53,17 +60,25 @@ Do not invent a substitute runner.
 Resolve executable (first hit):
 
 1. Path user gave in the slash message or chat.
+
 1. `SEAGULL_BINARY`.
+
 1. `tests-ddrs/ddrs-local.JSON` → `"seagull": "…"`.
+
 1. Well-known in-repository copies: `tests-ddrs/seagull/seagull.exe`, `ddrs-bulk-usage/tests-ddrs/seagull/seagull.exe`.
+
 1. Sibling install: `../Seagull/seagull.exe` relative to repository (if present).
 
 If **still not found** and the user wants a **real** run (not dry-only):
 
 - **Stop** before `run` without `--dry-run`.
+
 - Notify: Seagull is required for sending usages.
+
 - Ask the user to either **pass `--seagull "C:/…/Seagull/seagull.exe"`** (full install outside the repository is fine) **or** **drop** `seagull.exe` (+
+
 - `cygwin1.dll`, `lib*.so`) into `tests-ddrs/seagull/` and retry.
+
 - Optionally offer to save the path in `tests-ddrs/ddrs-local.JSON` after they confirm.
 
 ---
@@ -73,14 +88,19 @@ If **still not found** and the user wants a **real** run (not dry-only):
 Discover **input workbooks** (exclude `*.result.xlsx`):
 
 | Tree | Glob |
+
 |------|------|
+
 | Promoted | `tests-ddrs/input/*.xlsx` |
+
 | Sandbox | `ddrs-bulk-usage/tests-ddrs/input/*.xlsx` |
 
 If **no workbook** was named:
 
 1. Build the union of existing files (label each option: `promoted: fre-numbers-voice.xlsx` vs `sandbox: voice-mt.xlsx`).
+
 1. **AskQuestion**: “Which workbook to run?” — one option per file (filename + tree).
+
 1. If one tree is empty, only list the other.
 
 If the user named only a **short name** (e.g. `voice-mt.xlsx`), resolve against sandbox first when `ddrs-bulk-usage/tests-ddrs/input/` exists and
@@ -89,6 +109,7 @@ compose was recent; otherwise promoted `tests-ddrs/input/`. If ambiguous (file i
 Derive **`--project`**:
 
 - Promoted path `tests-ddrs/input/<book>.xlsx` → **omit** `--project`.
+
 - Sandbox path `ddrs-bulk-usage/tests-ddrs/input/<book>.xlsx` → `--project ddrs-bulk-usage/tests-ddrs`.
 
 ---
@@ -96,8 +117,11 @@ Derive **`--project`**:
 ## Step C. Choose environment (if not in user message)
 
 1. List **`environment-configuration/*.JSON`** at the **repository root** (not under `TestGeneration/`).
+
 1. If the user did **not** name a file, **AskQuestion**: one option per JSON (label = filename).
+
 1. Use `--env environment-configuration/<chosen>.JSON` on every `ddrs.pyz run`.
+
 1. Never log passwords or full env contents.
 
 ---
@@ -107,6 +131,7 @@ Derive **`--project`**:
 ```bash
 python tools/ddrs/ddrs.pyz validate <workbook-path> [--project <project>]
 ```
+
 Report schema errors (e.g. `B must be digits`) before real send.
 
 ---
@@ -119,6 +144,7 @@ python tools/ddrs/ddrs.pyz run <workbook-path> \
   [--project <project>] \
   --dry-run
 ```
+
 Skip if the user asked **real run only** without dry-run — otherwise dry-run before OCS unless they explicitly waived it.
 
 ---
@@ -133,6 +159,7 @@ python tools/ddrs/ddrs.pyz run <workbook-path> \
   [--project <project>] \
   --seagull "<absolute-path-to-seagull.exe>"
 ```
+
 **Promoted example (team layout):**
 
 ```bash
@@ -140,6 +167,7 @@ python tools/ddrs/ddrs.pyz run tests-ddrs/input/fre-numbers-voice.xlsx \
   --env environment-configuration/environment-configuration-template-hardcode.json \
   --seagull "C:/path/to/Seagull/seagull.exe"
 ```
+
 Exit codes: **0** / **1** / **2**. Budget **1800 s** unless `ATP_RUN_TIMEOUT_SECONDS` set.
 
 If **exit 255** / `no log produced` from an IDE agent shell, give the user the **same command** to run in **local PowerShell/cmd**.
@@ -149,8 +177,11 @@ If **exit 255** / `no log produced` from an IDE agent shell, give the user the *
 ## Step G. Results
 
 | Output | Location |
+
 |--------|----------|
+
 | Result | `<input-dir>/<book>.result.xlsx` |
+
 | Allure | `<input-dir>/ddrs-results/<timestamp>/allure-results/` |
 
 Capture `allure results:` from stdout. Optional: `allure generate …`.
@@ -162,4 +193,5 @@ Summarise failures: `TC ID`, `TC STATUS`, `ERROR DESC`.
 ## Notes
 
 - Do not write canonical `tests-ddrs/` unless the user asked.
+
 - Empty `family.JSON` `values`: re-compose / discover with brownfield merge.

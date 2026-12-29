@@ -18,9 +18,11 @@ chat or the JSON file.
 /ddrs-apply-subscribers all books
 /ddrs-apply-subscribers MSISDN 1005… IMSI 00101… account 2001… for sms-usages.xlsx
 ```
+
 Bindings file: `ddrs-bulk-usage/tests-ddrs/design/subscriber-bindings.JSON`.
 
 ## Safety
 
 - Dry-run first when numbers are new.
+
 - Optional `--persist-plan` only when the user expects a later re-compose with the same subscriber.

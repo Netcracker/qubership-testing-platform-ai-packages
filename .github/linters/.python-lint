@@ -24,4 +24,11 @@ disable=
     duplicate-code,
     import-outside-toplevel,
     unused-variable,
-    chained-comparison
+    unused-argument,
+    chained-comparison,
+    too-many-lines,
+    redefined-outer-name,
+    reimported,
+    consider-using-in,
+    consider-using-f-string,
+    use-implicit-booleaness-not-comparison

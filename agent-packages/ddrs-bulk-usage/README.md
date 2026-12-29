@@ -25,6 +25,7 @@ ddrs-bulk-usage/
 ddrs-bulk-usage/temp/          # scratch (recommended .gitignore)
 tests-ddrs/                    # canonical — read brownfield; promote when approved
 ```
+
 Suggested `.gitignore` lines in the test repository:
 
 ```gitignore
@@ -33,15 +34,21 @@ ddrs-bulk-usage/tests-ddrs/input/*.result.xlsx
 ddrs-bulk-usage/tests-ddrs/input/ddrs-results/
 **/ddrs-local.json
 ```
+
 ## Slash commands (user)
 
 After `apm install`, use in chat:
 
 | Command | Purpose |
+
 | ------- | ------- |
+
 | **`/ddrs-compose-bulk-workbook`** | From `Rate_plan_Configuration_*.xlsx` → discover → compose input xlsx into sandbox (no upfront `ddrs-project.JSON`) |
+
 | **`/ddrs-adapt-template`** | Adapt `shared-ddrs/bulk/<family>/` to your OCS (log or decoded XML → AVP diff; no pyz required) |
+
 | **`/ddrs-apply-subscribers`** | Patch subscriber fields in sandbox input xlsx after customer recreate |
+
 | **`/ddrs-run-bulk-workbook`** | Validate, dry-run, local run |
 
 Prompt sources: `.apm/prompts/*.prompt.md` → deployed to `.claude/commands/` and/or `.cursor/commands/` in the test repository.
@@ -49,13 +56,21 @@ Prompt sources: `.apm/prompts/*.prompt.md` → deployed to `.claude/commands/` a
 ## Skills (agent)
 
 | Skill | Purpose |
+
 | ----- | ------- |
+
 | [**ddrs-compose-bulk-workbook**](.apm/skills/ddrs-compose-bulk-workbook/SKILL.md) | Workflow behind `/ddrs-compose-bulk-workbook` |
+
 | [ddrs-bulk-rating-scope](.apm/skills/ddrs-bulk-rating-scope/SKILL.md) | Scope / QA intent rules — **used inside** `/ddrs-compose-bulk-workbook` (not a separate slash command) |
+
 | [**ddrs-apply-subscribers**](.apm/skills/ddrs-apply-subscribers/SKILL.md) | Workflow behind `/ddrs-apply-subscribers` |
+
 | [**ddrs-run-bulk-workbook**](.apm/skills/ddrs-run-bulk-workbook/SKILL.md) | Workflow behind `/ddrs-run-bulk-workbook` |
+
 | [ddrs-adapt-template](.apm/skills/ddrs-adapt-template/SKILL.md) | Adapt bulk templates to OCS (sandbox or canonical) |
+
 | ~~ddrs-build-workbook~~ | Deprecated → compose matrix branch |
+
 | ~~ddrs-run-local~~ | Deprecated → run-bulk-workbook |
 
 ## Compose tools (Python)
@@ -69,9 +84,13 @@ diff.
 ## Prerequisites (test repository)
 
 | Activity | Needs |
+
 |----------|--------|
+
 | **Adapt** (`/ddrs-adapt-template`) | Python 3.9+, `apm install` (pulls **seagull-diameter-scenarios**), family folder + reference log or decoded XML |
+
 | **Compose / run** | `tools/ddrs/ddrs.pyz`, `tests-ddrs/shared-ddrs/bulk/<family>/` |
+
 | **Local run** | `environment-configuration/…`, `tests-ddrs/ddrs-local.JSON` (Seagull path, gitignored) |
 
 ## Install package
@@ -79,6 +98,7 @@ diff.
 ```bash
 apm install --target claude <your-apm-catalog>/agent-packages/ddrs-bulk-usage@<branch>
 ```
+
 After install, the package **activate** hook runs `pip install -e <package>/tools/compose` and writes
 `.workplace/ddrs-bulk-usage/compose-root.JSON` in the test repository (compose sources stay in the package
 clone — they are **not** copied into `tools/`). Agents use `python -m ddrs_compose` from that install.
@@ -88,11 +108,15 @@ clone — they are **not** copied into `tools/`). Agents use `python -m ddrs_com
 ## Promote workflow
 
 1. Review `ddrs-bulk-usage/handoff.md`
+
 1. `python tools/ddrs/ddrs.pyz validate ddrs-bulk-usage/tests-ddrs/input/<book>.xlsx`
+
 1. Copy approved files into `tests-ddrs/`
 
 ## Safety
 
 - Compose does not invent `EVENT COST ER` without a documented source.
+
 - No writes to canonical `tests-ddrs/` without user promote/apply.
+
 - Local run sends real OCS usages after dry-run and confirmation.

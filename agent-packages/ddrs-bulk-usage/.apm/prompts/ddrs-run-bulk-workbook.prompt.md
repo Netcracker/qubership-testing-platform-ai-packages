@@ -17,10 +17,13 @@ validate/dry-run/run after confirmation.
 /ddrs-run-bulk-workbook sandbox international-voice.xlsx
 /ddrs-run-bulk-workbook dry-run only
 ```
+
 Default workbook path after compose: `ddrs-bulk-usage/tests-ddrs/input/<book>.xlsx`. After promote: `tests-ddrs/input/<book>.xlsx`.
 
 ## Safety
 
 - Always **validate** then **dry-run** before a real OCS run.
+
 - Confirm workbook, environment file, and Seagull path with the user before the real run.
+
 - Never log secrets from the env JSON.

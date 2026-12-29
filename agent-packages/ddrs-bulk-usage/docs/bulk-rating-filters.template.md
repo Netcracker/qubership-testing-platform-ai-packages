@@ -1,3 +1,5 @@
+<!-- markdownlint-disable MD025 MD001 -->
+
 # Bulk rating scope filters
 
 Edit this file to limit which design rows become DDRS bulk workbook cases.
@@ -22,7 +24,9 @@ and **`## Per suite overrides`**; QA does not edit compiled keys.
 Describe bulk scope in your own words (bullets). Example:
 
 - Only online Diameter products: Mobile Voice, Data, SMS, Roaming Voice
+
 - Exclude FUP and promo rate plans from bulk
+
 - Offline event classes stay outside bulk
 
 ## QA intent — ER
@@ -32,6 +36,7 @@ Per discover suite ID, describe how **EVENT COST ER** should be derived. Example
 ### voice-international
 
 - ER from rate plan Voice Charges, international pulse 60 seconds, scaling divisor 30, one pulse per row
+
 - Full country matrix unless QA agrees a cap in chat
 
 ### voice-domestic
@@ -41,8 +46,11 @@ Per discover suite ID, describe how **EVENT COST ER** should be derived. Example
 ## Two layers (compiled — agent)
 
 | Layer | Sections in this file | Question answered |
+
 |-------|----------------------|-------------------|
+
 | **1 — Horizontal scope** | Event types, Rate plans, Event classes, Charge segments, Row filters (global) | What is in bulk / out of bulk? |
+
 | **2 — Workbook sampling** | Per suite overrides (`sampling_preset`, patterns, `max_rows`) | Cap rows per input xlsx (runner-friendly) |
 
 Layer 1 does not set workbook size. Layer 2 is executable; `intent_note` is documentation only. Set **`max_rows`** where you must not exceed a row
@@ -51,9 +59,13 @@ count; omit it for a full filtered matrix.
 ## QA scope checklist (five steps)
 
 1. **Event types** — allow only online/Diameter-rated products (confirm with QA/BA).
+
 1. **Rate plans** — deny_patterns, exclude offline/FUP/VAS, or allow whitelist.
+
 1. **One rate plan per compose slice** where possible.
+
 1. **Event classes / charge segments** — exclude special offline logic and multi-CDR segments.
+
 1. **Compose** only after `scope-preview` and user passes `--approve-scope` on CLI.
 
 ## Event types
@@ -65,8 +77,11 @@ when **allow** is non-empty.
 ### allow
 
 - Mobile Voice
+
 - Roaming Voice
+
 - Mobile Data
+
 - SMS
 
 ### exclude
@@ -133,23 +148,39 @@ Example:
 ### voice-domestic
 
 - sampling_preset: fre_numbers_voice_mo
+
 - exclude_b_regex: [Xx]
+
 - require_numeric_b: true
+
 - max_rows: 89
+
 - intent_note: catalog Fre Numbers Voice — human comment only
 
 | Key | Purpose |
+
 |-----|---------|
+
 | `sampling_preset` | Built-in recipe patch (`fre_numbers_voice_mo`, `roaming_voice_home_bands`, …) |
+
 | `cost_groups_allow` | Comma list → costcode `cost_groups` filter |
+
 | `band_allow_patterns` | `fnmatch` on cost band name |
+
 | `band_deny_patterns` | Exclude matching bands |
+
 | `charge_segment_contains` | Substring match on RatingElement segment |
+
 | `exclude_b_regex`, `require_numeric_b`, `sample_mode`, **`max_rows`** | `case_selection` — **`max_rows`** = do not exceed this many rows in the workbook |
+
 | `intent_note` | Legacy human note — prefer **QA intent — ER** for prose |
+
 | `er_preset` | Named ER recipe (`intl_voice_pulse_60_divisor_30`, …) |
+
 | `er_strategy` | Registered compose strategy (`rate-plan-intl-voice-pulse-v1`, …) |
+
 | `scaling_units_divisor`, `costing_rule_match`, `default_pulse`, `duration_default_seconds` | ER parameters (agent-compiled) |
+
 | `catalog_workbook`, `catalog_sheet`, `section_header`, `columns_tc_id`, `columns_price` | QA catalog ER copy |
 
 Do not set `row_selection` here unless saved via `persist-compose-policy` after user confirmation.
@@ -174,6 +205,7 @@ When **filtered row count** (after scope + `case_selection` filters, **without**
 exceeds `row_confirm_threshold`, compose stops until you pass on the CLI:
 
 - `compose-suites --approve-scope --row-selection shorten` — cap to `shorten_cap` when MD has no lower `max_rows`
+
 - `compose-suites --approve-scope --row-selection full` — MD filters + per-suite `max_rows` unchanged; confirms suites above `row_confirm_threshold`
 
 After a successful run, optionally persist the decision: `persist-compose-policy --row-selection …`

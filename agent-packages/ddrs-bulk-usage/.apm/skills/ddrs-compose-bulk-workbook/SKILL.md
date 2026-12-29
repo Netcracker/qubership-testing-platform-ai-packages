@@ -10,8 +10,11 @@ workbook, ddrs compose.
 ## What the user provides (only required input)
 
 | User brings | Agent does **not** require upfront |
+
 |-------------|-----------------------------------|
+
 | Path to **`Rate_plan_Configuration_*.xlsx`** (design / tariff configuration) | `ddrs-project.JSON` in the repository |
+
 | Optional: **`EventTypeDefinition_*.xlsx`**, **`bulk-rating-filters.md`** with **`## QA intent`** only (words), TDM/subscribers | Executable filter keys; hand-authored `ddrs-project.JSON` |
 
 **Do not ask** the user to create or edit `ddrs-project.JSON`. That file is **compiled output** of `discover-suites`, stored only under the sandbox
@@ -34,11 +37,17 @@ agreed in chat. Pass it **only after** an explicit user **yes** in **this** thre
 message** already includes scope approval and row policy when required.
 
 | Gate | When | Agent must |
+
 |------|------|------------|
+
 | **Suites** | After `discover-suites` | Summarise `suites-draft.md` (suite IDs, est. rows, compose now vs pending). Ask whether the list matches intent for **this** rate plan. |
+
 | **QA intent** | `show-qa-intent`: empty layer 0, `staleness_warnings`, or ER prose not compiled | Ask QA to add/update `## QA intent — scope` / `## QA intent — ER` (chat or MD). Run compile steps before scope approval. User may **waive** layer 0 in chat — note that in the summary. |
+
 | **ER (`GATE_ER`)** | Layer 0 has `## QA intent — ER` for any suite | Paste mapping table + `preview-er-sample` output; ask if ER derivation looks correct. On **no** → `apply-compiled` / MD fixes → re-preview. |
+
 | **Scope (`GATE_SCOPE`)** | After `scope-preview --qa-checklist` + `filters-validate` | Paste checklist (suites table + executable sampling + ER block). **Ask: approve scope for compose?** Wait for yes/no. **No** → edit `bulk-rating-filters.md` or intent → re-preview. |
+
 | **Rows (`GATE_ROWS`)** | Any included suite has executable rows ≥ `row_confirm_threshold` (default 200) or `needs_row_confirmation` | **Ask:** `compose-suites --row-selection full` or `shorten`? Do **not** default to `full`. At exactly threshold — still ask. |
 
 **Brownfield:** an existing `bulk-rating-filters.md` with layers 1–2 **does not** skip gates. Re-confirm scope when the rate plan file or version
@@ -59,11 +68,17 @@ QA **never** chooses CLI flags. Ask in plain language (or infer from files/chat)
 **already exists** with MSISDN/IMSI/account and the user did not say otherwise → treat it as source of truth (auto-apply before seed).
 
 | Situation | Example question to QA | Agent action (do not expose flag names in chat) |
+
 |-----------|-------------------------|-----------------------------------------------|
+
 | `subscriber-bindings.JSON` exists with numbers before compose; intent unclear | **Apply customer data from the bindings file** to workbooks we are about to build from the rate plan? | **Yes** → ensure file on disk, compose without `--no-apply-subscriber-bindings`. **No** → compose with `--no-apply-subscriber-bindings` (plan subscribers in xlsx only). |
+
 | User attached bindings or pasted TDM numbers for compose | Use **these** MSISDN/IMSI/account values in the composed input workbooks? | Write/update JSON if needed → compose (default apply + sync). |
+
 | User wants compose from plan only; bindings later | Build workbooks **from plan subscribers only** and skip the bindings file for now? | `--no-apply-subscriber-bindings` (still sync JSON from result unless they also refuse — see next row). |
+
 | User treats JSON as manual registry | **Do not overwrite** `subscriber-bindings.JSON` after compose — keep manual edits? | `--no-sync-subscriber-bindings` and/or per-workbook `"locked": true` in JSON. |
+
 | After compose, manifest `subscriber_bindings_applied: false` but file had data | Bindings file was not applied (empty fields or read error). **Apply manually** via apply-subscribers? | Delegate **`/ddrs-apply-subscribers`** or fix JSON and re-apply. |
 
 **Skip the question** when the user already said the equivalent of yes/no (e.g. "use bindings file", "plan numbers only", "do not touch bindings").
@@ -76,32 +91,45 @@ QA **never** chooses CLI flags. Ask in plain language (or infer from files/chat)
 ## Non-negotiable invariants
 
 - **Design in → plan → xlsx.** Pipeline: rate plan → `discover-suites` → review `suites-draft.md` → `compose-suite(s)` → `validate`.
-- **Workbook column `B` must be digits** when the family template uses `CALLED_PARTY` / `CALLING_PARTY` (see `docs/MODULE-WORKFLOW.md` — workbook
-- columns). Compose strips a leading `+`, writes the subscriber MSISDN for MO roaming / SMS / MT voice, and drops rate-plan Costcodes that are
-- alphanumeric (e.g. intl group codes `MARM3`, `MACCT`).
-- **Compose reads the compiled sandbox plan** (`ddrs-bulk-usage/tests-ddrs/design/ddrs-project.JSON`), created by discover — not a file the user must
-- check in before first use.
-- **Design-first (`--rate-plan` mandatory for discover).** Event types → suites → sandbox `shared-ddrs/bulk/<suite>/family.JSON` (`family_status:
-- derived`). Canonical `tests-ddrs/.../family.JSON` is **not** discovery input; tpl/XML may merge from canonical without overwriting blueprint
-- `family.JSON`.
+
+- **Workbook column `B` must be digits** when the family template uses `CALLED_PARTY` / `CALLING_PARTY` (see `docs/MODULE-WORKFLOW.md` — workbook columns). Compose strips a leading `+`, writes the subscriber MSISDN for MO roaming / SMS / MT voice, and drops rate-plan Costcodes that are alphanumeric (e.g. intl group codes `MARM3`, `MACCT`).
+
+- **Compose reads the compiled sandbox plan** (`ddrs-bulk-usage/tests-ddrs/design/ddrs-project.JSON`), created by discover — not a file the user must check in before first use.
+
+- **Design-first (`--rate-plan` mandatory for discover).** Event types → suites → sandbox `shared-ddrs/bulk/<suite>/family.JSON` (`family_status: derived`). Canonical `tests-ddrs/.../family.JSON` is **not** discovery input; tpl/XML may merge from canonical without overwriting blueprint `family.JSON`.
+
 - **No overwrites of project files** without explicit user **promote**.
+
 - **Sandbox writes only** for composed xlsx paths.
 
 ## Paths
 
 | Role | Path |
+
 |------|------|
+
 | **User design input** | e.g. `…/Rate_plan_Configuration_*.xlsx` (any path user gives) |
+
 | Sandbox root | `ddrs-bulk-usage/` |
+
 | **Compiled plan (agent artifact)** | `ddrs-bulk-usage/tests-ddrs/design/ddrs-project.JSON` |
+
 | Human summary of discover | `ddrs-bulk-usage/tests-ddrs/design/suites-draft.md` |
+
 | **QA intent (user words)** | `bulk-rating-filters.md` → `## QA intent — scope`, `## QA intent — ER` |
+
 | **Compiled filters (agent)** | Same file: Event types … Per suite overrides, Compiled metadata |
+
 | Scope inventory (auto) | `ddrs-bulk-usage/tests-ddrs/design/scope-inventory.md` |
+
 | Compose summary table | `ddrs-bulk-usage/tests-ddrs/design/compose-report.md` |
+
 | Subscriber bindings (QA + agent) | `ddrs-bulk-usage/tests-ddrs/design/subscriber-bindings.JSON` — seeded after compose; optional pre-fill before compose for TDM numbers |
+
 | Composed workbooks | `ddrs-bulk-usage/tests-ddrs/input/<workbook>.xlsx` |
+
 | Optional promoted plan | `tests-ddrs/ddrs-project.JSON` (only after user says promote) |
+
 | Handoff | `ddrs-bulk-usage/handoff.md` |
 
 Human/module map (data modes A/B/C/D, Mermaid, QA gates, CLI list): `docs/MODULE-OVERVIEW.md` in this package.
@@ -114,12 +142,14 @@ Human/module map (data modes A/B/C/D, Mermaid, QA gates, CLI list): `docs/MODULE
 **Full pipeline** expects:
 
 - `tools/ddrs/ddrs.pyz`
+
 - `tests-ddrs/` (runner contract; tpl may merge into sandbox)
 
 ```bash
 python -m ddrs_compose check-repo --repo-root <repo>
 python -m ddrs_compose ensure-workspace --repo-root <repo>
 ```
+
 **Design-only / demo** (user will **not** provide pyz or canonical tree): re-run gate and compose with **`--soft-repository-gate`** (add
 **`--no-canonical`** when `tests-ddrs` is absent). Do **not** call `ddrs.pyz validate`; handoff will mark `runner_validate_skipped`.
 
@@ -148,6 +178,7 @@ Rate_plan_Configuration_*.xlsx
   → optional persist-compose-policy
   → (if runner present and not soft gate) ddrs.pyz validate each xlsx → compose-report.md → handoff
 ```
+
 Do **not** run `compose-suites` without **`--approve-scope`**. If `show-qa-intent` reports stale fingerprints, **re-compile** before `scope-preview` —
 still within this flow.
 
@@ -159,6 +190,7 @@ python -m ddrs_compose apply-compiled --repo-root <repo> --json-file <patches.js
 python -m ddrs_compose preview-er-sample --repo-root <repo> --suite <suite_id>
 python -m ddrs_compose stamp-compiled-metadata --repo-root <repo>
 ```
+
 See **`ddrs-bulk-rating-scope`** for layer meanings and `er_recipe_presets` / `list-strategies`.
 
 **Discover ↔ compose coupling:** a suite appears in discover when the rate plan matches a rule; it is **composable** only when its `er_profile.type`
@@ -173,11 +205,17 @@ python -m ddrs_compose discover-suites \
     [--event-catalog "<EventTypeDefinition_*.xlsx>"] \
     [--force]
 ```
+
 - Writes **`ddrs-project.JSON`** and **`suites-draft.md`**; user reviews the Markdown table, not JSON unless they want to.
+
 - Writes sandbox **`shared-ddrs/bulk/<suite>/family.JSON`** blueprints (`usage_types` from design, empty `values`), then
+
 - **`prepare_sandbox_runner_contract`**: copies canonical Seagull tpl/XML and **fills empty `values`** from `tests-ddrs/shared-ddrs/bulk/<same
+
 - folder>/family.JSON` when brownfield canonical exists. stderr: `NOTE: merged canonical family values…`.
+
 - Scope and row sampling come from **`bulk-rating-filters.md`** (skill `ddrs-bulk-rating-scope`). Do not require a separate QA matrix workbook.
+
 - If `tests-ddrs/ddrs-project.JSON` exists, discover may **inherit** some `design_sources` keys only — it never requires that file.
 
 After discover: summarise suites, event types, which are **compose now** vs **recipe pending**. Do not mention `TBD` for discovered suites (they have
@@ -192,14 +230,23 @@ python -m ddrs_compose compose-suites --approve-scope [--row-selection shorten|f
   [--no-sync-subscriber-bindings] [--no-apply-subscriber-bindings]
 python -m ddrs_compose compose-suite <suite_id> --approve-scope ...  # single suite only when user asked
 ```
+
 - **Subscriber bindings (default on):** after successful compose, **`subscriber-bindings.JSON`** is merged from composed xlsx (`calling_number` /
+
 - `imsi` / `account_number` per workbook basename). If the file already has values (`default` or `workbooks`), those are **applied to the fresh xlsx**
+
 - first (plan defaults overridden), then re-seeded — so TDM numbers can be set before compose. Use **`--no-apply-subscriber-bindings`** to keep
+
 - plan-only subscribers in xlsx; **`--no-sync-subscriber-bindings`** to skip JSON updates. Handoff `compose-manifest.JSON` records
+
 - `subscriber_bindings_*`.
+
 - **`--report-only`** — banners + `compose-report.md` without writing xlsx (chat review); no subscriber sync/apply.
+
 - At start, re-runs **`prepare_sandbox_runner_contract`** (tpl + canonical `values`) so sandbox families stay runnable even if discover was skipped.
+
 - Each suite prints a **phase banner** (stderr): output name, filters, estimated vs actual rows.
+
 - After compose, paste the table from **`compose-report.md`** into chat.
 
 `compose-suites` defaults to **composable-only** (matches discover’s “compose now” list). Use `--all-discovered` to attempt every suite in the draft
@@ -211,16 +258,22 @@ Rate-plan compose can emit **too many** rows if every Costcode / RatingElement b
 `er_profiles[*]` entry may set **`case_selection`**:
 
 | Field | Meaning |
+
 |-------|---------|
+
 | `max_rows` | Executable layer-2 cap in **`bulk-rating-filters.md`** / preset (`case_selection`) |
+
 | `exclude_b_regex` | Drop wildcard numbers (e.g. `[Xx]` like legacy `build-fre-numbers-input.js`) |
+
 | `require_numeric_b` | Keep only digit/`+` B values |
+
 | `sample_mode` | `spread` (evenly across sorted list, default), `first`, or `random` + `random_seed` |
 
 Discover no longer silently caps rows. **`scope-preview --qa-checklist`** is for chat before compose (layer 2 in **`bulk-rating-filters.md`**). If
 **executable** row count **> row_confirm_threshold** (200), pass **`--row-selection full|shorten`** on compose:
 
 - **`full`** — compose with MD filters and **`max_rows` unchanged**; approves large suites (intl 328).
+
 - **`shorten`** — cap to **`shorten_cap`** only where MD has no stricter `max_rows`.
 
 Do not write `row_selection` into MD unless the user asked → `persist-compose-policy`. Tune **`max_rows`** and patterns in layer 2; do not use
@@ -229,7 +282,9 @@ Do not write `row_selection` into MD unless the user asked → `persist-compose-
 Config resolution (`--config-source auto`, **default**):
 
 1. Sandbox draft from discover (if present)
+
 1. Else promoted `tests-ddrs/ddrs-project.JSON`
+
 1. Else error: run discover first
 
 Use `--config-source project` only after user promoted the draft.
@@ -237,9 +292,13 @@ Use `--config-source project` only after user promoted the draft.
 ### 3. Validate / adapt / promote
 
 - **`--soft-repository-gate`:** skip runner validate; point user to handoff commands for later.
+
 - Otherwise: `ddrs.pyz validate` on sandbox xlsx with `--project ddrs-bulk-usage/tests-ddrs` (or promoted `tests-ddrs/input/…` at repository root).
+
 - If **`values` still empty** after compose (no canonical brownfield): **`ddrs-adapt-template`** with OCS reference — greenfield only.
+
 - Never hand-edit sandbox `family.JSON` unless adapt/promote; the tool merge preserves design `usage_types` and only fills missing `values`.
+
 - **Promote** workbooks and optionally plan only when user confirms.
 
 ## Branch A — user matrix with ER
@@ -250,8 +309,13 @@ exists.
 ## Hard rules
 
 - Never ask the user to author `ddrs-project.JSON` as a prerequisite.
+
 - Never invent ER without matrix or agreed rate-plan recipe.
+
 - Never substitute canonical `tests-ddrs/input/*.xlsx` for composed output.
+
 - One compose call → one suite → one xlsx.
+
 - **Never** pass `--approve-scope` without **explicit scope approval** in this conversation (see **Chat gates**).
+
 - **Never** treat a slash invoke or pre-existing sandbox filters as scope approval for the current rate plan.

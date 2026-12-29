@@ -18,7 +18,9 @@ for the workbook, the environment, and the Seagull path.
 Take the first one that exists, in this order:
 
 1. A path the user gives in the request.
+
 1. The environment variable `SEAGULL_BINARY`.
+
 1. `tests-ddrs/ddrs-local.JSON`, field `seagull`:
 
    ```json
@@ -26,6 +28,7 @@ Take the first one that exists, in this order:
 ```
 
    This file is listed in `.gitignore` (`**/ddrs-local.JSON`). Keep it per developer. It holds no secrets.
+
 1. `../Seagull/seagull.exe` (the default the `.bat` uses, next to the test repository).
 
 If none exists, ask the user for the path and offer to save it to `tests-ddrs/ddrs-local.JSON`. Write only after
@@ -44,6 +47,7 @@ Pass the file explicitly, relative to the repository root:
 ```text
 --env environment-configuration/environment-configuration-template-hardcode.json
 ```
+
 Without `--env`, `ddrs.pyz` uses `environment-configuration-template.JSON` and needs the `${DDRS_...}`
 variables in the shell. Use that form only if the user asks for it.
 
@@ -53,10 +57,12 @@ variables in the shell. Use that form only if the user asks for it.
 python tools/ddrs/ddrs.pyz validate tests-ddrs/input/<book>.xlsx
 python tools/ddrs/ddrs.pyz run tests-ddrs/input/<book>.xlsx --env environment-configuration/environment-configuration-template-hardcode.json --dry-run
 ```
+
 - `validate` exits 0 only when every row is valid. On any `ERROR` line, stop, show the lines and
   point to the fix (`unknown USAGE TYPE` means the USAGE TYPE is not in any family; `Bulk profile not found`
   means `ddrs-profile.JSON` is missing from the `shared-ddrs` chain; `family <name>: ...` means that family's
   templates are broken).
+
 - `--dry-run` renders every row and sends nothing. No result workbook is written.
 
 ## Step 4. The real run
@@ -66,10 +72,14 @@ Only after the user confirms:
 ```bash
 python tools/ddrs/ddrs.pyz run tests-ddrs/input/<book>.xlsx --env environment-configuration/environment-configuration-template-hardcode.json --seagull "<seagull path>"
 ```
+
 - Time budget: 1800 s for a local run. Set `ATP_RUN_TIMEOUT_SECONDS` only when the user asks for more.
+
 - Seagull timeout per session: `SEAGULL_TIMEOUT_SECONDS` (default 120, max 600).
+
 - The run prints one line per row (`> row N`, `+ row N: Usage Created`, `- row N: Failed ...`), then the ECA
   check, then `=== bulk <book>: rows N, Usage Created ..., Failed ..., Broken ...`. Show this summary.
+
 - Exit code: 0 all passed, 1 some failed, 2 broken or setup error.
 
 ### Seagull needs a console on Windows
@@ -79,8 +89,10 @@ On Windows, Seagull takes its keyboard setup from the console. Started without o
 result shows that message:
 
 - Tell the user the run must be started from a normal `cmd` window, not from the agent's terminal.
+
 - Give the command for that window: `tests-ddrs\run-bulk-usage.bat <book>` (from the `tests-ddrs`
   folder or with the full path). The `.bat` passes the same settings, and `SEAGULL_ARG` finds `..\Seagull\seagull.exe`.
+
 - Do not start Seagull with redirected output to get around this.
 
 If the agent runs under WSL, Seagull may be a Windows binary that cannot open the console from there. Then
@@ -92,6 +104,7 @@ Outputs:
 
 - `tests-ddrs/input/<book>.result.xlsx`: the input workbook with `STATUS`, `ERROR DESC`, `SESSION ID`,
   `BUCKET`, `EVENT COST AR`, `EVENT COST AR (ND)`, `TC STATUS` filled. `TC STATUS` is PASSED, FAILED or BROKEN.
+
 - `tests-ddrs/input/ddrs-results/<time>/allure-results/`: one Allure result per row, with the steps and the
   attachments (`scenario.xml`, `seagull.log`, decoded Diameter messages) for rows that are not passed.
 
@@ -103,12 +116,19 @@ budget used up, ECA SOAP fault. Failed means it was judged and rejected: `Result
 Map the common cases:
 
 | `ERROR DESC` contains | Meaning | Next step |
+
 |---|---|---|
+
 | `OCS rejected (Result-Code 5030)` | the OCS does not know the subscriber | check IMSI and MSISDN of the row |
+
 | `unexpected CCR sequence` | template and Seagull disagree | adapt the template (`ddrs-adapt-template`) |
+
 | `no costed event in ECA` | ECA has no event for the Session-Id | check the account, the day in `eca.timezone`, and the rating wait |
+
 | `AR differs from ER` | the charged cost is not the expected cost | the expected cost in the matrix is wrong, or the rate plan differs |
+
 | `OCS still holds the previous peer (5012)` | the runner retries by itself | nothing; if it stays, wait and run again |
+
 | `Fatal: Keyboard` | no console | Step 4 |
 
 ## Notes

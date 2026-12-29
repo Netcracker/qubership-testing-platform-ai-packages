@@ -16,9 +16,13 @@ The agent helps a QA engineer **assemble the input Excel bulk-case workbook** fo
 possible from design artifacts, and **run locally** via `tools/ddrs/ddrs.pyz` with environment configuration from the case repository.
 
 | Requirement | Description |
+
 |------------|----------|
+
 | xlsx assembly | Rows = usage scenarios; before run, result columns (`STATUS`, `EVENT COST AR`, `TC STATUS`, …) are empty; the agent fills input fields, including `EVENT COST ER` where applicable |
+
 | Local DDRS | `python tools/ddrs/ddrs.pyz` (artifact from **atp3-ddrs-runner**, placed in the run project); `--env` → file from `environment-configuration/` |
+
 | Project specifics | Parameters from **user inputs** (§2) and from the **compiled plan** (§2.1.2 / §7); not baked into skills |
 
 ### 1.1 Agent surface: two commands
@@ -27,8 +31,11 @@ In the **final** `ddrs-bulk-usage` package for QA there are **two** user-facing 
 tasks outside this pair.
 
 | # | Skill / slash | Purpose |
+
 |---|----------------|------------|
+
 | 1 | **`/ddrs-compose-bulk-workbook`** (`ddrs-compose-bulk-workbook`) | User invokes the **slash command**; the agent writes input xlsx in the sandbox, computes ER per agreed recipe, and runs **`validate`** itself. Python CLI `tools/compose` is for the agent only, not for the user. |
+
 | 2 | **`/ddrs-run-bulk-workbook`** (`ddrs-run-bulk-workbook`) | Slash command: agent **validate** → dry-run → run `ddrs.pyz` + Seagull after confirmation; parse `.result.xlsx` |
 
 **Current repository:** three skills (`ddrs-build-workbook`, `ddrs-run-local`, `ddrs-adapt-template`). **Migration:** merge assembly into
@@ -38,12 +45,16 @@ trigger).
 
 ### 1.2 Skill text: no project names
 
-In **`SKILL.md`, package README, triggers, and command examples** for the agent:
+In **`SKILL.md`, package readme, triggers, and command examples** for the agent:
 
 - **No** operator, customer, or internal repository names (`Zain`, `zain-tests`, …).
+
 - **No** baked-in countries or catalogs (`Saudi Arabia`, `Zain Rating Catalogue`, …) — only in **user input**, in the **compiled plan** (§2.1.2), or
+
 - **this design document** as reference.
+
 - ER profile names in skills are **neutral** (`rate-plan-intl-voice-pulse-v1`, `matrix-er-copy`, …), not `zain-*`.
+
 - Path examples: canonical read `tests-ddrs/…`; **compose outputs** — `ddrs-bulk-usage/tests-ddrs/…` (§3.5).
 
 Project specifics are **read from the test repository** the user opened and from files they attached.
@@ -58,9 +69,13 @@ profiles are enabled only if the user **explicitly** pointed to their QA catalog
 - Mandatory presence of `Rating catalog TC's.xlsx` in the test repository.
 
 - **Full** automatic materialization of `scenario.xml.tpl` and Seagull templates without OCS (**draft** `family.JSON` and suite catalog — in
+
 - compose/discovery scope; **adaptation** — `ddrs-adapt-template`).
+
 - **seagull-diameter-scenarios** package (authoring single scenarios from traffic capture) — see §8; it does not replace bulk DDRS.
+
 - Legacy runner `bulk-runner.js` in older test repos — knowledge source only; target path — **schema v2 + `ddrs.pyz`**.
+
 - Mandatory **case list**, **ER formula design**, or `build-*.js` scripts — see §2.
 
 ---
@@ -73,8 +88,10 @@ The agent and skills rely only on **agreed inputs**. Below: what already exists 
 ### 2.1 What the user almost always provides (expected design)
 
 | Input | Expectation | Role |
+
 |-------|----------|------|
-| **Rating design workbook** in the spirit of `Rate_plan_Configuration_*.xlsx` | **Yes** — main case-assembly artifact | Sheets Costcode, CrossReferrence, RatingElement, Costingrules, etc.: **rows** (`B`, band, rate) and ER **ingredients** (not a ready-made ER column) |
+
+| **Rating design workbook** in the spirit of `Rate_plan_Configuration_*.xlsx` | **Yes** — main case-assembly artifact | Sheets Costcode, CrossReferrence, RatingElement, Costingrules, etc.: **rows** (`B`, band, rate) and ER **ingredients** (no ER column) |
 
 The user specifies the **path** (in repository, attachment, `tests-ddrs/design/…`). The agent **does not** replace this file and **does not** have to search
 the whole disk without direction.
@@ -86,11 +103,17 @@ Workbook rows for DDRS are **assembled by the agent from** this design (§2.3); 
 The user **does not bring** `ddrs-project.JSON` and **does not have to** know it.
 
 | Stage | What happens |
+
 |------|----------------|
+
 | Input | Only design workbook (§2.1) + §2.4 options |
+
 | `discover-suites --rate-plan …` | Deterministic **compile**: event types → `suites[]`, `design_filter`, `er_profiles`, xlsx paths, sandbox `family.JSON` |
+
 | Human artifact | `suites-draft.md` (suite table) |
+
 | Compose artifact | `ddrs-bulk-usage/tests-ddrs/design/ddrs-project.JSON` |
+
 | Promote (optional) | Copy of plan to `tests-ddrs/ddrs-project.JSON` after explicit “promote” |
 
 `compose-suite` reads the **sandbox plan first** (if present), otherwise the promoted file. Without discover, compose reports: run discover with rate
@@ -103,9 +126,12 @@ The user **may not attach** a separate “how to compute ER” file (Markdown, `
 Then the agent:
 
 1. **First** asks whether the team has a formula description / ER profile.
+
 1. If not — **proposes an option** from the **package recipe catalog** (neutral name, see §6) with **ER preview** on 2–3 rows from the supplied rate
 plan; parameters (`source_country`, divisor, …) come from project config or questions, not from skill text.
+
 1. Waits for **confirmation** or edits (including `scaling_units_divisor` if unset).
+
 1. **Does not** apply ER calculation silently without an agreed recipe.
 
 If the user **did** provide design with a formula — the agent follows it (after completeness check); the duplicate question can be shortened.
@@ -115,11 +141,17 @@ If the user **did** provide design with a formula — the agent follows it (afte
 Usually already in the run project repository; the agent **reads** them, does not ask to “bring from scratch” on every task:
 
 | Artifact | Purpose |
+
 |----------|------------|
+
 | `tools/ddrs/ddrs.pyz` | validate, template, run |
+
 | `tests-ddrs/shared-ddrs/bulk/*` | families, `USAGE TYPE`, Seagull templates |
+
 | `tests-ddrs/shared-ddrs/ddrs-profile.JSON` | Session-Id, ECA timing (**not** ER) |
+
 | `environment-configuration/…` | OCS/ECA (locally — hardcode template) |
+
 | `tests-ddrs/input/*.xlsx` | ready workbooks (optional — format sample) |
 
 ### 2.3 Case composition: agent does by default
@@ -128,7 +160,9 @@ Usually already in the run project repository; the agent **reads** them, does no
 analogs):
 
 - costcode → prefixes `B`, band, charge rate from design workbook;
+
 - registered **`USAGE TYPE`** in `family.JSON`;
+
 - after ER recipe agreement (§2.1.1): `DURATION` (pulse), `TC ID`, **ER** calculation.
 
 The user **does not have to** provide a case list upfront. Scope limits are **optional** (§2.4).
@@ -138,30 +172,51 @@ Writing xlsx requires **subscribers** (TDM, defaults, or questions) and an **agr
 ### 2.4 User may additionally provide (all optional)
 
 | Input | When useful | What the agent does |
+
 |-------|---------------|------------------|
+
 | **Design / ER formula description** | Team has internal standard | Use as recipe; targeted questions for gaps |
+
 | **Ready matrix / xlsx / CSV** with rows (often already with `EVENT COST ER`) | Import someone else's plan | Branch **`ddrs-compose-bulk-workbook`**: copy matrix, no generation from rate plan |
+
 | **Explicit scope** (countries, prefixes, TC ID, …) | Narrow coverage | Filters generation from rate plan |
+
 | **Chat task** (scope: countries, prefixes, …) | Refinement without matrix | Scope for §2.3 |
+
 | **Subscribers** | No TDM/defaults | Ask or TDM |
+
 | **Ready input workbook** | Augmentation | Do not overwrite output columns |
+
 | **Seagull, env, book for run** | Local run | § `ddrs-run-local` |
 
 ### 2.5 Ask / propose (agent initiative)
 
 - **ER recipe**, if formula not set after rate plan (§2.1.1): propose project default + preview; do not compute ER without “yes”.
+
 - **Suite catalog** from rate plan (§5.3): draft `suites` / list in chat — **before** choosing which suite to write xlsx for.
+
 - **Case scope**, if rate plan coverage is wide: agree row plan before writing xlsx.
+
 - **`bulk-rating-filters.md`** (sandbox `design/`): **sole** scope and row-sampling source for the agent (rate plan + MD; no separate QA matrix). Two
+
 - layers: [bulk-rating-qa-scope-layers.md](bulk-rating-qa-scope-layers.md); example: [bulk-rating-filters.example.md](bulk-rating-filters.example.md).
+
 - Layer 2: `sampling_preset`, patterns, `max_rows` (runner cap). Compose/preview: `sampling_presets.py`, `row_filter.py`. Skill
+
 - **`ddrs-bulk-rating-scope`**.
+
 - **`EVENT COST ER`** values if calculation is impossible even after recipe agreement.
+
 - **`scaling_units_divisor`** (or binding) if not in rate plan or formula design.
+
 - **Version / path** of design workbook if repository has several deliveries.
+
 - **Own QA catalog** (xlsx with price column) — only if the user **themselves** added a file and specified the path (not legacy `Rating catalog
+
 - TC's.xlsx` by default).
+
 - **Plan confirmation** for rows before writing xlsx (as in current skills).
+
 - **Confirmation** of real run on OCS.
 
 The agent **does not invent** ER: either a source from the tables below, or the user's answer.
@@ -169,12 +224,19 @@ The agent **does not invent** ER: either a source from the tables below, or the 
 ### 2.6 Must not require (reference or option only)
 
 | What | Why |
+
 |-----|--------|
+
 | **`build-int-voice-input.js`**, `build-fre-numbers-input.js`, `build-data-input.js`, and any **`build-*.js`** | Local helpers in legacy test repos; **not** part of `ddrs.pyz` or the ATP3 test contract |
+
 | Running **`node build-…`** as mandatory agent step | Depends on Node/SheetJS and foreign code in case repository |
+
 | **`Rating catalog TC's.xlsx`** | Inspiration reference; may be absent in run repository (§5.1) |
+
 | **`ddrs-project.JSON` before first discover** | Not required; file appears as **discover output** (§2.1.2); promote to `tests-ddrs/` optional |
+
 | **`ER-FROM-DESIGN-WORKBOOK.md`** | Human doc; useful but not mandatory — rate plan + user parameters suffice |
+
 | **User ER calculation script** | Not **required**. If the user **offers** a helper script/utility: agent may call **once** after explicit consent with caveat it is **not** carried into package standard; prefer moving logic to **shared package module** (Python + tests) |
 
 **Legacy scripts** are used during **agent development** as **golden / specification** (expected ER), but **not** as runtime dependency for QA in ATP3
@@ -190,6 +252,7 @@ B) Otherwise: **suite discovery** (§5.3) when scope unclear → choose suite �
 
 C) Show row plan → confirmation → write xlsx
 ```
+
 ### 2.8 Where ER comes from (no mandatory script)
 
 ```text
@@ -210,16 +273,23 @@ C) Show row plan → confirmation → write xlsx
 
 6) Otherwise: do not invent; ER per row or parameters from user
 ```
+
 Seagull and bulk templates **do not** define ER formula or source (calculation — §6; run — §8).
 
 ### 2.9 Summary
 
 | Class | Examples |
+
 |-------|---------|
+
 | **Expected from user** | design workbook like `Rate_plan_Configuration` (+ path) |
+
 | **Optional from user** | ER formula design, matrix, scope, subscribers, helper script |
+
 | **Agent does** | **suite discovery** from design (§5.3); rows from rate plan; **proposes** family blueprint and ER recipe if no formula |
+
 | **Run contract** | `ddrs.pyz`, `shared-ddrs/bulk`, env |
+
 | **Reference (do not require)** | `Rating catalog TC's.xlsx`, `build-*.js`, human docs in legacy |
 
 ---
@@ -229,9 +299,13 @@ Seagull and bulk templates **do not** define ER formula or source (calculation �
 ### 3.1 APM package `ddrs-bulk-usage`
 
 | Skill | Purpose | Gap vs goal |
+
 |-------|------------|---------------------------|
+
 | `ddrs-build-workbook` | Matrix + subscribers | Merge into **`ddrs-compose-bulk-workbook`**; ER only from matrix |
+
 | `ddrs-run-local` | validate → dry-run → run | Rename to **`ddrs-run-bulk-workbook`** |
+
 | `ddrs-adapt-template` | Tune bulk templates for OCS | Outside two commands §1.1 |
 
 Dependency: `tdm-test-data-assistant` (subscribers from TDM) — optional for “data from TDM” scenario.
@@ -239,8 +313,11 @@ Dependency: `tdm-test-data-assistant` (subscribers from TDM) — optional for �
 ### 3.2 ATP3 DDRS Runner (`ddrs.pyz`)
 
 - Workbook contract: **schema v2**, 20 columns; `python ddrs.pyz xlsx-template`, `validate`, `run`.
+
 - Mandatory input columns include `EVENT COST ER` (number); empty ER → validation error / `FAILED` on compare.
+
 - After run: **`.result.xlsx`** with `EVENT COST AR`, `TC STATUS` (`PASSED` if AR = ER), Allure per row.
+
 - Documentation: `atp3-ddrs-runner/README.md`, `docs/bulk-pipeline.md`.
 
 ### 3.3 Reference ATP3 test repository layout
@@ -256,6 +333,7 @@ tests-ddrs/input/<book>.xlsx
 tests-ddrs/ddrs-local.json          # path to seagull.exe, gitignore
 tests-ddrs/run-bulk-usage.bat
 ```
+
 ### 3.5 Agent workspace (sandbox, not canonical)
 
 All **generated** compose/discovery/adapt artifacts (drafts) are written to the **agent root** `ddrs-bulk-usage/` (package name), mirroring
@@ -264,7 +342,7 @@ scratch (gitignore recommended).
 
 ```text
 <repo-root>/
-  tests-ddrs/                              # canonical (git, CI); agent reads, does not write without promote
+  tests-ddrs/                              # canonical (Git, CI); agent reads, does not write without promote
   ddrs-bulk-usage/
     handoff.md                             # what was created, validate/run, promote table
     compose-manifest.json                  # suite, design_tag, paths (opt.)
@@ -274,11 +352,17 @@ scratch (gitignore recommended).
       input/                               # one xlsx per suite (see §5.3 discover → compose-suites)
       shared-ddrs/
 ```
+
 | Action | Path |
+
 |----------|------|
+
 | Read `family.JSON`, reference input, profile | `tests-ddrs/` |
+
 | Write workbook, draft config, proposal, diff, tpl | `ddrs-bulk-usage/tests-ddrs/` |
+
 | Write to canonical | only after explicit user **promote** |
+
 | `ddrs-local.JSON`, `run-bulk-usage.bat` | do not copy to sandbox; run reads canonical or env |
 
 Runner resolves `shared-ddrs` upward from workbook directory → workbook only under `…/tests-ddrs/input/`.
@@ -297,16 +381,23 @@ flowchart LR
   WS --> Validate[ddrs.pyz validate]
   WS --> Promote[user promote to canon]
 ```
+
 ### 3.4 Legacy bulk (pre-ATP3 trees)
 
 Manual and semi-automatic case assembly in older test repositories. **Not** part of mandatory ATP3 inputs (§2.6).
 
 | Artifact | Role |
+
 |----------|------|
+
 | `input/international-voice.xlsx` | **Target row shape** for ATP3: ER filled, AR/STATUS/TC STATUS empty before run |
+
 | `Rating catalog TC's.xlsx` | **Legacy reference only** (often absent in ATP3 repository): manual “inspiration matrix” |
+
 | `Rate_plan_Configuration_*.xlsx` | Sample **expected** design workbook (§2.1); ER formula — §2.1.1, §6 |
+
 | `build-int-voice-input.js`, `build-fre-numbers-input.js`, `build-data-input.js` | **Reference only:** local generators; golden for agent development; **do not** run by default |
+
 | `bulk-runner.js` + `run-bulk-usage.bat` | Old runner (Node); not target ATP3 path |
 
 Human design doc: `ER-FROM-DESIGN-WORKBOOK.md` (optional reference; algorithm moves into agent package).
@@ -343,6 +434,7 @@ flowchart LR
   Dry --> Real
   Real --> Res
 ```
+
 ### 4.1 Columns (schema v2, target path)
 
 **Before run the agent fills (minimum):**
@@ -365,8 +457,11 @@ In reference output (reference workbooks, schema v2 template) **both** columns a
 compose changes.
 
 | Column | For runner | Who fills in compose | Meaning |
+
 |---------|-------------|-------------------------|--------|
+
 | **`USAGE TYPE`** | **Required** — selects `family.JSON` variant / Seagull template | Agent per suite mapping (`bulk.usage_types`) | Project-configurable **variant synonyms** (may match Event type but need not: intl voice, Voice MT, …) |
+
 | **`EVENT TYPE`** | **Optional** — runner **does not read**, value kept in result | Agent from **shared Event types catalog** (e.g. `EventTypeDefinition_*.xlsx`, sheet `C_EventType` → *Event type name*) | Canonical **product** classification; traceability to design/OCS |
 
 **Link:** one Event type may map to one or more suites/variants; in a row **`EVENT TYPE`** = name from catalog, **`USAGE TYPE`** = value registered in
@@ -378,7 +473,9 @@ Event types set is assumed **shared across projects**; Event type → `USAGE TYP
 ### 4.2 After run (already in `ddrs.pyz`)
 
 1. Seagull creates usage per family template (`USAGE TYPE` → variant in `family.JSON`).
+
 1. Wait for rating → ECA query by account/day.
+
 1. Row gets AR, bucket, `TC STATUS` (compare AR with ER as scaled integer).
 
 Agent on run-local only **explains** result; does not recalculate ER.
@@ -388,21 +485,33 @@ Agent on run-local only **explains** result; does not recalculate ER.
 ## 5. Row sources and EVENT COST ER
 
 | Case source | ER from | In ATP3 repository | Implementation today (legacy) |
+
 |-----------------|-----------|-------------|----------------------------|
+
 | QA matrix / CSV / own xlsx | `EVENT COST ER` column | **Yes** — if user **brought** matrix | `ddrs-build-workbook` |
+
 | Composition from rate plan | ER calculation | **Yes** — **default** for target agent | Package module; rows not from user |
+
 | `Rate_plan_Configuration_*.xlsx` | Rows + ER ingredients; calc per agreed formula | **Yes** — **expected** input (§2.1) | Package module; golden legacy JS only in development |
+
 | Ready input workbook (ATP3 sample) | ER already filled | **Yes** — row form reference | `tests-ddrs/input/international-voice.xlsx` and siblings |
+
 | Manual entry | User | **Yes** | `ddrs-build-workbook` |
+
 | `Rating catalog TC's.xlsx` | Catalog sections, **L (Price)** → ER | **No** — file may be absent | Legacy reference only; see §2.6 |
 
 ### 5.1 Role of `Rating catalog TC's.xlsx`
 
 - **Not** part of ATP3 test repository contract and **not** mandatory agent input.
+
 - Shows **how humans structured** cases before schema v2 migration: TC names, split by sections (Fre Numbers Voice/Data/SMS), which columns to
+
 - duplicate in bulk input.
+
 - If the project **has no** such file, rows are **assembled by the agent** from rate plan (§2.1–§2.3); user matrix is optional.
+
 - Profile `catalog-section` in `ddrs-project.JSON` makes sense only when the team **placed** a catalog analogue (not necessarily same name) and set
+
 - path in config.
 
 **Target agent behavior:** by default **row generation** from rate plan + `family.JSON`; legacy `Rating catalog TC's.xlsx` — not default path.
@@ -419,17 +528,25 @@ Optional `ddrs-project.JSON` — §7 (PROPOSED).
 **What rate plan does not define:**
 
 - how many **separate** workbooks to write in workspace `ddrs-bulk-usage/tests-ddrs/input/`;
+
 - whether rows should have **`USAGE TYPE = Roaming Voice`** vs **`International Voice`** vs **`SMS`** (different bulk families, different CCR,
+
 - different `DURATION`/`B` rules);
+
 - regression coverage (“all countries” vs “smoke 10 prefixes”).
 
 **Where split into multiple files comes from (e.g. customer with international / roaming / sms):**
 
 | Source | Role |
+
 |----------|------|
+
 | **`tests-ddrs/shared-ddrs/bulk/*/family.JSON`** | Which **`USAGE TYPE`** can run at all; one book is usually **homogeneous** by type (else different Seagull templates and row rules). |
+
 | **User request** | “Build international voice”, “also roaming”, “sms” — one compose call → **one** output xlsx. |
-| **`suites` in `ddrs-project.JSON` (PROPOSED)** | Explicit catalog: file name → `usage_type` + `er_profile` + row rules from rate plan. |
+
+| **`suites` in `ddrs-project.JSON` (PROPOSED)** | Explicit catalog: filename → `usage_type` + `er_profile` + row rules from rate plan. |
+
 | **Ready examples in `tests-ddrs/input/*.xlsx`** | Reference for **name and coverage** for the team, not mandatory auto-import. |
 
 **Reference repository** example (not for skill text): several input books for different families — `international-voice`, `roaming-voice`,
@@ -438,10 +555,14 @@ Optional `ddrs-project.JSON` — §7 (PROPOSED).
 **Agent behavior (compose):**
 
 1. If user **did not specify** suite — **do not** generate all xlsx “at random”; first **suite discovery** (§5.3): draft suites from design →
+
 1. agreement → then compose **one** chosen suite (or loop over approved list).
+
 1. **One** compose invocation — **one** workbook (as in current `ddrs-build-workbook`: one workbook = one Allure suite).
+
 1. Full set international + roaming + … = **several** compose calls or explicit **`suites` catalog** in `ddrs-project.JSON` (§7) with loop per suite
 (implementation later).
+
 1. Each suite has its own **ER recipe** (§2.1.1): international from rate plan ≠ roaming (other banding/location) ≠ sms (often ER from matrix/fixed) ≠
 data (octets, RG).
 
@@ -470,15 +591,21 @@ Rate plan (+ opt. QA matrix / rating-spec style rules)
                                               ▼
                                         [4] Compose workbook
 ```
+
 #### 5.3.1 What “suite” means in this package
 
 **Suite** — not a rate plan column and **not** necessarily a QA catalog sheet. It is a **logical bulk-case set** with shared rules:
 
 | Dimension | Signals in design / QA catalog | Bulk impact |
+
 |-----------|--------------------------------|-----------------|
+
 | **Transport kind** | Event type / Rate plan (*Voice*, *Data*, *SMS*…) | `family.kind` (`voice` \| `data` \| `sms`), CCR sequence |
+
 | **Context** | Charge Segment (*Non Roaming* / *Roaming*), banding, Cost band (`Home->…`) | national / international / roaming; location AVP |
+
 | **Direction** | Event class `MO Usage` / `MT Usage` | `mt: false` vs **`Voice MT`** (`mt: true`, `B` rule) |
+
 | **Rate plan name** (as in Cyta IF tables) | *Postpaid Roaming Voice Charges* vs *Voice Charges* | different suites for same Event type |
 
 In QA matrices (reference: `Rating catalog TC's.xlsx`) suites often **match sheet name** (`International Voice`, `Roaming Data`, …) or **section**
@@ -496,20 +623,31 @@ Catalog column **`Event type`** (`Voice`, `SMS`, `DATA`) — **row label**, Cyta
 For each suite candidate the agent records:
 
 | Field | Meaning |
+
 |------|--------|
+
 | `ID` | Stable key (`voice-intl-mo`, `data-roaming`, …) |
+
 | `design_filter` | Filter on rate plan sheets: rate plan names, charge segment, event class, banding model, cost groups… |
+
 | `bulk.usage_types` | One or more **`USAGE TYPE`** strings (synonyms for one variant) |
+
 | `bulk.kind`, `bulk.mt` | Draft for `family.JSON` |
+
 | `er_profile` | Reference to `er_profiles` (§7) |
-| `workbook.output` | File name in workspace `…/input/` (after promote — `tests-ddrs/input/`) |
+
+| `workbook.output` | Filename in workspace `…/input/` (after promote — `tests-ddrs/input/`) |
+
 | `bulk_scope` | `in_bulk` \| `out_of_bulk` (B2B, fixed offline, “Other” without tpl — mark, do not silently ignore) |
 
 **Heuristics (guide, not dogma):**
 
 1. Cluster by **unique** combinations (kind × roaming flag × MO/MT) among **active** RatingElement rows.
+
 1. Merge with **existing** `variants.*.usage_types` in `shared-ddrs/bulk/*/family.JSON` if repository exists.
+
 1. Compare with QA catalog **sheets** if user attached matrix — propose equivalent “International Voice” ↔ such-and-such filter.
+
 1. **Do not** create suite without at least one meaningful row criterion (band, rate plan, section).
 
 **Gate:** suite list shown to user; compose **one** xlsx — only after suite choice **or** explicit “yes, all from list” (then loop, not one file).
@@ -519,28 +657,39 @@ For each suite candidate the agent records:
 **Family blueprint** — plan for folder `tests-ddrs/shared-ddrs/bulk/<family>/`, **not** a replacement for `ddrs-adapt-template`:
 
 | Blueprint element | Source | Who materializes |
+
 |-------------------|----------|-------------------|
+
 | `family.JSON`: `kind`, `mt`, `variants`, `usage_types` | Suite §5.3.2 | Agent **draft**; user edits |
+
 | `variants.*.values` (location, MCC_MNC, …) | OCS / references / reference fixture | **`ddrs-adapt-template`**, manual edit |
+
 | `scenario.xml.tpl`, `dictionary.xml` | Traffic capture, runner reference | adapt, not from rate plan |
+
 | `usage_types` uniqueness across variants | `ddrs.pyz validate` contract | Agent checks conflicts in draft |
 
 **If `shared-ddrs/bulk/` empty or no variant for suite:**
 
 1. Agent **does not** call `validate`/`run` with invented `USAGE TYPE`.
+
 1. Issues blueprint + checklist “what to capture from OCS”; proposes **`ddrs-adapt-template`** or copy from `atp3-ddrs-runner/tests/fixtures/bulk/`.
+
 1. **Compose** for that suite — **after** runnable family exists (or “xlsx for review only” with warning that `validate` will fail).
 
-**Existing repository (brownfield):** discovery **first** reads all `family.JSON`; marks new suites `family_status: existing | extend | missing`.
+**Existing repository (brownfield):** discovery **first** reads all `family.JSON`; marks new suites `family_status` as existing, extend, or missing.
 
 #### 5.3.4 Compose (suite binding)
 
 One **`ddrs-compose-bulk-workbook`** call:
 
 1. Takes **one** approved `suite.ID`.
+
 1. Applies `design_filter` to rate plan → row list (§2.3).
+
 1. Inserts agreed suite **`USAGE TYPE`** / ER profile.
+
 1. If prior input exists — **diff-report** and `compose_mode` choice (§5.4); duplicate guard on `row_identity`.
+
 1. `xlsx-template` → fill → **`validate`** (requires matching family).
 
 Full design regression = **N suites** → **N workbooks** (or fewer if several suites deliberately merged — **exception**, needs shared tpl family).
@@ -548,9 +697,13 @@ Full design regression = **N suites** → **N workbooks** (or fewer if several s
 #### 5.3.5 Link to legacy and Cyta
 
 | Source | What moves into agent |
+
 |----------|-------------------------|
+
 | Cyta PDF (IF Rate Plan → `Event_type` + file) | **Suite discovery rules** template, parameters from **project** config |
+
 | `Rating catalog TC's.xlsx` | Reference for **suite boundaries** (sheets/sections), **not** mandatory file |
+
 | `build-*.js` | One output = one `USAGE TYPE` + filter; golden in development, not runtime |
 
 ### 5.4 Design delta, row identity, workbook versions (MVP → later)
@@ -560,20 +713,27 @@ Compose and run are **separate** (§9.4). Updating **rate plan** when input alre
 #### 5.4.1 Why two layers: file version and case delta
 
 | Layer | Purpose |
+
 |------|------------|
-| **Artifact versioning** | Delivery traceability: which design → which xlsx in git (`design_tag`, file name, history). |
+
+| **Artifact versioning** | Delivery traceability: which design → which xlsx in Git (`design_tag`, filename, history). |
+
 | **Case delta (diff-report)** | Answer “what changed in rows” without blind rebuild and without duplicates in **new** plan. |
 
-Versions **do not replace** diff; diff **does not replace** git. Together: `design_tag` in config + report before write.
+Versions **do not replace** diff; diff **does not replace** Git. Together: `design_tag` in config + report before write.
 
 #### 5.4.2 Row identity (`row_identity`)
 
 Stable comparison key **set in suite**, not ad hoc by model:
 
 | `row_identity` value | When |
+
 |-------------------------|--------|
+
 | `tc_id` | **MVP default** — `TC ID` generated deterministically or from matrix. |
+
 | `b` | One test per prefix in suite; TC ID may change. |
+
 | `b_and_duration` | Rare; only if explicit in suite config. |
 
 Compare **input** row fields per agreed set (minimum: `EVENT COST ER`, `B`, `DURATION`, `RG`; `USAGE TYPE` if needed). Output columns (`STATUS`,
@@ -586,12 +746,17 @@ Before fill: **duplicate guard** — all `row_identity` unique in **new** plan; 
 Trigger: `suite.workbook.output` **already has** input **or** user said “update for new design”.
 
 1. Build **new** row plan (as §5.3.4).
+
 1. Read **existing** input at same path (if none — full generate, no diff).
+
 1. Emit **diff-report** (Markdown / table in chat):
 
    - `added` — key only in new plan  
+
    - `removed` — key only in old input  
+
    - `changed` — same key, compared fields differ (often ER)  
+
    - `unchanged` — may leave untouched in chosen merge (v2)
 
 1. Ask **`compose_mode`** (below); **do not write** file without answer.
@@ -603,15 +768,20 @@ Diff implementation — **deterministic package module** (openpyxl + same extrac
 #### 5.4.4 Write modes (`compose_mode`)
 
 | Mode | Behavior |
+
 |--------|-----------|
+
 | `full_replace` | New input: template → fill **all** plan rows; output columns **empty** (do not carry old result). |
+
 | `new_file` | Write to `workbook.output_alt` or path with `design_tag` suffix; old input **unchanged**. |
+
 | `cancel` | Report only; user fixes scope / design. |
+
 | `merge_changed_and_added` | **v2** — update `changed`, add `added`, remove `removed` on explicit “yes”; not default. |
 
 When **several** rate plan deliveries in repository, agent asks path / `design_tag` (§2.5).
 
-**Canonical name vs version:** team may keep one `international-voice.xlsx` (`full_replace` + git) **or** versioned names such as `…-r12.xlsx` /
+**Canonical name vs version:** team may keep one `international-voice.xlsx` (`full_replace` + Git) **or** versioned names such as `…-r12.xlsx` /
 `…-r13.xlsx` (`new_file`). Both OK; policy fixed in `suites[].workbook` (`output` + optional `output_alt_pattern`).
 
 #### 5.4.5 Batch “all suites” on design update
@@ -626,10 +796,15 @@ Rate plan delta **does not apply**; duplicates are matrix responsibility. On xls
 #### 5.4.7 Brownfield: scenario already exists
 
 | Situation | Compose |
+
 |----------|---------|
+
 | Input current, design unchanged | Compose **not required**; run — separate command. |
+
 | Design updated | §5.4.3 → `compose_mode` → fill → `validate` when `family_status: existing\|extend`. |
+
 | New `usage_types` in discovery | **adapt** / extend family first; else xlsx only for review. |
+
 | Manual edits in input | On `full_replace` **lost** — warn; on `new_file` old file with edits preserved. |
 
 ---
@@ -642,9 +817,13 @@ and parameters from §7 / user answer.
 Documented algorithm (human doc at case author; golden — legacy `build-int-voice-input.js`, **not runtime**):
 
 1. **Costcode:** prefix `B` → cost group (Non-Roaming).
+
 1. **CrossReferrence:** `SOURCE = <home country>` → `Home-><Country>` band.
+
 1. **RatingElement:** band + `MO Usage` + `Voice Charges` + active row → **Charge rate** (SAR, do not divide by 1e8).
+
 1. **Costingrules:** pulse rule (e.g. `Voice International - Pulse 60`) → scale unit size (60).
+
 1. **Outside workbook:** `SCALING_UNITS_DIVISOR` from `inputbinding` (Voice) = **30** (project constant in script).
 
 **Formula (for DURATION = one pulse, round up):**
@@ -656,11 +835,15 @@ ER     = charge_rate * factor                       # for fixed 60 s and one pul
 # Generalization with duration (from ER-FROM-DESIGN-WORKBOOK.md):
 ER     = ceil(DURATION / pulse_seconds) * charge_rate * factor
 ```
+
 **Important caveats for agent design:**
 
 - Design workbook is **intent**; on mismatch with catalog loaded in OCS, catalog wins (in human doc — reference to `ER-FROM-RATING-CATALOG.md`, file
+
 - may be absent in repository).
+
 - `B` in bulk is **costcode prefix** (e.g. `92300`), not full E.164.
+
 - Roaming twins (`PAKISTAN` uppercase) filtered by `Banding model`.
 
 ### 6.1 Answer: extract formula or take from project input?
@@ -668,10 +851,15 @@ ER     = ceil(DURATION / pulse_seconds) * charge_rate * factor
 **Recommendation (layers):**
 
 | Level | Content |
+
 |---------|------------|
+
 | **ER profiles** (`er_profiles` in project config) | Neutral IDs: `rate-plan-intl-voice-pulse-v1`, `catalog-price-column`, `matrix-er-copy`, … |
+
 | **Default** | `matrix-er-copy` — ER only from matrix (compose branch) |
+
 | **Profile parameters** | xlsx paths, sheets/columns, filters, pulse, divisor — **project values**, not in SKILL.md |
+
 | **Agent UI** | §2.1.1: propose recipe from package catalog + preview; divisor — **ask** if not in formula design |
 
 **Do not derive** one universal formula from a single reference example (§6): in legacy, data/SMS/free-numbers ER was **copied** from manual QA
@@ -756,6 +944,7 @@ Fields `workspace_root` / `canonical_root` (opt.): explicit §3.5 roots; else CL
   }
 }
 ```
+
 **Optional** (only if team added own QA catalog, not legacy `Rating catalog TC's.xlsx`):
 
 ```json
@@ -773,6 +962,7 @@ Fields `workspace_root` / `canonical_root` (opt.): explicit §3.5 roots; else CL
   }
 }
 ```
+
 **`suites[]` (§5.3):** approved catalog after suite discovery; compose reads **one** `suite.ID` per call (batch = loop). Field `bulk.family_status`:
 `existing` | `extend` | `missing` — signal for adapt before `validate`. Fields **`row_identity`** (§5.4.2) and **`workbook.on_update_default`** hint
 at delta; user still confirms `compose_mode` unless set explicitly in request.
@@ -780,8 +970,11 @@ at delta; user still confirms `compose_mode` unless set explicitly in request.
 **Principles:**
 
 - Skills **read** config; if file missing — behavior as in current SKILL.md (ATP defaults); without `suites` — discovery in chat + user question.
+
 - **`design_sources.rating_catalog` / legacy name `Rating catalog TC's.xlsx` not assumed** by default.
+
 - Secrets only in EnvGene env file, not in `ddrs-project.JSON`.
+
 - `divisor_source`: `static` | `file:sql/rating_data/inputbinding.txt` | `ask` — for projects without documented binding.
 
 ---
@@ -791,9 +984,13 @@ at delta; user still confirms `compose_mode` unless set explicitly in request.
 ### 8.1 Two different paths
 
 | Path | Package | Seagull launch | Impact on bulk workbook |
+
 |--------|-------|----------------|---------------------------|
+
 | **Scenario authoring** | `seagull-diameter-scenarios` | Docker / `seagull.exe` via `seagull_run.py` | Indirect: traffic capture → `*.client.xml`; bulk uses **its own** `scenario.xml.tpl` |
+
 | **Adapt reference decode** | `seagull-diameter-scenarios` (transitive dep of `ddrs-bulk-usage`) | **None** — `log_to_xml.py` only | `ddrs-adapt-template`: log → step XML → diff → `scenario.xml.tpl` / `family.JSON` |
+
 | **Bulk DDRS** | runner + `ddrs-run-local` | `ddrs.pyz run --seagull ...` | Direct: one xlsx row → one Seagull process, CCR sequence from family template |
 
 **seagull-diameter-scenarios** does not replace bulk run/compose. **`apm install ddrs-bulk-usage` must install it** for adapt decode
@@ -804,11 +1001,17 @@ at delta; user still confirms `compose_mode` unless set explicitly in request.
 Already covered by existing artifacts:
 
 | Specific | Where set | Skill / tool |
+
 |-----------|--------------|-------------------|
+
 | AVP Origin/Realm, Service-Context, location constants | `family.JSON` → `values`, `scenario.xml.tpl` | `ddrs-adapt-template` |
+
 | Path to `seagull.exe`, Windows console | `ddrs-local.JSON`, `SEAGULL_BINARY`, cmd/`run-bulk-usage.bat` | `ddrs-run-local` |
+
 | Diameter peer, ECA | environment-configuration JSON | `ddrs-run-local` |
+
 | Session-Id format, ECA timing | `ddrs-profile.JSON` | repository edit / separate agent task |
+
 | AVP dictionary | `dictionary.xml` per family | adapt / manual edit |
 
 Config **`.seagull-diameter/config.JSON`** belongs to scenario-generate package, **not** read by `ddrs.pyz`.
@@ -835,9 +1038,13 @@ missing` — blueprint + delegate **`ddrs-adapt-template`**, compose after runna
 **Inside one skill** (not two separate UI skills):
 
 | Branch | When | ER |
+
 |-------|-------|-----|
+
 | `matrix-er-copy` | User gave matrix with ER | Copy; empty → ask |
+
 | `rate-plan-generate` | Rate plan (§2.1), no ready matrix | Rows from design; ER per §2.1.1, §6 |
+
 | `matrix-rows-rate-plan-er` | Matrix rows without ER | ER per agreed recipe |
 
 Common steps: inputs §2 → row plan → (if old input / new design) **diff-report** §5.4 → `compose_mode` → confirmation → `ddrs.pyz xlsx-template` →
@@ -853,13 +1060,17 @@ Transitional repository name: until refactor remains **`ddrs-run-local`**.
 ### 9.3 Outside the command pair
 
 | Skill | Role |
+
 |-------|------|
+
 | `ddrs-adapt-template` | Tune `shared-ddrs/bulk` for OCS; not xlsx assembly or run |
 
 ### 9.4 Orchestration
 
 1. Workbook request → only **`ddrs-compose-bulk-workbook`**.
+
 1. Run request → only **`ddrs-run-bulk-workbook`** (after successful `validate` on same file).
+
 1. Do not mix compose and run in one response without explicit user request.
 
 ### 9.5 Activity decomposition: parts, skills, modules
@@ -873,17 +1084,29 @@ adapt reference decode (transitive package, not optional).
 #### Table 1 — parts of “design → runnable bulk” path
 
 | # | Part (activity) | Type | Skill (surface) | Phase / § | Main artifact | MVP / phase |
+
 |---|-------------------|-----|---------------------|----------|------------------|------------|
+
 | A | **Onboarding / inputs** | dialogue | `ddrs-compose-bulk-workbook` | §2, §7 | rate plan path, scope | v1 |
+
 | B | **Suite discovery** | compose logic | same | §5.3 | `suites-draft`, `suites[]` | v1 |
+
 | C | **Family blueprint** | logic + handoff | compose → **`ddrs-adapt-template`** | §5.3.3 | draft `family.JSON`, AVP checklist | greenfield |
+
 | D | **Adapt bulk kit (OCS)** | separate skill | **`ddrs-adapt-template`** | §8 | `scenario.xml.tpl`, `values` | as needed |
+
 | E | **Row extraction** | package module | inside compose | §2.3, §5.3.4 | row plan (in-memory) | v1 |
+
 | F | **ER calculation** | package module | inside compose | §2.1.1, §6 | `EVENT COST ER` in plan | v1 |
+
 | G | **Design delta** | package module | inside compose | §5.4 | diff-report | v1.5 |
+
 | H | **xlsx assembly** | compose + `ddrs.pyz` | `ddrs-compose-bulk-workbook` | §4.1 | `ddrs-bulk-usage/tests-ddrs/input/*.xlsx` | v0–v1 |
-| I | **Validate schema/families** | runner | compose (not run) | README runner | `OK` / `ERROR row …` | v0 |
+
+| I | **Validate schema/families** | runner | compose (not run) | runner readme | `OK` / `ERROR row …` | v0 |
+
 | J | **Local run** | separate skill | **`ddrs-run-bulk-workbook`** | §4.2, §8 | `.result.xlsx`, Allure | v0 |
+
 | K | **Result triage** | run | same | `ddrs-run-local` SKILL | triage PASSED/FAILED | v0 |
 
 **Do not split into separate skills:** suite discovery, diff, ER, fill — one **`ddrs-compose-bulk-workbook`** with explicit phases in SKILL.md; as
@@ -892,21 +1115,33 @@ package grows — call **Python modules** (`ddrs_bulk_compose.*`, PROPOSED), not
 #### Table 2 — skills and responsibility
 
 | Skill | Repository status | User sees? | Parts (tbl. 1) | Does not do |
+
 |-------|---------------|---------------------|-----------------|-----------|
+
 | **`ddrs-compose-bulk-workbook`** | target (→ merge `ddrs-build-workbook`) | **yes** | A, B, E, F, G, H, I | Seagull, run, tpl edit without adapt |
+
 | **`ddrs-run-bulk-workbook`** | target (→ rename `ddrs-run-local`) | **yes** | J, K | row generation, ER, discovery |
+
 | **`ddrs-adapt-template`** | exists | separate trigger | C, D | xlsx, full workbook validate |
+
 | `ddrs-build-workbook` | exists | transitional | H (matrix), I only | rate plan, discovery, diff |
+
 | `tdm-test-data-assistant` | external APM | optional | A (subscribers) | ER, families |
 
 #### Table 3 — internal package modules (PROPOSED, not skills)
 
 | Module | Input | Output | Called from |
+
 |--------|------|-------|----------|
+
 | `suite_discover` | rate plan, `family.JSON`, opt. QA-xlsx | `suites[]` draft | compose phase 0 |
+
 | `suite_extract_rows` | rate plan, `design_filter`, subscribers | row list | compose |
+
 | `er_apply_profile` | rows, `er_profiles` | ER in rows | compose |
+
 | `workbook_diff` | old xlsx, new plan, `row_identity` | diff-report | compose §5.4 |
+
 | `workbook_fill` | plan, path | input xlsx | compose |
 
 Module golden tests — legacy `build-*.js` / reference rate plan (§13), **without** Node in skill.
@@ -987,19 +1222,27 @@ flowchart TB
   style run_skill fill:#f8ece8
   style adapt_skill fill:#f0f0e8
 ```
+
 **Reading the diagram:**
 
 - **Blue zone** — workbook formation only; validate here checks **input** file and families, not OCS run.
+
 - **Yellow** — adapt on request or after discovery; compose **waits** for runnable family if validate needed.
+
 - **Pink** — run only; repeat compose on design change **not** required if input current.
+
 - **Batch “all suites”** arrow (not on diagram): repeat `P2…P7` block for each `suite.ID` (§5.2, §5.4.5).
 
 #### When to split further (not now)
 
 | Idea | Decision |
+
 |------|---------|
+
 | Separate “suite discovery” skill | **No** — compose phase 0 |
+
 | Separate “diff only” skill | **No** — step before fill in compose |
+
 | Separate CLI `ddrs-compose-rows.py` | **Optional** later; skill invokes, QA not required |
 
 ---
@@ -1007,13 +1250,21 @@ flowchart TB
 ## 10. Dependencies and artifacts
 
 | Component | Role |
+
 |-----------|------|
+
 | `seagull-diameter-scenarios` (`log_to_xml.py`) | adapt reference decode (no pyz) |
+
 | `lint_bulk_family.py` (adapt skill) | post-adapt checks without pyz |
+
 | `tools/ddrs/ddrs.pyz` | validate, template, run; optional full check after adapt |
+
 | Python 3.9+ with **openpyxl** | xlsx write (runner already uses openpyxl in image; on QA machine — for agent/ER script) |
+
 | Seagull `seagull.exe` | locally on Windows |
+
 | Design xlsx | in repository or path from user |
+
 | `ER-FROM-DESIGN-WORKBOOK.md` | human specification; link in workspace `design/` or canonical |
 
 Build `ddrs.pyz`: `atp3-ddrs-runner/ddrs-scripts/build-pyz.sh` → place in `tools/ddrs/` of test repository.
@@ -1023,36 +1274,61 @@ Build `ddrs.pyz`: `atp3-ddrs-runner/ddrs-scripts/build-pyz.sh` → place in `too
 ## 11. Risks and open questions
 
 | # | Question | Options |
+
 |---|--------|----------|
+
 | 1 | One compose skill vs two build skills | **One** `ddrs-compose-bulk-workbook` with matrix / rate-plan branches (§9.1) |
-| 2 | Storing design xlsx in git (large, 5.6 versions) | `design/sources/` in workspace or canonical + `design_tag` in config; LFS if needed |
+
+| 2 | Storing design xlsx in Git (large, 5.6 versions) | `design/sources/` in workspace or canonical + `design_tag` in config; LFS if needed |
+
 | 3 | `SCALING_UNITS_DIVISOR` in reference example | Project profile field or `ask` |
+
 | 4 | Sync legacy `bulk-runner.js` and `ddrs.pyz` | Design targets **ddrs.pyz**; legacy — reference for ER scripts |
+
 | 5 | `EVENT` columns in international-voice example | Optional for runner; copy for TC ID / matrix traceability, not mandatory catalog |
+
 | 7 | Expecting `Rating catalog TC's.xlsx` in repository | Explicitly **no**; §5.1, §2.6 |
+
 | 9 | Mandatory case list / ER formula design | **No** for list; rate plan — **expected**; ER formula — opt., agent **proposes** (§2.1.1) |
+
 | 8 | User ER script | **Option** only when user offers; standard — matrix or package module |
+
 | 6 | TDM vs static MSISDN | As now: TDM via separate package; design-build may use config defaults |
+
 | 10 | Suite discovery: heuristics vs QA catalog reference | Golden check on reference repository; IF rules — in `ddrs-project.JSON`, not SKILL |
-| 11 | Draft `family.JSON` vs validate | Compose with `validate` only when `family_status: existing|extend`; else xlsx “for review” with explicit warning |
-| 12 | Design delta MVP vs merge v2 | MVP: diff-report + `full_replace` \| `new_file`; merge — later (§5.4) |
+
+| 11 | Draft `family.JSON` vs validate | Compose with `validate` only when `family_status` is existing or extend; else xlsx “for review” with explicit warning |
+
+| 12 | Design delta MVP vs merge v2 | MVP: diff-report + `full_replace` or `new_file`; merge — later (§5.4) |
+
 | 13 | `row_identity` tc_id vs b | Project fixes in `suites[]`; golden on reference rate plan |
 
 ---
 
 ## 12. Readiness criteria (for future implementation)
 
-- [ ] Package README: **inputs §2** and no mandatory `build-*.js`.
+- [ ] Package readme: **inputs §2** and no mandatory `build-*.js`.
+
 - [ ] Optional: JSON schema for §7 `ddrs-project.JSON`.
+
 - [ ] Design-build skill: same ER as golden legacy `build-int-voice-input.js` on same rate plan **without** calling that JS in CI/skill.
+
 - [ ] `ddrs.pyz validate` passes on generated file in workspace (before promote).
+
 - [ ] Agent does not write canonical `tests-ddrs/` without promote (§3.5).
+
 - [ ] Two skills §1.1; text without project names (§1.2).
+
 - [ ] Matrix branch without config = previous build-workbook behavior.
+
 - [ ] Run skill end-to-end with user confirmation.
+
 - [ ] Suite discovery: on one rate plan draft `suites` agrees with optional QA catalog sheets (§13) and project `family.JSON`.
+
 - [ ] Greenfield: agent issues family blueprint + does not call `validate` until tpl exists; after adapt — compose + validate.
+
 - [ ] Design delta MVP: diff-report on updated rate plan for reference suite; `full_replace` and `new_file`; duplicate guard on `tc_id`.
+
 - [ ] Design version: `design_tag` in config or in output name when `new_file`.
 
 ---
@@ -1062,14 +1338,23 @@ Build `ddrs.pyz`: `atp3-ddrs-runner/ddrs-scripts/build-pyz.sh` → place in `too
 Project names and paths below are **not** copied into skills (§1.2).
 
 | Purpose | Path (relative to workspace / monorepo) |
+
 |------------|------|
+
 | Example input workbook | `<legacy-test-repository>/…/input/international-voice.xlsx` or `tests-ddrs/input/international-voice.xlsx` |
+
 | Rate plan design (§2.1) | user-provided `Rate_plan_Configuration_*.xlsx` |
+
 | QA TC catalog (**optional**) | user-provided rating catalog xlsx — may be absent |
+
 | Int voice generator (**reference only**) | legacy `build-int-voice-input.js` — not required |
+
 | Human ER spec | optional external Markdown (team-owned) |
-| ATP3 runner README | `atp3-ddrs-runner/README.md` |
+
+| ATP3 runner readme | `atp3-ddrs-runner/README.md` |
+
 | Package skills | `agent-packages/ddrs-bulk-usage/.apm/skills/` |
+
 | Sandbox compose output | `ddrs-bulk-usage/tests-ddrs/` in the test repository |
 
 ---
