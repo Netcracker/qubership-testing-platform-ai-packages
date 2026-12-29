@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Lint bulk family templates without ddrs.pyz (stdlib only).
 
 Mirrors checks described in ddrs-adapt-template/SKILL.md Step 4-5.

@@ -29,7 +29,7 @@ def _write_sample_rate_plan(path: Path) -> None:
 
 
 def test_propose_multiple_suites_from_rate_plan(tmp_path: Path) -> None:
-    layout = RepoLayout.from_repo(tmp_path)
+    RepoLayout.from_repo(tmp_path)
     rate = tmp_path / "Rate_plan_Configuration.xlsx"
     _write_sample_rate_plan(rate)
     proposals, summary, events = propose_suites_from_design(rate)

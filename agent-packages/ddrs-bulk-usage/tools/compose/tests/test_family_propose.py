@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from ddrs_compose.family_propose import load_canonical_families, propose_families
+from ddrs_compose.family_propose import propose_families
 
 
 def test_propose_with_existing(tmp_path: Path) -> None:

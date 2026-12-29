@@ -9,7 +9,6 @@ from ddrs_compose.bulk_rating_filters import (
     BulkRatingFilters,
     apply_filters_to_profile,
     effective_sampling_for_suite,
-    suite_exclusion_reason,
 )
 from ddrs_compose.scope_inventory import SuiteScopePreview, build_scope_previews
 

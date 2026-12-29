@@ -128,7 +128,7 @@ def print_row_confirmation_required(
         file=file,
     )
     print(
-        f"  --row-selection full     compose with MD filters + max_rows (approve count > threshold)",
+        "  --row-selection full     compose with MD filters + max_rows (approve count > threshold)",
         file=file,
     )
     print(
@@ -136,11 +136,11 @@ def print_row_confirmation_required(
         file=file,
     )
     print(
-        f"Re-run: compose-suites --approve-scope --row-selection full|shorten",
+        "Re-run: compose-suites --approve-scope --row-selection full|shorten",
         file=file,
     )
     print(
-        f"Optional: persist-compose-policy after user confirms saving to bulk-rating-filters.md",
+        "Optional: persist-compose-policy after user confirms saving to bulk-rating-filters.md",
         file=file,
     )
     print("", file=file)

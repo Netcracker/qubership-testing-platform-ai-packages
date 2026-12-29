@@ -30,10 +30,10 @@ def _set_compose_policy_line(lines: list[str], key: str, value: str) -> list[str
             continue
         out.append(line)
     if not replaced:
-        if not any(l.strip().lower().startswith("## compose policy") for l in out):
+        if not any(ln.strip().lower().startswith("## compose policy") for ln in out):
             out.extend(["", "## Compose policy", ""])
         else:
-            idx = next(i for i, l in enumerate(out) if l.strip().lower().startswith("## compose policy"))
+            idx = next(i for i, ln in enumerate(out) if ln.strip().lower().startswith("## compose policy"))
             out.insert(idx + 1, "")
         out.append(f"{key}: {value}")
     return out
@@ -86,13 +86,13 @@ def _set_suite_override(lines: list[str], suite_id: str, key: str, value: str) -
     if in_suite and not suite_replaced:
         out.append(entry)
 
-    if not any(l.strip() == header for l in out):
-        if not any(l.strip().lower().startswith("## per suite overrides") for l in out):
+    if not any(ln.strip() == header for ln in out):
+        if not any(ln.strip().lower().startswith("## per suite overrides") for ln in out):
             out.extend(["", "## Per suite overrides", "", header, entry, ""])
         else:
             idx = len(out)
-            for j, l in enumerate(out):
-                if l.strip().lower().startswith("## compose policy"):
+            for j, ln in enumerate(out):
+                if ln.strip().lower().startswith("## compose policy"):
                     idx = j
                     break
             out.insert(idx, "")

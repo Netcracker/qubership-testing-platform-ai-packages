@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from openpyxl import Workbook, load_workbook
+from openpyxl import Workbook
 
 from ddrs_compose.er_rate_plan_common import HEADERS
 from ddrs_compose.paths import RepoLayout

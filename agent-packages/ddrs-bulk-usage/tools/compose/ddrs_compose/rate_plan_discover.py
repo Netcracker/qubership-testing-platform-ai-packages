@@ -20,6 +20,7 @@ from ddrs_compose.defaults import (
     DEFAULT_SUBSCRIBER_MSISDN_ALT_A,
 )
 from ddrs_compose.er_intl_voice import DEFAULT_GROUPS
+from ddrs_compose.paths import RepoLayout
 
 EVENT_CLASS_SHEET = "Eventclass"
 RATING_ELEMENT_SHEET = "RatingElement"

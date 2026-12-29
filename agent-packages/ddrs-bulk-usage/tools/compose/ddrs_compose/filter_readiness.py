@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
-from typing import Any, TextIO
+from typing import TextIO
 
 from ddrs_compose.bulk_rating_filters import (
     FILTERS_FILENAME,
@@ -161,8 +161,8 @@ def print_scope_approval_required(
     )
     print(f"  Filters file: `{filters_rel}`", file=file)
     print(f"  Inventory:    `{inventory_rel}`", file=file)
-    print(f"  Validate:     `python -m ddrs_compose filters-validate`", file=file)
-    print(f"  Preview:      `python -m ddrs_compose scope-preview --rate-plan <path> --qa-checklist`", file=file)
+    print("  Validate:     `python -m ddrs_compose filters-validate`", file=file)
+    print("  Preview:      `python -m ddrs_compose scope-preview --rate-plan <path> --qa-checklist`", file=file)
     if blocking_issues:
         print("", file=file)
         print("Blocking issues:", file=file)

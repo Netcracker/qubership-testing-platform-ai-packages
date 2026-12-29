@@ -6,7 +6,6 @@ import json
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
 
 from ddrs_compose.bulk_rating_filters import COMPOSE_REPORT_FILENAME, FILTERS_FILENAME
 from ddrs_compose.paths import RepoLayout

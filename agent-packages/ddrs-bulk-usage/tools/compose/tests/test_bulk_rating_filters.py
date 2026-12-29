@@ -73,7 +73,7 @@ def test_suite_exclusion_event_type_allowlist() -> None:
 
 
 def test_merge_suite_override_max_rows() -> None:
-    from ddrs_compose.bulk_rating_filters import BulkRatingFilters, SuiteOverride
+    from ddrs_compose.bulk_rating_filters import BulkRatingFilters
 
     f = BulkRatingFilters(
         suite_overrides={"voice-domestic": SuiteOverride(suite_id="voice-domestic", entries={"max_rows": "50"})}

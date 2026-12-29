@@ -16,7 +16,6 @@ from typing import Any
 from openpyxl import load_workbook
 
 from ddrs_compose.defaults import (
-    DEFAULT_CATALOG_TC_PREFIX,
     DEFAULT_SUBSCRIBER_ACCOUNT,
     DEFAULT_SUBSCRIBER_IMSI,
     DEFAULT_SUBSCRIBER_MSISDN,

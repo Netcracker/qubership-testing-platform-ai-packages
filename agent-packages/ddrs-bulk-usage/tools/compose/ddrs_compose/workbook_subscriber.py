@@ -359,7 +359,7 @@ def after_compose_subscriber_step(
             )
         if skipped:
             print(
-                f"NOTE: subscriber apply skipped: " + ", ".join(skipped),
+                "NOTE: subscriber apply skipped: " + ", ".join(skipped),
                 file=sys.stderr,
             )
         if persist_plan_on_apply and successes:

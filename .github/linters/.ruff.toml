@@ -8,3 +8,4 @@ target-version = "py39"
 
 [lint]
 ignore = ["E203"]
+preview = true
