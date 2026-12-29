@@ -28,27 +28,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ddrs_compose.event_type_catalog import list_event_types
-from ddrs_compose.family_blueprint import write_suite_family_blueprints
-from ddrs_compose.family_workbooks import CanonicalFamily, list_canonical_families
-from ddrs_compose.paths import RepoLayout
-from ddrs_compose.rate_plan_discover import (
-    DesignSuiteProposal,
-    proposals_to_draft_payload,
-    propose_suites_from_design,
-)
+from ddrs_compose.bulk_rating_filters import FILTERS_FILENAME, load_filters_if_present
 from ddrs_compose.compose_readiness import compose_tooling_metadata, sync_composable_flags
-from ddrs_compose.bulk_rating_filters import (
-    FILTERS_FILENAME,
-    load_filters_if_present,
-)
-from ddrs_compose.project_config import (
-    PROJECT_CONFIG_NAME,
-    project_config_path,
-    write_sandbox_draft,
-)
-from ddrs_compose.scope_apply import apply_scope_to_payload
-from ddrs_compose.scope_inventory import build_scope_previews, write_scope_inventory_md
 from ddrs_compose.defaults import (
     DEFAULT_SOURCE_COUNTRY,
     DEFAULT_SUBSCRIBER_ACCOUNT,
@@ -59,6 +40,14 @@ from ddrs_compose.defaults import (
     DEFAULT_SUBSCRIBER_MSISDN_ALT_A,
     DEFAULT_SUBSCRIBER_MSISDN_ALT_B,
 )
+from ddrs_compose.event_type_catalog import list_event_types
+from ddrs_compose.family_blueprint import write_suite_family_blueprints
+from ddrs_compose.family_workbooks import CanonicalFamily, list_canonical_families
+from ddrs_compose.paths import RepoLayout
+from ddrs_compose.project_config import PROJECT_CONFIG_NAME, project_config_path, write_sandbox_draft
+from ddrs_compose.rate_plan_discover import DesignSuiteProposal, proposals_to_draft_payload, propose_suites_from_design
+from ddrs_compose.scope_apply import apply_scope_to_payload
+from ddrs_compose.scope_inventory import build_scope_previews, write_scope_inventory_md
 
 
 def _default_subscriber() -> dict[str, str]:

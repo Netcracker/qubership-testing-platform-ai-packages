@@ -13,7 +13,6 @@ from ddrs_compose.er_rate_plan_compose import (
     build_rating_band_rows,
 )
 
-
 B_COL = HEADERS.index("B")
 A_COL = HEADERS.index("A")
 

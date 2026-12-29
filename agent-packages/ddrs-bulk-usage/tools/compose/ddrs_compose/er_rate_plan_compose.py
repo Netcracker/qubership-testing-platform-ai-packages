@@ -8,14 +8,13 @@ from typing import Any
 
 from openpyxl import load_workbook
 
+from ddrs_compose.case_selection import apply_case_selection
 from ddrs_compose.defaults import (
     DEFAULT_A_PARTY,
     DEFAULT_SUBSCRIBER_ACCOUNT,
     DEFAULT_SUBSCRIBER_IMSI,
     DEFAULT_SUBSCRIBER_MSISDN,
 )
-from ddrs_compose.case_selection import apply_case_selection
-from ddrs_compose.row_filter import RowFilterSpec, cost_band_ok, rating_element_row_ok
 from ddrs_compose.er_rate_plan_common import (
     HEADERS,
     is_active,
@@ -26,6 +25,7 @@ from ddrs_compose.er_rate_plan_common import (
     today_utc_ms,
     txt,
 )
+from ddrs_compose.row_filter import RowFilterSpec, cost_band_ok, rating_element_row_ok
 
 
 @dataclass

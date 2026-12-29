@@ -13,12 +13,7 @@ from openpyxl import load_workbook
 
 from ddrs_compose.er_rate_plan_common import normalize_b
 from ddrs_compose.paths import RepoLayout
-from ddrs_compose.project_config import (
-    ProjectConfig,
-    ProjectConfigError,
-    read_config,
-    sandbox_config_path,
-)
+from ddrs_compose.project_config import ProjectConfig, ProjectConfigError, read_config, sandbox_config_path
 
 SUBSCRIBER_BINDINGS_FILENAME = "subscriber-bindings.json"
 DEFAULT_SHEET = "Usages"

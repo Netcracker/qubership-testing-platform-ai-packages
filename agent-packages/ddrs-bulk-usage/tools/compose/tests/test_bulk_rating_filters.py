@@ -3,14 +3,14 @@ from pathlib import Path
 import pytest
 
 from ddrs_compose.bulk_rating_filters import (
-    BulkRatingFiltersError,
     FILTERS_FILENAME,
+    BulkRatingFiltersError,
+    SuiteOverride,
     merge_scope_into_profile,
     parse_bulk_rating_filters,
     rate_plan_allowed,
     suite_exclusion_reason,
     suite_has_executable_sampling,
-    SuiteOverride,
 )
 
 

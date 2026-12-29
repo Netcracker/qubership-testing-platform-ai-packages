@@ -5,11 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from ddrs_compose.bulk_rating_filters import (
-    BulkRatingFilters,
-    apply_filters_to_profile,
-    effective_sampling_for_suite,
-)
+from ddrs_compose.bulk_rating_filters import BulkRatingFilters, apply_filters_to_profile, effective_sampling_for_suite
 from ddrs_compose.scope_inventory import SuiteScopePreview, build_scope_previews
 
 

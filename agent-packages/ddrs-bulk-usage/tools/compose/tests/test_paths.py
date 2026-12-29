@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from ddrs_compose.paths import RepoLayout, WORKSPACE_TESTS_DDRS
+from ddrs_compose.paths import WORKSPACE_TESTS_DDRS, RepoLayout
 
 
 def test_promote_target(tmp_path: Path) -> None:

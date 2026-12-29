@@ -16,15 +16,7 @@ from ddrs_compose.defaults import (
     DEFAULT_SUBSCRIBER_IMSI,
     DEFAULT_SUBSCRIBER_MSISDN,
 )
-from ddrs_compose.er_rate_plan_common import (
-    HEADERS,
-    is_active,
-    normalise_er,
-    normalize_b,
-    rows_of,
-    today_utc_ms,
-    txt,
-)
+from ddrs_compose.er_rate_plan_common import HEADERS, is_active, normalise_er, normalize_b, rows_of, today_utc_ms, txt
 
 DEFAULT_GROUPS = [
     "Pakistan",

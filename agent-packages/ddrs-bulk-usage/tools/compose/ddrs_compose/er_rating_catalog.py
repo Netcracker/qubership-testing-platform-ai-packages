@@ -15,11 +15,7 @@ from typing import Any
 
 from openpyxl import load_workbook
 
-from ddrs_compose.defaults import (
-    DEFAULT_SUBSCRIBER_ACCOUNT,
-    DEFAULT_SUBSCRIBER_IMSI,
-    DEFAULT_SUBSCRIBER_MSISDN,
-)
+from ddrs_compose.defaults import DEFAULT_SUBSCRIBER_ACCOUNT, DEFAULT_SUBSCRIBER_IMSI, DEFAULT_SUBSCRIBER_MSISDN
 from ddrs_compose.er_intl_voice import HEADERS as STD_HEADERS
 
 STD_HEADERS_FALLBACK = STD_HEADERS

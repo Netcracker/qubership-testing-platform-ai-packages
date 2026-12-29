@@ -9,39 +9,66 @@ from pathlib import Path
 from typing import Any
 
 from ddrs_compose import __version__
-from ddrs_compose.compose_readiness import (
-    draft_staleness_warnings,
-    profile_compose_block_reason,
-    sync_composable_flags,
+from ddrs_compose.bulk_rating_filters import (
+    FILTERS_FILENAME,
+    BulkRatingFilters,
+    BulkRatingFiltersError,
+    apply_filters_to_profile,
+    load_filters_if_present,
+    resolve_filters_init_source,
 )
-from ddrs_compose.defaults import (
-    DEFAULT_SUBSCRIBER_ACCOUNT,
-    DEFAULT_SUBSCRIBER_IMSI,
-    DEFAULT_SUBSCRIBER_MSISDN,
+from ddrs_compose.compose_readiness import draft_staleness_warnings, profile_compose_block_reason, sync_composable_flags
+from ddrs_compose.compose_report import (
+    ComposeSuiteResult,
+    describe_suite_filters,
+    print_compose_banner,
+    write_compose_report_md,
 )
+from ddrs_compose.defaults import DEFAULT_SUBSCRIBER_ACCOUNT, DEFAULT_SUBSCRIBER_IMSI, DEFAULT_SUBSCRIBER_MSISDN
 from ddrs_compose.discover import discover_to_sandbox
 from ddrs_compose.er_intl_voice import IntlVoiceParams, build_intl_voice_rows
 from ddrs_compose.er_profiles import ErProfileError, ProfileContext, build_rows, registered
+from ddrs_compose.er_rate_plan_common import HEADERS
 from ddrs_compose.event_type_catalog import list_event_types
-from ddrs_compose.family_propose import (
-    propose_families,
-    write_families_proposal_json,
-    write_family_skeleton,
-)
-from ddrs_compose.family_workbooks import (
-    prepare_sandbox_runner_contract,
-    sync_shared_ddrs_to_workspace,
+from ddrs_compose.family_propose import propose_families, write_families_proposal_json, write_family_skeleton
+from ddrs_compose.family_workbooks import prepare_sandbox_runner_contract, sync_shared_ddrs_to_workspace
+from ddrs_compose.filter_readiness import (
+    collect_er_and_intent_warnings,
+    collect_executable_sampling_issues,
+    collect_readiness_issues,
+    enforce_compose_scope_gates,
 )
 from ddrs_compose.greenfield import write_greenfield_handoff
 from ddrs_compose.handoff import write_handoff, write_manifest
 from ddrs_compose.paths import WORKSPACE_TESTS_DDRS, RepoLayout
-from ddrs_compose.project_config import (
-    ProjectConfig,
-    ProjectConfigError,
-    SuiteEntry,
-    read_config,
+from ddrs_compose.persist_compose_policy import persist_compose_policy
+from ddrs_compose.project_config import ProjectConfig, ProjectConfigError, SuiteEntry, read_config
+from ddrs_compose.qa_intent import (
+    apply_suite_compiled_patch,
+    ensure_suite_override_section,
+    extract_qa_intent,
+    intent_fingerprints,
+    intent_staleness_warnings,
+    read_compiled_metadata,
+    write_compiled_metadata,
 )
+from ddrs_compose.rate_plan_discover import auto_event_catalog_path, load_rate_plan_summary
 from ddrs_compose.repo_gate import apply_repo_gate, check_repo_root
+from ddrs_compose.row_cap import (
+    confirm_threshold,
+    prepare_compose_profile,
+    print_row_confirmation_required,
+    row_selection_for_suite,
+)
+from ddrs_compose.row_cap import shorten_cap as shorten_cap_value
+from ddrs_compose.scope_inventory import (
+    build_scope_previews,
+    estimate_suite_row_counts,
+    preview_to_json,
+    preview_to_markdown,
+    qa_checklist_markdown,
+    write_scope_inventory_md,
+)
 from ddrs_compose.suite_discover import discover_suites, rate_plan_has_intl_groups
 from ddrs_compose.workbook_diff import diff_workbooks, plan_rows_from_intl_aoa
 from ddrs_compose.workbook_fill import fill_workbook_aoa
@@ -59,53 +86,6 @@ from ddrs_compose.workbook_subscriber import (
     resolve_workbook_path,
     try_read_config_for_b_flag,
 )
-from ddrs_compose.bulk_rating_filters import (
-    FILTERS_FILENAME,
-    BulkRatingFilters,
-    BulkRatingFiltersError,
-    apply_filters_to_profile,
-    load_filters_if_present,
-    resolve_filters_init_source,
-)
-from ddrs_compose.compose_report import (
-    ComposeSuiteResult,
-    describe_suite_filters,
-    print_compose_banner,
-    write_compose_report_md,
-)
-from ddrs_compose.scope_inventory import (
-    build_scope_previews,
-    preview_to_json,
-    preview_to_markdown,
-    qa_checklist_markdown,
-    write_scope_inventory_md,
-)
-from ddrs_compose.rate_plan_discover import auto_event_catalog_path, load_rate_plan_summary
-from ddrs_compose.er_rate_plan_common import HEADERS
-from ddrs_compose.filter_readiness import (
-    collect_er_and_intent_warnings,
-    collect_executable_sampling_issues,
-    collect_readiness_issues,
-    enforce_compose_scope_gates,
-)
-from ddrs_compose.qa_intent import (
-    apply_suite_compiled_patch,
-    ensure_suite_override_section,
-    extract_qa_intent,
-    intent_fingerprints,
-    intent_staleness_warnings,
-    read_compiled_metadata,
-    write_compiled_metadata,
-)
-from ddrs_compose.persist_compose_policy import persist_compose_policy
-from ddrs_compose.row_cap import (
-    confirm_threshold,
-    prepare_compose_profile,
-    print_row_confirmation_required,
-    row_selection_for_suite,
-    shorten_cap as shorten_cap_value,
-)
-from ddrs_compose.scope_inventory import estimate_suite_row_counts
 
 
 def _suite_profile_for_compose(

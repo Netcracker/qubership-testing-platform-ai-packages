@@ -14,8 +14,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ddrs_compose.defaults import DEFAULT_A_PARTY
 from ddrs_compose.case_selection import apply_case_selection
+from ddrs_compose.defaults import DEFAULT_A_PARTY
 from ddrs_compose.er_intl_voice import IntlVoiceParams, build_intl_voice_rows
 from ddrs_compose.er_rate_plan_compose import (
     CostcodePulseParams,
@@ -23,12 +23,8 @@ from ddrs_compose.er_rate_plan_compose import (
     build_costcode_pulse_rows,
     build_rating_band_rows,
 )
+from ddrs_compose.er_rating_catalog import STD_HEADERS_FALLBACK, CatalogSubscriberParams, build_catalog_section_rows
 from ddrs_compose.row_filter import RowFilterSpec
-from ddrs_compose.er_rating_catalog import (
-    STD_HEADERS_FALLBACK,
-    CatalogSubscriberParams,
-    build_catalog_section_rows,
-)
 
 STD_HEADERS = STD_HEADERS_FALLBACK
 

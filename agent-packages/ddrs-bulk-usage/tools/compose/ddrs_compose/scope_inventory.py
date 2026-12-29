@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -11,26 +12,18 @@ from openpyxl import load_workbook
 
 from ddrs_compose.bulk_rating_filters import (
     FILTERS_FILENAME,
-    BulkRatingFilters,
     INVENTORY_FILENAME,
+    BulkRatingFilters,
     apply_filters_to_profile,
     effective_sampling_for_suite,
     filters_human_summary,
     load_filters_if_present,
     suite_exclusion_reason,
 )
-from ddrs_compose.row_filter import RowFilterSpec, rating_element_row_ok
 from ddrs_compose.compose_readiness import profile_compose_block_reason, sync_composable_flags
 from ddrs_compose.er_profiles import ProfileContext, build_rows
 from ddrs_compose.event_type_catalog import list_event_types
 from ddrs_compose.paths import RepoLayout
-from ddrs_compose.row_cap import (
-    RowCountEstimate,
-    apply_row_cap_to_profile,
-    confirm_threshold,
-    shorten_cap,
-    strip_max_rows_from_profile,
-)
 from ddrs_compose.rate_plan_discover import (
     RATING_ELEMENT_SHEET,
     RatePlanSummary,
@@ -39,7 +32,14 @@ from ddrs_compose.rate_plan_discover import (
     load_rate_plan_summary,
     propose_suites_from_design,
 )
-from datetime import datetime, timezone
+from ddrs_compose.row_cap import (
+    RowCountEstimate,
+    apply_row_cap_to_profile,
+    confirm_threshold,
+    shorten_cap,
+    strip_max_rows_from_profile,
+)
+from ddrs_compose.row_filter import RowFilterSpec, rating_element_row_ok
 
 
 @dataclass

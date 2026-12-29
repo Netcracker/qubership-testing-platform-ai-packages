@@ -9,3 +9,6 @@ target-version = "py39"
 [lint]
 ignore = ["E203"]
 preview = true
+
+[lint.isort]
+known-first-party = ["ddrs_compose"]

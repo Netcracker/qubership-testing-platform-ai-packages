@@ -2,11 +2,7 @@ from pathlib import Path
 
 from openpyxl import Workbook
 
-from ddrs_compose.er_rating_catalog import (
-    CatalogSubscriberParams,
-    _vlr_for_tadig,
-    build_catalog_section_rows,
-)
+from ddrs_compose.er_rating_catalog import CatalogSubscriberParams, _vlr_for_tadig, build_catalog_section_rows
 
 
 def test_vlr_for_india_tadig() -> None:
