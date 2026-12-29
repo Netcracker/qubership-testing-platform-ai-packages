@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -56,6 +57,54 @@ class IntlVoiceParams:
     tc_id_prefix: str = "INT_VMO_"
 
 
+def infer_intl_source_country(
+    xref: list[list[Any]], groups: tuple[str, ...], *, today_ms: int
+) -> str:
+    """Pick SOURCE that maps the most requested destination groups (e.g. Saudi Arabia vs Home Country)."""
+    want = {g.lower() for g in groups}
+    scores: Counter[str] = Counter()
+    for r in xref[1:]:
+        dst = txt(r[1])
+        if dst.lower() not in want:
+            continue
+        band = txt(r[2])
+        if not band:
+            continue
+        # Design workbooks often list roaming catalogues (e.g. ITAGT->ROW) beside home routes.
+        if not band.lower().startswith("home->"):
+            continue
+        if len(r) > 4 and not is_active(r[4], today_ms):
+            continue
+        src = txt(r[0])
+        if src:
+            scores[src] += 1
+    if not scores:
+        return DEFAULT_SOURCE_COUNTRY
+    return scores.most_common(1)[0][0]
+
+
+def _xref_band_by_group(
+    xref: list[list[Any]],
+    *,
+    source_country: str,
+    want: set[str],
+    today_ms: int,
+) -> dict[str, str]:
+    band_by_group: dict[str, str] = {}
+    for r in xref[1:]:
+        if txt(r[0]).lower() != source_country.lower():
+            continue
+        dst = txt(r[1])
+        if dst.lower() not in want:
+            continue
+        if not txt(r[2]):
+            continue
+        if len(r) > 4 and not is_active(r[4], today_ms):
+            continue
+        band_by_group[dst] = txt(r[2])
+    return band_by_group
+
+
 def build_intl_voice_rows(catalog_path: Path, params: IntlVoiceParams | None = None) -> list[list[Any]]:
     p = params or IntlVoiceParams()
     wb = load_workbook(catalog_path, read_only=True, data_only=True)
@@ -70,18 +119,17 @@ def build_intl_voice_rows(catalog_path: Path, params: IntlVoiceParams | None = N
     want = {g.lower() for g in p.groups}
     today_ms = today_utc_ms()
 
-    band_by_group: dict[str, str] = {}
-    for r in xref[1:]:
-        if txt(r[0]).lower() != p.source_country.lower():
-            continue
-        dst = txt(r[1])
-        if dst.lower() not in want:
-            continue
-        if not txt(r[2]):
-            continue
-        if len(r) > 4 and not is_active(r[4], today_ms):
-            continue
-        band_by_group[dst] = txt(r[2])
+    source_country = p.source_country
+    band_by_group = _xref_band_by_group(
+        xref, source_country=source_country, want=want, today_ms=today_ms
+    )
+    if not band_by_group:
+        inferred = infer_intl_source_country(xref, p.groups, today_ms=today_ms)
+        if inferred.lower() != source_country.lower():
+            source_country = inferred
+            band_by_group = _xref_band_by_group(
+                xref, source_country=source_country, want=want, today_ms=today_ms
+            )
 
     pulse = 60
     for r in costing[1:]:
