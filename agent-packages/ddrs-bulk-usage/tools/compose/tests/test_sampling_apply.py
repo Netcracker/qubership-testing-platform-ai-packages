@@ -45,9 +45,7 @@ def test_apply_er_strategy_override() -> None:
 
 
 def test_suite_has_executable_sampling() -> None:
-    assert not suite_has_executable_sampling(
-        SuiteOverride(suite_id="x", entries={"intent_note": "only human"})
-    )
+    assert not suite_has_executable_sampling(SuiteOverride(suite_id="x", entries={"intent_note": "only human"}))
     assert suite_has_executable_sampling(
         SuiteOverride(suite_id="x", entries={"sampling_preset": "roaming_voice_home_bands"})
     )

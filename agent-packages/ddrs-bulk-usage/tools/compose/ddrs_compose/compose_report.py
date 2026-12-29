@@ -69,11 +69,7 @@ def print_compose_banner(
         print(f"Rows after filters (no cap): {filtered_row_count}", file=file)
     elif estimated_rows is not None:
         print(f"Rows after filters (no cap): {estimated_rows}", file=file)
-    if (
-        rows_if_shortened is not None
-        and filtered_row_count is not None
-        and rows_if_shortened != filtered_row_count
-    ):
+    if rows_if_shortened is not None and filtered_row_count is not None and rows_if_shortened != filtered_row_count:
         print(f"Rows if shortened to cap: {rows_if_shortened}", file=file)
     print("Filters:", file=file)
     for line in describe_suite_filters(cfg, suite):
@@ -105,13 +101,9 @@ def write_compose_report_md(
             filt += "…"
         warn = "; ".join(r.warnings) or "-"
         if r.skipped:
-            lines.append(
-                f"| {r.suite_id} | {wb} | skipped | - | {r.skip_reason} | - |"
-            )
+            lines.append(f"| {r.suite_id} | {wb} | skipped | - | {r.skip_reason} | - |")
         else:
-            lines.append(
-                f"| {r.suite_id} | `{wb}` | {r.row_count} | {r.er_strategy} | {filt or '-'} | {warn} |"
-            )
+            lines.append(f"| {r.suite_id} | `{wb}` | {r.row_count} | {r.er_strategy} | {filt or '-'} | {warn} |")
     lines.append("")
     if runner_validate_skipped:
         lines.extend(

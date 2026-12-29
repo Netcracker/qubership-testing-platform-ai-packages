@@ -149,19 +149,14 @@ def intent_staleness_warnings(path: Path) -> list[str]:
         return []
     if meta.is_empty():
         return [
-            "QA intent is present but Compiled metadata is empty — "
-            "agent must compile executable sections in this run"
+            "QA intent is present but Compiled metadata is empty — agent must compile executable sections in this run"
         ]
     scope_sha, er_sha = intent_fingerprints(intent)
     warns: list[str] = []
     if intent.raw_scope and meta.intent_scope_sha256 and meta.intent_scope_sha256 != scope_sha:
-        warns.append(
-            "QA intent — scope changed since last compile — agent must refresh compiled layer 1"
-        )
+        warns.append("QA intent — scope changed since last compile — agent must refresh compiled layer 1")
     if intent.raw_er and meta.intent_er_sha256 and meta.intent_er_sha256 != er_sha:
-        warns.append(
-            "QA intent — ER changed since last compile — agent must refresh per-suite overrides"
-        )
+        warns.append("QA intent — ER changed since last compile — agent must refresh per-suite overrides")
     return warns
 
 

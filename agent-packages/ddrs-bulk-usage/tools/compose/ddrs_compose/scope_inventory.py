@@ -113,11 +113,7 @@ def _row_count_from_profile(
         try:
             body = dict(profile_body)
             wb_ref = body.get("rate_plan_workbook")
-            if (
-                not isinstance(wb_ref, str)
-                or not wb_ref
-                or wb_ref.startswith("$design_sources.")
-            ):
+            if not isinstance(wb_ref, str) or not wb_ref or wb_ref.startswith("$design_sources."):
                 body["rate_plan_workbook"] = str(rate_plan.resolve())
             sync_composable_flags(body)
             if profile_compose_block_reason(body):
@@ -130,9 +126,7 @@ def _row_count_from_profile(
             return max(0, len(rows) - 1)
         except Exception:
             rf = RowFilterSpec.from_profile_row_filter(
-                profile_body.get("row_filter")
-                if isinstance(profile_body.get("row_filter"), dict)
-                else None
+                profile_body.get("row_filter") if isinstance(profile_body.get("row_filter"), dict) else None
             )
             return _count_rating_element_rows(rate_plan, design_filter, row_filter=rf)
     return None
@@ -147,18 +141,12 @@ def estimate_suite_row_counts(
     cap: int = 200,
 ) -> RowCountEstimate:
     uncapped_body = strip_max_rows_from_profile(profile_body)
-    uncapped = _row_count_from_profile(
-        rate_plan, uncapped_body, design_filter=design_filter, repo_root=repo_root
-    )
-    executable = _row_count_from_profile(
-        rate_plan, profile_body, design_filter=design_filter, repo_root=repo_root
-    )
+    uncapped = _row_count_from_profile(rate_plan, uncapped_body, design_filter=design_filter, repo_root=repo_root)
+    executable = _row_count_from_profile(rate_plan, profile_body, design_filter=design_filter, repo_root=repo_root)
     shortened: int | None = None
     if uncapped is not None and uncapped > cap:
         capped_body = apply_row_cap_to_profile(uncapped_body, cap)
-        shortened = _row_count_from_profile(
-            rate_plan, capped_body, design_filter=design_filter, repo_root=repo_root
-        )
+        shortened = _row_count_from_profile(rate_plan, capped_body, design_filter=design_filter, repo_root=repo_root)
     elif uncapped is not None:
         shortened = uncapped
     return RowCountEstimate(
@@ -320,9 +308,7 @@ def write_scope_inventory_md(
         notes = pr.exclusion_reason or "; ".join(pr.warnings) or "-"
         filt = str(pr.filtered_row_count) if pr.filtered_row_count is not None else "n/a"
         short = str(pr.rows_if_shortened) if pr.rows_if_shortened is not None else "n/a"
-        lines.append(
-            f"| {pr.suite_id} | {pr.scope_status} | {filt} | {short} | `{pr.workbook_output}` | {notes} |"
-        )
+        lines.append(f"| {pr.suite_id} | {pr.scope_status} | {filt} | {short} | `{pr.workbook_output}` | {notes} |")
     lines.append("")
     if filters:
         lines.extend(["## Active filter summary", ""])
@@ -358,9 +344,7 @@ def qa_checklist_markdown(
         filt = str(pr.filtered_row_count) if pr.filtered_row_count is not None else "n/a"
         short = str(pr.rows_if_shortened) if pr.rows_if_shortened is not None else "n/a"
         note = pr.exclusion_reason or ("confirm row_selection" if pr.needs_row_confirmation else "-")
-        lines.append(
-            f"| {pr.suite_id} | {pr.scope_status} | {filt} | {short} | {note} |"
-        )
+        lines.append(f"| {pr.suite_id} | {pr.scope_status} | {filt} | {short} | {note} |")
     lines.extend(["", "### Executable sampling (from bulk-rating-filters.md)", ""])
     for pr in previews:
         if pr.scope_status != "included":
@@ -370,9 +354,7 @@ def qa_checklist_markdown(
         cap = samp.get("max_rows")
         cap_s = str(cap) if cap is not None else "(no cap)"
         rows = pr.filtered_row_count if pr.filtered_row_count is not None else "n/a"
-        lines.append(
-            f"- **{pr.suite_id}**: preset `{preset}`, executable rows {rows}, max_rows {cap_s}"
-        )
+        lines.append(f"- **{pr.suite_id}**: preset `{preset}`, executable rows {rows}, max_rows {cap_s}")
         if samp.get("band_allow_patterns"):
             lines.append(f"  - band_allow: {samp.get('band_allow_patterns')}")
         if samp.get("cost_groups"):

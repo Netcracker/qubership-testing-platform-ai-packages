@@ -64,9 +64,7 @@ def test_normalize_subscriber_bindings_strips_bom(tmp_path: Path) -> None:
     from ddrs_compose.workbook_subscriber import normalize_subscriber_bindings_file
 
     path = tmp_path / "subscriber-bindings.json"
-    path.write_bytes(
-        b"\xef\xbb\xbf" + b'{"version":1,"workbooks":{"a.xlsx":{"calling_number":"100222"}}}\n'
-    )
+    path.write_bytes(b"\xef\xbb\xbf" + b'{"version":1,"workbooks":{"a.xlsx":{"calling_number":"100222"}}}\n')
     assert normalize_subscriber_bindings_file(path) is True
     assert not path.read_bytes().startswith(b"\xef\xbb\xbf")
     b = load_subscriber_bindings(path)
@@ -166,11 +164,7 @@ def test_persist_plan_updates_subscriber(tmp_path: Path) -> None:
     bindings = SubscriberBindings(
         version=1,
         default=SubscriberTriple(calling_number="100000", imsi="001000", account_number="1"),
-        workbooks={
-            "intl.xlsx": SubscriberTriple(
-                calling_number="100111", imsi="001111", account_number="2"
-            )
-        },
+        workbooks={"intl.xlsx": SubscriberTriple(calling_number="100111", imsi="001111", account_number="2")},
     )
     out = persist_subscribers_to_plan(layout, bindings, workbook_basenames={"intl.xlsx"})
     raw = json.loads(out.read_text(encoding="utf-8"))

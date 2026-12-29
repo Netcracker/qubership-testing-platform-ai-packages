@@ -28,9 +28,7 @@ def _placeholder_issues(items: list[NamedItem], *, label: str) -> list[str]:
     out: list[str] = []
     for item in items:
         if is_placeholder_name(item.name):
-            out.append(
-                f"{label}: placeholder item {item.name!r} — replace with QA-agreed name or remove"
-            )
+            out.append(f"{label}: placeholder item {item.name!r} — replace with QA-agreed name or remove")
     return out
 
 
@@ -38,9 +36,7 @@ def _allow_placeholder_issues(allow: list[str], *, label: str) -> list[str]:
     out: list[str] = []
     for name in allow:
         if is_placeholder_name(name):
-            out.append(
-                f"{label}: placeholder in allow list {name!r} — replace with QA-agreed name"
-            )
+            out.append(f"{label}: placeholder in allow list {name!r} — replace with QA-agreed name")
     return out
 
 
@@ -54,9 +50,7 @@ def collect_readiness_issues(
     warns: list[str] = []
 
     if not filters_file_exists or filters is None:
-        blocks.append(
-            f"Missing `{FILTERS_FILENAME}` — run `init-filters --rate-plan <path>` and agree scope with QA"
-        )
+        blocks.append(f"Missing `{FILTERS_FILENAME}` — run `init-filters --rate-plan <path>` and agree scope with QA")
         return blocks, warns
 
     strict = filters.require_filters
@@ -78,9 +72,7 @@ def collect_readiness_issues(
 
     for seg, params in filters.charge_segment_constraints.items():
         if is_placeholder_name(seg):
-            blocks.append(
-                f"Charge segment constraint uses placeholder {seg!r} — use a real segment name"
-            )
+            blocks.append(f"Charge segment constraint uses placeholder {seg!r} — use a real segment name")
         if not params:
             warns.append(f"Charge segment constraint {seg!r} has no parameters")
 
@@ -227,7 +219,9 @@ def enforce_compose_scope_gates(
         return True, []
 
     if blocks:
-        filters_rel = filters_path.relative_to(layout_repo_root).as_posix() if filters_path.is_file() else FILTERS_FILENAME
+        filters_rel = (
+            filters_path.relative_to(layout_repo_root).as_posix() if filters_path.is_file() else FILTERS_FILENAME
+        )
         inv = workspace_design_dir / INVENTORY_FILENAME
         inventory_rel = inv.relative_to(layout_repo_root).as_posix() if inv.is_file() else INVENTORY_FILENAME
         print_scope_approval_required(

@@ -89,9 +89,7 @@ class DiscoveryReport:
             f"Draft: `{self.draft_path.as_posix()}`",
         ]
         if self.existing_project_config:
-            lines.append(
-                f"Existing project config preserved: `{self.existing_project_config.as_posix()}`"
-            )
+            lines.append(f"Existing project config preserved: `{self.existing_project_config.as_posix()}`")
         lines.append("")
         if self.event_types:
             lines.append("")
@@ -102,12 +100,8 @@ class DiscoveryReport:
         if self.filters_path:
             lines.append(f"Filters: `{self.filters_path.as_posix()}`")
         lines.append("")
-        lines.append(
-            "| Suite | Family | Usage types | ER profile | Scope | Est. rows | Compose | Workbook |"
-        )
-        lines.append(
-            "|-------|--------|-------------|------------|-------|-----------|---------|----------|"
-        )
+        lines.append("| Suite | Family | Usage types | ER profile | Scope | Est. rows | Compose | Workbook |")
+        lines.append("|-------|--------|-------------|------------|-------|-----------|---------|----------|")
         composable = set(self.composable_suites)
         for s in self.suites:
             sid = s["id"]
@@ -375,13 +369,9 @@ def _build_draft_from_design(
     catalog_events: list[str] | None = None
     if event_catalog:
         catalog_events = list_event_types(event_catalog)
-    proposals, _summary, event_labels = propose_suites_from_design(
-        rate_plan, catalog_event_types=catalog_events
-    )
+    proposals, _summary, event_labels = propose_suites_from_design(rate_plan, catalog_event_types=catalog_events)
     workspace_bulk = layout.workspace_root / "shared-ddrs" / "bulk"
-    write_suite_family_blueprints(
-        workspace_bulk, proposals, force=write_families_force
-    )
+    write_suite_family_blueprints(workspace_bulk, proposals, force=write_families_force)
     suites, er_profiles, composable, pending, notes = proposals_to_draft_payload(
         layout,
         proposals,
@@ -392,11 +382,7 @@ def _build_draft_from_design(
     notes.extend(_overlay_qa_import_profiles(suites, er_profiles, allow_qa_import=allow_qa_import))
     for body in er_profiles.values():
         sync_composable_flags(body)
-    composable = [
-        s["id"]
-        for s in suites
-        if er_profiles.get(s["er_profile"], {}).get("composable") is True
-    ]
+    composable = [s["id"] for s in suites if er_profiles.get(s["er_profile"], {}).get("composable") is True]
     pending = [s["id"] for s in suites if s["id"] not in composable]
     notes.append(
         f"Wrote {len(proposals)} sandbox family.json under "
@@ -425,13 +411,9 @@ def _build_draft_family_first(
         for variant_name, variant_body in variants.items():
             usage_types = list(variant_body.get("usage_types") or [])
             suite_id = _suite_id_for(family, variant_name)
-            template = _proposal_template(
-                family.folder, variant_name, allow_qa_import=allow_qa_import
-            )
+            template = _proposal_template(family.folder, variant_name, allow_qa_import=allow_qa_import)
             workbook_name = (
-                template.workbook_name
-                if template is not None
-                else _default_workbook(family.folder, variant_name)
+                template.workbook_name if template is not None else _default_workbook(family.folder, variant_name)
             )
             if template is not None:
                 profile_name = template.er_profile_name
@@ -613,9 +595,7 @@ def build_draft(
         pending_profile_suites=pending,
         composable_suites=composable,
         event_types=event_labels,
-        existing_project_config=(
-            project_config_path(layout) if project_config_path(layout).is_file() else None
-        ),
+        existing_project_config=(project_config_path(layout) if project_config_path(layout).is_file() else None),
         notes=notes,
         suite_scope=suite_scope,
         suite_estimated_rows=suite_estimated_rows,
@@ -633,9 +613,7 @@ def discover_to_sandbox(
     force: bool = False,
 ) -> DiscoveryReport:
     if not rate_plan:
-        raise ValueError(
-            "discover-suites requires --rate-plan (design → event types → suites → family blueprints)"
-        )
+        raise ValueError("discover-suites requires --rate-plan (design → event types → suites → family blueprints)")
     layout.ensure_workspace_dirs()
     existing: dict[str, Any] | None = None
     project_path = project_config_path(layout)

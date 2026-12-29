@@ -84,9 +84,7 @@ def resolve_preset_id(name: str) -> str:
     key = name.strip()
     if key in PRESETS:
         return key
-    raise SamplingPresetError(
-        f"unknown sampling_preset {key!r} (known: {', '.join(known_preset_names())})"
-    )
+    raise SamplingPresetError(f"unknown sampling_preset {key!r} (known: {', '.join(known_preset_names())})")
 
 
 def known_preset_names() -> list[str]:

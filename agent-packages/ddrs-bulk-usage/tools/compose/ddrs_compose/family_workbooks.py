@@ -208,8 +208,8 @@ def _union_usage_types(design: list[Any], canonical: list[Any]) -> list[str]:
 def merge_canonical_family_values(layout: RepoLayout) -> list[str]:
     """Fill empty sandbox `variants[*].values` from canonical `tests-ddrs` (brownfield).
 
-    Design-first blueprints keep rate-plan `usage_types`; OCS constants (MSC_NUMBER, …)
-  only exist in canonical or after adapt-template.
+      Design-first blueprints keep rate-plan `usage_types`; OCS constants (MSC_NUMBER, …)
+    only exist in canonical or after adapt-template.
     """
     src_bulk = layout.canonical_root / "shared-ddrs" / "bulk"
     dst_bulk = layout.workspace_root / "shared-ddrs" / "bulk"

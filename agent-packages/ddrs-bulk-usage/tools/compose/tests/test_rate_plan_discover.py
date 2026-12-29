@@ -21,7 +21,9 @@ def _write_sample_rate_plan(path: Path) -> None:
     re.append(["rd"] + ["Roaming Data"] + [""] * 16 + ["Roaming Data Charges"])
     re.append(["sms"] + ["MO Usage"] + [""] * 16 + ["SMS Charges"])
     cc = wb.create_sheet("Costcode")
-    cc.append(["Costcode name", "Costcode", "Start date", "End date", "desc", "Cost group", "band", "cat", "Banding model"])
+    cc.append(
+        ["Costcode name", "Costcode", "Start date", "End date", "desc", "Cost group", "band", "cat", "Banding model"]
+    )
     cc.append(["pk", "92", None, None, "", "Pakistan", "x", "MNO", "Non-Roaming Banding model"])
     wb.save(path)
 

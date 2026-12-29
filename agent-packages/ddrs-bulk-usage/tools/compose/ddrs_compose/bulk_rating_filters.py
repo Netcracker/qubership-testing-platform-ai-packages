@@ -294,9 +294,7 @@ def parse_bulk_rating_filters(path: Path) -> BulkRatingFilters:
                     elif val in ("shorten", "full"):
                         out.row_selection = val
                     else:
-                        raise BulkRatingFiltersError(
-                            f"line {i}: row_selection must be shorten or full"
-                        )
+                        raise BulkRatingFiltersError(f"line {i}: row_selection must be shorten or full")
                 elif key == "use_persisted_compose_policy":
                     out.use_persisted_compose_policy = val in ("true", "yes", "1")
 
@@ -450,8 +448,7 @@ def effective_sampling_for_suite(
         "cost_groups": profile_body.get("cost_groups"),
         "band_allow_patterns": rf.get("band_allow_patterns") or profile_body.get("band_allow_patterns"),
         "band_deny_patterns": rf.get("band_deny_patterns") or profile_body.get("band_deny_patterns"),
-        "charge_segment_contains": rf.get("charge_segment_contains")
-        or profile_body.get("charge_segment_contains"),
+        "charge_segment_contains": rf.get("charge_segment_contains") or profile_body.get("charge_segment_contains"),
         "max_rows": max_rows,
         "er_strategy": profile_body.get("type") or "",
         "er_preset": (ov.entries.get("er_preset") if ov else "") or "",
@@ -577,20 +574,11 @@ def filters_human_summary(filters: BulkRatingFilters | None) -> list[str]:
     if filters.rate_plan_deny_patterns:
         lines.append(f"rate plan deny patterns: {', '.join(filters.rate_plan_deny_patterns)}")
     if filters.rate_plans_exclude:
-        lines.append(
-            "rate plans exclude: "
-            + ", ".join(f"{i.name}" for i in filters.rate_plans_exclude)
-        )
+        lines.append("rate plans exclude: " + ", ".join(f"{i.name}" for i in filters.rate_plans_exclude))
     if filters.event_classes_exclude:
-        lines.append(
-            "event classes exclude: "
-            + ", ".join(f"{i.name}" for i in filters.event_classes_exclude)
-        )
+        lines.append("event classes exclude: " + ", ".join(f"{i.name}" for i in filters.event_classes_exclude))
     if filters.charge_segments_exclude:
-        lines.append(
-            "charge segments exclude: "
-            + ", ".join(f"{i.name}" for i in filters.charge_segments_exclude)
-        )
+        lines.append("charge segments exclude: " + ", ".join(f"{i.name}" for i in filters.charge_segments_exclude))
     lines.append(f"row_confirm_threshold: {filters.row_confirm_threshold}")
     lines.append(f"shorten_cap: {filters.shorten_cap}")
     if filters.row_selection:

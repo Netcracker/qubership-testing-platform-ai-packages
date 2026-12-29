@@ -220,8 +220,7 @@ def cmd_discover_suites(args: argparse.Namespace) -> int:
         )
     if report.pending_profile_suites:
         print(
-            "NOTE: discovered; rate-plan compose recipe pending: "
-            + ", ".join(report.pending_profile_suites),
+            "NOTE: discovered; rate-plan compose recipe pending: " + ", ".join(report.pending_profile_suites),
             file=sys.stderr,
         )
         print(
@@ -283,9 +282,7 @@ def _compose_one(
     profile_override: dict[str, Any] | None = None,
 ) -> dict[str, str]:
     if suite.er_profile == "TBD" or not suite.er_profile:
-        raise ErProfileError(
-            f"suite {suite.id!r} has no er_profile — edit the draft before compose"
-        )
+        raise ErProfileError(f"suite {suite.id!r} has no er_profile — edit the draft before compose")
     profile = profile_override if profile_override is not None else cfg.resolve_profile(suite)
     sync_composable_flags(profile)
     block = profile_compose_block_reason(profile)
@@ -359,9 +356,7 @@ def _emit_handoff(
     if compose_report_path:
         manifest["compose_report"] = compose_report_path.relative_to(layout.repo_root).as_posix()
     if subscriber_step is not None:
-        manifest["subscriber_bindings_path"] = subscriber_step.bindings_path.relative_to(
-            layout.repo_root
-        ).as_posix()
+        manifest["subscriber_bindings_path"] = subscriber_step.bindings_path.relative_to(layout.repo_root).as_posix()
         manifest["subscriber_bindings_synced"] = subscriber_step.synced
         manifest["subscriber_bindings_applied"] = subscriber_step.applied
         if subscriber_step.applied_workbooks:
@@ -613,9 +608,7 @@ def run_compose_suites(
         try:
             base_profile = _suite_profile_for_compose(cfg, suite, filters)
             sel = row_selection_for_suite(filters, suite.id, cli_selection=row_selection)
-            compose_profile = prepare_compose_profile(
-                base_profile, selection=sel, cap=cap
-            )
+            compose_profile = prepare_compose_profile(base_profile, selection=sel, cap=cap)
             row_result = _compose_one(
                 layout,
                 cfg,
@@ -674,8 +667,7 @@ def run_compose_suites(
     )
     if skipped_not_composable and composable_only and not only_set:
         print(
-            "Skipped (not composable with installed package): "
-            + ", ".join(skipped_not_composable),
+            "Skipped (not composable with installed package): " + ", ".join(skipped_not_composable),
             file=sys.stderr,
         )
     if failures:
@@ -984,11 +976,7 @@ def cmd_persist_compose_policy(args: argparse.Namespace) -> int:
 def cmd_normalize_subscriber_bindings(args: argparse.Namespace) -> int:
     layout = RepoLayout.from_repo(Path(args.repo_root), args.workspace_root, args.canonical_root)
     layout.ensure_workspace_dirs()
-    bindings_path = (
-        Path(args.bindings_file).resolve()
-        if args.bindings_file
-        else default_bindings_path(layout)
-    )
+    bindings_path = Path(args.bindings_file).resolve() if args.bindings_file else default_bindings_path(layout)
     try:
         changed = normalize_subscriber_bindings_file(bindings_path)
     except SubscriberBindingsError as exc:
@@ -1007,11 +995,7 @@ def cmd_apply_subscribers(args: argparse.Namespace) -> int:
     layout.ensure_workspace_dirs()
     cfg = try_read_config_for_b_flag(layout)
 
-    bindings_path = (
-        Path(args.bindings_file).resolve()
-        if args.bindings_file
-        else default_bindings_path(layout)
-    )
+    bindings_path = Path(args.bindings_file).resolve() if args.bindings_file else default_bindings_path(layout)
     bindings = None
     if bindings_path.is_file():
         try:
@@ -1064,12 +1048,7 @@ def cmd_apply_subscribers(args: argparse.Namespace) -> int:
         emit_json=True,
     )
 
-    if (
-        getattr(args, "persist_plan", False)
-        and bindings is not None
-        and successes
-        and not dry_run
-    ):
+    if getattr(args, "persist_plan", False) and bindings is not None and successes and not dry_run:
         plan_path = persist_subscribers_to_plan(
             layout,
             bindings,

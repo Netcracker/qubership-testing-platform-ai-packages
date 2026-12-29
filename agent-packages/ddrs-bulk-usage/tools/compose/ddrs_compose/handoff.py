@@ -54,9 +54,11 @@ def write_handoff(
         ws = row.get("workspace", "")
         canon = row.get("canonical", "")
         if ws:
-            target = layout.promote_target(Path(ws)).as_posix() if Path(ws).is_absolute() else (
-                layout.canonical_root / Path(ws).name
-            ).as_posix()
+            target = (
+                layout.promote_target(Path(ws)).as_posix()
+                if Path(ws).is_absolute()
+                else (layout.canonical_root / Path(ws).name).as_posix()
+            )
             if row.get("relative_under_workspace"):
                 rel = row["relative_under_workspace"]
                 target = (layout.canonical_root / rel).as_posix()
@@ -94,8 +96,7 @@ def write_handoff(
                 "## Validate (sandbox)",
                 "",
                 "```bash",
-                validate_cmd
-                or "python tools/ddrs/ddrs.pyz validate ddrs-bulk-usage/tests-ddrs/input/<book>.xlsx",
+                validate_cmd or "python tools/ddrs/ddrs.pyz validate ddrs-bulk-usage/tests-ddrs/input/<book>.xlsx",
                 "```",
                 "",
                 "## Optional run (reads Seagull from canonical ddrs-local.json)",

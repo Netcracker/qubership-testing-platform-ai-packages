@@ -495,9 +495,7 @@ def propose_suites_from_design(
         event_names = [e for e in rule.product_event_types if e]
         if catalog_event_types:
             extra = [
-                e
-                for e in catalog_event_types
-                if any(token in e.lower() for token in ("voice", "data", "sms", "roam"))
+                e for e in catalog_event_types if any(token in e.lower() for token in ("voice", "data", "sms", "roam"))
             ]
             for e in extra:
                 if e not in event_names:

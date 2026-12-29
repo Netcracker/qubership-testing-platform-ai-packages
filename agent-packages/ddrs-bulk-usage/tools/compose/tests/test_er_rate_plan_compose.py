@@ -55,17 +55,19 @@ def _write_costcode_workbook(path: Path, codes: list[tuple[str, str]]) -> None:
     wb.remove(wb.active)
 
     cc = wb.create_sheet("Costcode")
-    cc.append([
-        "Costcode name",
-        "Costcode",
-        "Start date",
-        "End date",
-        "desc",
-        "Cost group",
-        "Cost band",
-        "cat",
-        "Banding model",
-    ])
+    cc.append(
+        [
+            "Costcode name",
+            "Costcode",
+            "Start date",
+            "End date",
+            "desc",
+            "Cost group",
+            "Cost band",
+            "cat",
+            "Banding model",
+        ]
+    )
     for code, band in codes:
         cc.append(["n", code, None, None, "", "Free Serv number", band, "MNO", "Non-Roaming Banding model"])
 

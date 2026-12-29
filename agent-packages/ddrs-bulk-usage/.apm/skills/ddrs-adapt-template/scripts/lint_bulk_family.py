@@ -24,14 +24,30 @@ PARAMETER_NAME = re.compile(r"[A-Z][A-Z0-9_]*")
 TOKEN = re.compile(r"@@([A-Z][A-Z0-9_]*)@@")
 KINDS = frozenset({"voice", "data", "sms"})
 
-OCTET_TOKENS = frozenset({
-    "OCTETS_U_TOTAL", "OCTETS_U_INPUT", "OCTETS_U_OUTPUT",
-    "OCTETS_T_TOTAL", "OCTETS_T_INPUT", "OCTETS_T_OUTPUT",
-})
-COMMON_TOKENS = frozenset({
-    "SESSION_ID", "DESTINATION_HOST", "DESTINATION_PORT", "EVENT_TS_I", "CALL_TIMEOUT_MS",
-    "MSISDN", "CALLING_PARTY", "CALLED_PARTY", "IMSI", "RATING_GROUP",
-})
+OCTET_TOKENS = frozenset(
+    {
+        "OCTETS_U_TOTAL",
+        "OCTETS_U_INPUT",
+        "OCTETS_U_OUTPUT",
+        "OCTETS_T_TOTAL",
+        "OCTETS_T_INPUT",
+        "OCTETS_T_OUTPUT",
+    }
+)
+COMMON_TOKENS = frozenset(
+    {
+        "SESSION_ID",
+        "DESTINATION_HOST",
+        "DESTINATION_PORT",
+        "EVENT_TS_I",
+        "CALL_TIMEOUT_MS",
+        "MSISDN",
+        "CALLING_PARTY",
+        "CALLED_PARTY",
+        "IMSI",
+        "RATING_GROUP",
+    }
+)
 KIND_TOKENS = {
     "voice": COMMON_TOKENS | {"EVENT_TS_U", "EVENT_TS_T", "CC_TIME"},
     "data": COMMON_TOKENS | {"EVENT_TS_U", "EVENT_TS_T"} | OCTET_TOKENS,
@@ -121,7 +137,7 @@ def lint_family_dir(family_dir: Path, variant: str | None = None) -> list[str]:
         conf_tpl = conf_path.read_text(encoding="utf-8")
 
     for name, spec in variants.items():
-        where = f'variants.{name}'
+        where = f"variants.{name}"
         if not VARIANT_NAME.fullmatch(name):
             _err(problems, f"{where}: name must match [a-z0-9][a-z0-9-]*")
             continue

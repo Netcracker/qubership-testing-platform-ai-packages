@@ -251,9 +251,7 @@ def _matrix_fill(profile: dict[str, Any], ctx: ProfileContext) -> list[list[Any]
     """
     rows = profile.get("rows")
     if not isinstance(rows, list) or len(rows) < 2:
-        raise ErProfileError(
-            "matrix-fill: `rows` must be an AoA with at least a header row + 1 data row"
-        )
+        raise ErProfileError("matrix-fill: `rows` must be an AoA with at least a header row + 1 data row")
     header = rows[0]
     if not isinstance(header, list) or not header:
         raise ErProfileError("matrix-fill: first element of `rows` must be a header list")

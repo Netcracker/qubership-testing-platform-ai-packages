@@ -33,9 +33,7 @@ def _set_compose_policy_line(lines: list[str], key: str, value: str) -> list[str
         if not any(l.strip().lower().startswith("## compose policy") for l in out):
             out.extend(["", "## Compose policy", ""])
         else:
-            idx = next(
-                i for i, l in enumerate(out) if l.strip().lower().startswith("## compose policy")
-            )
+            idx = next(i for i, l in enumerate(out) if l.strip().lower().startswith("## compose policy"))
             out.insert(idx + 1, "")
         out.append(f"{key}: {value}")
     return out

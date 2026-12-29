@@ -154,9 +154,7 @@ def parse_config(
             raise ProjectConfigError(f"{source_path}: suites[{i}].workbook.output is required")
         _check_sandbox_output(output, layout, source_path)
         if output in seen_outputs:
-            raise ProjectConfigError(
-                f"{source_path}: duplicate workbook.output across suites: {output}"
-            )
+            raise ProjectConfigError(f"{source_path}: duplicate workbook.output across suites: {output}")
         seen_outputs.add(output)
 
         er_profile = s.get("er_profile")
@@ -199,9 +197,7 @@ def write_sandbox_draft(
     path = sandbox_config_path(layout)
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.is_file() and not force:
-        raise ProjectConfigError(
-            f"sandbox draft already exists: {path}. Re-run with --force to replace it."
-        )
+        raise ProjectConfigError(f"sandbox draft already exists: {path}. Re-run with --force to replace it.")
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     return path
 

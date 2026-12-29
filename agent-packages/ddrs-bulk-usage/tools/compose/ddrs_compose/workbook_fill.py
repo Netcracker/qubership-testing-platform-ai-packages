@@ -9,6 +9,7 @@ from typing import Any
 
 from openpyxl import Workbook, load_workbook
 
+
 def run_xlsx_template(repo_root: Path, out_path: Path) -> None:
     pyz = repo_root / "tools" / "ddrs" / "ddrs.pyz"
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -19,7 +20,9 @@ def run_xlsx_template(repo_root: Path, out_path: Path) -> None:
     )
 
 
-def fill_workbook_aoa(out_path: Path, rows: list[list[Any]], *, use_template: bool = False, repo_root: Path | None = None) -> None:
+def fill_workbook_aoa(
+    out_path: Path, rows: list[list[Any]], *, use_template: bool = False, repo_root: Path | None = None
+) -> None:
     if not rows:
         raise ValueError("rows must include a header row")
     headers = [str(h) for h in rows[0]]

@@ -15,7 +15,33 @@ def _minimal_rate_plan(path: Path) -> None:
     ws2.append(["From", "To", "Band", "x", "End"])
     ws2.append(["Home Country", "Pakistan", "Home->Pakistan", "", ""])
     ws3 = wb.create_sheet("RatingElement")
-    ws3.append(["Band", "Class", "x", "End", "x2", "x3", "x4", "Rate", "x5", "x6", "x7", "x8", "x9", "x10", "x11", "x12", "x13", "x14", "x15", "x16", "x17", "x18", "Plan"])
+    ws3.append(
+        [
+            "Band",
+            "Class",
+            "x",
+            "End",
+            "x2",
+            "x3",
+            "x4",
+            "Rate",
+            "x5",
+            "x6",
+            "x7",
+            "x8",
+            "x9",
+            "x10",
+            "x11",
+            "x12",
+            "x13",
+            "x14",
+            "x15",
+            "x16",
+            "x17",
+            "x18",
+            "Plan",
+        ]
+    )
     plan_row = [""] * 19
     plan_row[0] = "Home->Pakistan"
     plan_row[1] = "MO Usage"

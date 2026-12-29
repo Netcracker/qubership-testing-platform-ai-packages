@@ -340,12 +340,7 @@ def after_compose_subscriber_step(
         except SubscriberBindingsError as exc:
             print(f"WARNING: subscriber bindings: {exc}", file=sys.stderr)
 
-    if (
-        allow_apply
-        and bindings is not None
-        and bindings_has_actionable(bindings)
-        and composed_paths
-    ):
+    if allow_apply and bindings is not None and bindings_has_actionable(bindings) and composed_paths:
         successes, skipped = apply_subscribers_to_paths(
             layout,
             cfg,
