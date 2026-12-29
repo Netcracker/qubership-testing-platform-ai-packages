@@ -1,0 +1,4 @@
+# Used by super-linter SPELL_CODESPELL (SPELL_CODESPELL_CONFIG_FILE in super-linter.env).
+# nd — Excel column EVENT COST AR (ND); vas — value-added services; som — Somalia TADIG in er_rating_catalog.
+[codespell]
+ignore-words-list = nd,som,vas
