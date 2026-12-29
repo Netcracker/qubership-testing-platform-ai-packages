@@ -18,18 +18,14 @@ for the workbook, the environment, and the Seagull path.
 Take the first one that exists, in this order:
 
 1. A path the user gives in the request.
+2. The environment variable `SEAGULL_BINARY`.
+3. Field `seagull` in `tests-ddrs/ddrs-local.JSON` (listed in `.gitignore` as `**/ddrs-local.JSON`; per developer, no secrets). Example:
 
-1. The environment variable `SEAGULL_BINARY`.
-
-1. `tests-ddrs/ddrs-local.JSON`, field `seagull`:
-
-   ```json
-   { "seagull": "C:\\path\\to\\Seagull\\seagull.exe" }
+```json
+{ "seagull": "C:\\path\\to\\Seagull\\seagull.exe" }
 ```
 
-   This file is listed in `.gitignore` (`**/ddrs-local.JSON`). Keep it per developer. It holds no secrets.
-
-1. `../Seagull/seagull.exe` (the default the `.bat` uses, next to the test repository).
+4. `../Seagull/seagull.exe` (the default the `.bat` uses, next to the test repository).
 
 If none exists, ask the user for the path and offer to save it to `tests-ddrs/ddrs-local.JSON`. Write only after
 the user agrees. `ddrs.pyz` does not read `ddrs-local.JSON` itself: pass the path with `--seagull`.
