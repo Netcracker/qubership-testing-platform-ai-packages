@@ -15,7 +15,10 @@ apm install --target claude <your-apm-catalog>/agent-packages/ddrs-bulk-usage@<b
 
 Use the install line from your organization’s APM / package catalog (path or Git remote your team documents).
 
-Activate installs `python -m ddrs_compose` and writes `.workplace/ddrs-bulk-usage/compose-root.JSON`.  
+Activation is manual after install: run
+`python -m pip install apm_modules/<your-apm-catalog>/agent-packages/ddrs-bulk-usage/tools/compose`
+(see the README of the package for the alternatives and for the optional lifecycle block that runs this at every install
+and update).  
 The same `apm install` pulls **seagull-diameter-scenarios** (transitive dependency) — used by **`/ddrs-adapt-template`** to decode reference logs
 without `ddrs.pyz`.
 Optional for pipeline runs: install the **atp-tests-assistant** package the same way and follow its user guide.

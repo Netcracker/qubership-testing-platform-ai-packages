@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Idempotent activation: editable pip install of tools/compose + compose-root.json.
-# See apm-workflow.md SessionStart / apm run activate.
+# Run manually from the test repository root; APM does not run package scripts on install.
 
 set -euo pipefail
 

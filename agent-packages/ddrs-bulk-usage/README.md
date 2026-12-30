@@ -110,9 +110,39 @@ this package and optional on one that did not. CI installs both dependencies bef
 apm install --target claude <your-apm-catalog>/agent-packages/ddrs-bulk-usage@<branch>
 ```
 
-After install, the package **activate** hook runs `pip install -e <package>/tools/compose` and writes
-`.workplace/ddrs-bulk-usage/compose-root.JSON` in the test repository (compose sources stay in the package
-clone — they are **not** copied into `tools/`). Agents use `python -m ddrs_compose` from that install.
+APM deploys the skills and commands. It does not install the Python code, so activate once, in the test repository:
+
+```bash
+python -m pip install apm_modules/<your-apm-catalog>/agent-packages/ddrs-bulk-usage/tools/compose
+```
+
+The command installs the compose tool from the copy that `apm install` fetched into `apm_modules/`. After a package
+update, run it again. From a clone of this repository you can install editable instead, so compose changes need no
+reinstall:
+
+```bash
+python -m pip install -e <clone>/agent-packages/ddrs-bulk-usage/tools/compose
+```
+
+After either command, agents run `python -m ddrs_compose`.
+
+### Optional: run the activation at every install and update
+
+Paste the block into the `apm.yml` of the test repository (the project that consumes the package), not into the package:
+
+```yaml
+lifecycle:
+  post-install:
+    - type: command
+      description: Install the ddrs compose tool from the fetched copy.
+      command: python -m pip install apm_modules/<your-apm-catalog>/agent-packages/ddrs-bulk-usage/tools/compose
+      timeoutSec: 600
+```
+
+Then run `apm lifecycle trust` once, and again after every edit of the block. Every later `apm install` and `apm update`
+then runs this command, so the tool installs and refreshes itself together with the package.
+APM runs the lifecycle of the project, not of its dependencies. It executes the command through `cmd.exe` on Windows,
+and writes the output to `~/.apm/logs/scripts.log`; without trust it silently skips the command.
 
 **APM dependencies:** `seagull-diameter-scenarios` (adapt log decode). Optional: `tdm-test-data-assistant` for TDM subscriber data.
 
