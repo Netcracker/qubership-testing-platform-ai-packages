@@ -286,7 +286,7 @@ tools/ddrs/ddrs.pyz
 environment-configuration/environment-configuration-template-hardcode.json
 tests-ddrs/shared-ddrs/ddrs-profile.json
 tests-ddrs/shared-ddrs/bulk/<family>/{family.json, scenario.xml.tpl, conf.client.xml.tpl}
-tests-ddrs/input/<book>.xlsx
+tests-ddrs/input/<workbook>.xlsx
 tests-ddrs/ddrs-local.json          # path to seagull.exe, gitignore
 tests-ddrs/run-bulk-usage.bat
 ```

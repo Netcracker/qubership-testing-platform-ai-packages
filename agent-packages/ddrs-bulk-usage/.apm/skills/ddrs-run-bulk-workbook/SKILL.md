@@ -16,7 +16,7 @@ Work from the **repository root** (parent of `tools/ddrs/`).
 
 ## User entry (slash)
 
-**`/ddrs-run-bulk-workbook`** — optional: `<book>.xlsx`, `sandbox`, env filename, `dry` only.
+**`/ddrs-run-bulk-workbook`** — optional: `<workbook>.xlsx`, `sandbox`, env filename, `dry` only.
 
 **Interaction order** (skip steps the user already gave in the message):
 
@@ -107,9 +107,9 @@ compose was recent; otherwise promoted `tests-ddrs/input/`. If ambiguous (file i
 
 Derive **`--project`**:
 
-- Promoted path `tests-ddrs/input/<book>.xlsx` → **omit** `--project`.
+- Promoted path `tests-ddrs/input/<workbook>.xlsx` → **omit** `--project`.
 
-- Sandbox path `ddrs-bulk-usage/tests-ddrs/input/<book>.xlsx` → `--project ddrs-bulk-usage/tests-ddrs`.
+- Sandbox path `ddrs-bulk-usage/tests-ddrs/input/<workbook>.xlsx` → `--project ddrs-bulk-usage/tests-ddrs`.
 
 ---
 
@@ -180,8 +180,9 @@ Seagull takes its keyboard setup from the console. Started without one, it stops
 configuration failure`, and the affected rows become `Broken`. When the output or the result shows that message:
 
 1. Tell the user the run must start from a normal `cmd` window, not from the agent's terminal, and give the command
-   for that window: `tests-ddrs\run-bulk-usage.bat <book>` (from the `tests-ddrs` folder or with the full path). The
-   `.bat` passes the same settings, and `SEAGULL_ARG` finds `..\Seagull\seagull.exe`.
+   for that window: `tests-ddrs\run-bulk-usage.bat <workbook-path>` (from the `tests-ddrs` folder or with the full path).
+   `<workbook-path>` is the path of the `<workbook>.xlsx` file; the run command of Step F shows the form. The `.bat` passes
+   the same settings, and `SEAGULL_ARG` finds `..\Seagull\seagull.exe`.
 
 1. Do not start Seagull with redirected output to get around this.
 
@@ -195,12 +196,12 @@ If **exit 255** / `no log produced` from an IDE agent shell, give the user the *
 
 | Output | Location |
 |--------|----------|
-| Result | `<input-dir>/<book>.result.xlsx` |
+| Result | `<input-dir>/<workbook>.result.xlsx` |
 | Allure | `<input-dir>/ddrs-results/<timestamp>/allure-results/` |
 
 Capture `allure results:` from stdout. Optional: `allure generate …`.
 
-The result workbook (`<input-dir>/<book>.result.xlsx`) is the input workbook with `STATUS`, `ERROR DESC`,
+The result workbook (`<input-dir>/<workbook>.result.xlsx`) is the input workbook with `STATUS`, `ERROR DESC`,
 `SESSION ID`, `BUCKET`, `EVENT COST AR`, `EVENT COST AR (ND)`, and `TC STATUS` (`PASSED`, `FAILED`, or `BROKEN`)
 filled.
 

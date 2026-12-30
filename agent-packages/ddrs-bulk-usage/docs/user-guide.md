@@ -72,7 +72,7 @@ tests-ddrs/                    ← canonical brownfield; copy here only when you
 | `design/bulk-rating-filters.md` | **Yes** — only `## QA intent` sections | Scope and ER in your words |
 | `design/subscriber-bindings.json` | **Yes** — customer numbers | Optional; compose can sync/apply. Save as **UTF-8 without BOM** (PowerShell: `-Encoding utf8NoBOM`); agent can run `normalize-subscriber-bindings` if a save tool added a BOM. |
 | `design/scope-inventory.md`, `ddrs-project.json`, `compose-report.md` | No (agent) | Plan and reports |
-| `input/<book>.xlsx` | Usually no (compose output) | Runner input |
+| `input/<workbook>.xlsx` | Usually no (compose output) | Runner input |
 | `tests-ddrs/input/`, `tests-ddrs/shared-ddrs/` | Promote only | Shared CI / brownfield templates |
 
 Suggested `.gitignore` in the test repository: `ddrs-bulk-usage/temp/`, `**/ddrs-local.json`, `input/*.result.xlsx`, `input/ddrs-results/` (see
@@ -146,7 +146,7 @@ python tools/ddrs/ddrs.pyz run ddrs-bulk-usage/tests-ddrs/input/voice-mt.xlsx \
 
 After **promote**, workbook under `tests-ddrs/input/` — same commands **without** `--project`.
 
-Results: `<book>.result.xlsx` beside the input; Allure under `input/ddrs-results/<timestamp>/`.
+Results: `<workbook>.result.xlsx` beside the input; Allure under `input/ddrs-results/<timestamp>/`.
 
 ---
 

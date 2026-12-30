@@ -18,7 +18,7 @@ validate/dry-run/run after confirmation.
 /ddrs-run-bulk-workbook dry-run only
 ```
 
-Default workbook path after compose: `ddrs-bulk-usage/tests-ddrs/input/<book>.xlsx`. After promote: `tests-ddrs/input/<book>.xlsx`.
+Default workbook path after compose: `ddrs-bulk-usage/tests-ddrs/input/<workbook>.xlsx`. After promote: `tests-ddrs/input/<workbook>.xlsx`.
 
 ## Safety
 

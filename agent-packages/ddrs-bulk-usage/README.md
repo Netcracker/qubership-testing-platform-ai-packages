@@ -135,7 +135,7 @@ and writes the output to `~/.apm/logs/scripts.log`; without trust it silently sk
 
 1. Review `ddrs-bulk-usage/handoff.md`
 
-1. `python tools/ddrs/ddrs.pyz validate ddrs-bulk-usage/tests-ddrs/input/<book>.xlsx`
+1. `python tools/ddrs/ddrs.pyz validate ddrs-bulk-usage/tests-ddrs/input/<workbook>.xlsx`
 
 1. Copy approved files into `tests-ddrs/`
 

@@ -242,7 +242,7 @@ Project constants — in **`variants.<name>.values`**, as `@@UPPER_CASE@@` in tp
 
 | Artifact | Path |
 |----------|------|
-| **Result workbook** | next to input: `<book>.result.xlsx` |
+| **Result workbook** | next to input: `<workbook>.result.xlsx` |
 | **Allure** | `<input-dir>/ddrs-results/<timestamp>/allure-results/` |
 
 **`.result.xlsx`** includes `STATUS`, `ERROR DESC`, `SESSION ID`, `BUCKET`, `EVENT COST AR`, `TC STATUS`.
