@@ -26,11 +26,23 @@ function Get-InstalledVersion {
 function Get-ComposePackageVersion {
     $pyProject = Join-Path $composeDir 'pyproject.toml'
     $py = @"
-import tomllib, pathlib
-data = tomllib.loads(pathlib.Path(r'$pyProject').read_text(encoding='utf-8'))
-print(data['project']['version'])
+import pathlib, re, sys
+text = pathlib.Path(r'$pyProject').read_text(encoding='utf-8')
+match = re.search(r'(?m)^version\s*=\s*[\x22]([^\x22]+)[\x22]', text)
+if not match:
+    sys.exit('no version line in pyproject.toml')
+print(match.group(1))
 "@
-    return (python -c $py).Trim()
+    $out = $null
+    try {
+        $out = python -c $py 2>&1
+    } catch {
+        # Windows PowerShell promotes the stderr of a native command to a terminating error.
+    }
+    if ($LASTEXITCODE -ne 0 -or -not $out) {
+        Write-Error 'ddrs-bulk-usage activate: cannot read the version from tools/compose/pyproject.toml'
+    }
+    return ("$out").Trim()
 }
 
 New-Item -ItemType Directory -Force -Path $markerDir, $metaDir | Out-Null
@@ -42,7 +54,7 @@ if ((Test-Path $markerFile) -and $installed -eq $current -and $installed) {
     exit 0
 }
 
-python -m pip install -e "${composeDir}[dev]"
+python -m pip install -e "${composeDir}"
 if ($LASTEXITCODE -ne 0) {
     Write-Error 'ddrs-bulk-usage activate: pip install -e tools/compose failed'
 }

@@ -29,9 +29,12 @@ print(json.loads(p.read_text(encoding='utf-8')).get('installed_version', ''))
 
 current_version() {
   python -c "
-import tomllib, pathlib
-data = tomllib.loads(pathlib.Path('${COMPOSE_DIR}/pyproject.toml').read_text(encoding='utf-8'))
-print(data['project']['version'])
+import pathlib, re, sys
+text = pathlib.Path('${COMPOSE_DIR}/pyproject.toml').read_text(encoding='utf-8')
+match = re.search(r'(?m)^version\s*=\s*\"([^\"]+)\"', text)
+if not match:
+    sys.exit('no version = \"...\" line in pyproject.toml')
+print(match.group(1))
 "
 }
 
@@ -42,7 +45,7 @@ if [[ -f "${MARKER_FILE}" && -n "${INSTALLED}" && "${INSTALLED}" == "${CURRENT}"
   exit 0
 fi
 
-if ! python -m pip install -e "${COMPOSE_DIR}[dev]" >/dev/null; then
+if ! python -m pip install -e "${COMPOSE_DIR}" >/dev/null; then
   echo "ddrs-bulk-usage activate: pip install -e tools/compose failed" >&2
   exit 1
 fi
