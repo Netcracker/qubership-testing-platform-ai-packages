@@ -219,14 +219,14 @@ Skill **`ddrs-bulk-rating-scope`** — scope/ER rules **inside** compose; no sep
 
 | Command | Role |
 |---------|------|
-| `check-repository` | Gate: `tools/ddrs/ddrs.pyz`, `tests-ddrs/`; `--soft-repository-gate` warns and exit 0 |
+| `check-repo` | Gate: `tools/ddrs/ddrs.pyz`, `tests-ddrs/`; `--soft-repo-gate` warns and exit 0 |
 | `ensure-workspace` | Directories under `ddrs-bulk-usage/tests-ddrs/` |
 | `init-filters` | Create `bulk-rating-filters.md`; optional `scope-inventory.md` |
 | `discover-suites` | **Design-first:** `--rate-plan`, `--force`; optional `--event-catalog`, `--catalog` |
 | `show-qa-intent` / `apply-compiled` / `preview-er-sample` / `stamp-compiled-metadata` | QA intent compile |
 | `scope-preview` | Suite preview; `--qa-checklist` for chat |
 | `filters-validate` | Blockers + sampling/ER warnings |
-| `compose-suite` / `compose-suites` | Write xlsx; **`--approve-scope` required**; auto-apply + seed `subscriber-bindings.json`; `--no-sync-*` / `--no-apply-*`; `--soft-repository-gate` skips runner validate in handoff |
+| `compose-suite` / `compose-suites` | Write xlsx; **`--approve-scope` required**; auto-apply + seed `subscriber-bindings.json`; `--no-sync-*` / `--no-apply-*`; `--soft-repo-gate` skips runner validate in handoff |
 | `apply-subscribers` | Patch subscriber columns after JSON/TDM changes; `--all` / `--workbook` / `--suite`; `--persist-plan` |
 | `persist-compose-policy` | Save `row_selection` in MD after agreement |
 | `list-event-types` | Names from EventTypeDefinition |

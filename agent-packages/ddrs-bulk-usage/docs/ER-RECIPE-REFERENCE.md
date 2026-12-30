@@ -7,7 +7,7 @@ Quick map for **users**, **QA**, and **agents** working with `ddrs-bulk-usage`.
 | Artifact | Path | Role |
 |----------|------|------|
 | **Filters + QA intent** | `ddrs-bulk-usage/tests-ddrs/design/bulk-rating-filters.md` | QA: **`## QA intent — scope`** and **`## QA intent — ER`** (prose only). Agent: layers 1, 2, 2b, **`## Compiled metadata`**. |
-| **Shape / copypaste** | Package [bulk-rating-filters.template.md](bulk-rating-filters.template.md) | `python -m ddrs_compose init-filters --repository-root <repository>` seeds the file. |
+| **Shape / copypaste** | Package [bulk-rating-filters.template.md](bulk-rating-filters.template.md) | `python -m ddrs_compose init-filters --repo-root <repository>` seeds the file. |
 | **Filled reference** | Package [bulk-rating-filters.example.md](bulk-rating-filters.example.md) | Neutral example with QA intent + ER keys (agents merge from `scope-inventory.md`). |
 | **Layers** | [bulk-rating-qa-scope-layers.md](bulk-rating-qa-scope-layers.md) | Layer 0 vs compiled 1 / 2 / 2b. |
 | **Compiled plan** | `ddrs-bulk-usage/tests-ddrs/design/ddrs-project.json` | Output of `discover-suites` — **not** hand-authored; holds `er_profiles` bodies. |

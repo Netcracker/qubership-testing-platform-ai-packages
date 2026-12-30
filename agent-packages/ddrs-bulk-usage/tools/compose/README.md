@@ -22,7 +22,7 @@ python -m ddrs_compose check-repo
 python -m ddrs_compose ensure-workspace
 ```
 
-**Design-only** (no `ddrs.pyz` / no canonical `tests-ddrs`): add `--soft-repository-gate` (and `--no-canonical` when needed) on discover/compose commands.
+**Design-only** (no `ddrs.pyz` / no canonical `tests-ddrs`): add `--soft-repo-gate` (and `--no-canonical` when needed) on discover/compose commands.
 Runner `validate` is skipped in handoff/manifest.
 
 ## Subscriber bindings (compose + post-compose)

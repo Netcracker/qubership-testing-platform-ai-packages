@@ -124,7 +124,7 @@ python -m ddrs_compose check-repo --repo-root <repo>
 python -m ddrs_compose ensure-workspace --repo-root <repo>
 ```
 
-**Design-only / demo** (user will **not** provide pyz or canonical tree): re-run gate and compose with **`--soft-repository-gate`** (add
+**Design-only / demo** (user will **not** provide pyz or canonical tree): re-run gate and compose with **`--soft-repo-gate`** (add
 **`--no-canonical`** when `tests-ddrs` is absent). Do **not** call `ddrs.pyz validate`; handoff will mark `runner_validate_skipped`.
 
 ## Pipeline (single command — `/ddrs-compose-bulk-workbook`)
@@ -260,7 +260,7 @@ Use `--config-source project` only after user promoted the draft.
 
 ### 3. Validate / adapt / promote
 
-- **`--soft-repository-gate`:** skip runner validate; point user to handoff commands for later.
+- **`--soft-repo-gate`:** skip runner validate; point user to handoff commands for later.
 
 - Otherwise: `ddrs.pyz validate` on sandbox xlsx with `--project ddrs-bulk-usage/tests-ddrs` (or promoted `tests-ddrs/input/…` at repository root).
 
