@@ -1,8 +1,9 @@
 ---
 name: ddrs-compose-bulk-workbook
-description: Slash command /ddrs-compose-bulk-workbook — from Rate_plan_Configuration xlsx only, discover suites, compile a sandbox plan, compose
-input workbooks. Agent runs tools; user supplies design configuration, not ddrs-project.JSON. Triggers on /ddrs-compose-bulk-workbook, compose bulk
-workbook, ddrs compose.
+description: >-
+  Slash command /ddrs-compose-bulk-workbook: from Rate_plan_Configuration xlsx only, discover suites, compile a
+  sandbox plan, compose input workbooks. Agent runs tools; user supplies design configuration, not
+  ddrs-project.JSON. Triggers on /ddrs-compose-bulk-workbook, compose bulk workbook, ddrs compose.
 ---
 
 # Compose DDRS bulk workbooks (sandbox, design-in → xlsx-out)

@@ -1,10 +1,12 @@
 ---
 name: ddrs-adapt-template
-description: Adapt the DDRS bulk family templates (tests-ddrs/shared-ddrs/bulk/<family>/scenario.xml.tpl and family.JSON) to a new project's OCS,
-using a captured successful usage (Seagull log or decoded step XML) as the reference. Does not require tools/ddrs/ddrs.pyz or seagull.exe for decode.
-Use when a QA engineer received the bulk template and asks to adapt AVPs, Origin/Service-Context values, constants, or to compare a real OCS trace
-with the scenario. Triggers on "adapt template", "ddrs adaptation", "AVP for our OCS", "compare traffic with template", "bulk template adapt", "init
-template".
+description: >-
+  Adapt the DDRS bulk family templates (tests-ddrs/shared-ddrs/bulk/<family>/scenario.xml.tpl and family.JSON) to
+  a new project's OCS, using a captured successful usage (Seagull log or decoded step XML) as the reference. Does
+  not require tools/ddrs/ddrs.pyz or seagull.exe for decode. Use when a QA engineer received the bulk template and
+  asks to adapt AVPs, Origin/Service-Context values, constants, or to compare a real OCS trace with the scenario.
+  Triggers on "adapt template", "ddrs adaptation", "AVP for our OCS", "compare traffic with template", "bulk
+  template adapt", "init template".
 ---
 
 # Adapt the DDRS bulk template to a project OCS

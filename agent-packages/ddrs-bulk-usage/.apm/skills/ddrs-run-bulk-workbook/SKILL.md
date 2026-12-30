@@ -1,7 +1,8 @@
 ---
 name: ddrs-run-bulk-workbook
-description: Slash command /ddrs-run-bulk-workbook — local bulk run via tools/ddrs/ddrs.pyz (validate, dry-run, real run + Allure). Agent asks for
-workbook and env when omitted. Triggers on /ddrs-run-bulk-workbook, run bulk workbook.
+description: >-
+  Slash command /ddrs-run-bulk-workbook: local bulk run via tools/ddrs/ddrs.pyz (validate, dry-run, real run +
+  Allure). Agent asks for workbook and env when omitted. Triggers on /ddrs-run-bulk-workbook, run bulk workbook.
 ---
 
 # Run a DDRS bulk workbook locally

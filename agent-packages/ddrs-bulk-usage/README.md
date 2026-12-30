@@ -87,10 +87,10 @@ diff.
 python agent-packages/ddrs-bulk-usage/tests/selftest.py
 ```
 
-The self-test runs the pytest tests of `tools/compose/tests` and the tests of the adapt lint script. It needs pytest and
-openpyxl; when either is missing, it reports a skipped run and exits 0. The run is mandatory on a machine that changed
-this package and optional on one that did not. CI installs both dependencies before the run
-(see `.github/workflows/package-tests.yaml`).
+The self-test runs the pytest tests of `tools/compose/tests` and the tests of the adapt lint script and the SKILL.md
+frontmatter. It needs pytest, openpyxl, and pyyaml; when one is missing, it reports a skipped run and exits 0. The run
+is mandatory on a machine that changed this package and optional on one that did not. CI installs the dependencies
+before the run (see `.github/workflows/package-tests.yaml`).
 
 ## Prerequisites (test repository)
 

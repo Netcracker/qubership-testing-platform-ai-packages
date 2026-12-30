@@ -4,11 +4,11 @@ Run: python tests/selftest.py
 
 The suite has two parts: the pytest tests of the compose tool in
 tools/compose/tests, which need pytest and openpyxl, and the tests of the
-adapt lint script in tests/test_lint_bulk_family.py, which need only the
-standard library. pytest runs both parts. When pytest or openpyxl is
-missing, the self-test reports it and exits 0: the run is optional on a
-machine that did not change this package, and mandatory on one that did,
-so install the two packages there (CI installs them in
+adapt lint script and the SKILL.md frontmatter in tests/, which need the
+standard library and pyyaml. pytest runs all of them. When one of the
+packages is missing, the self-test reports it and exits 0: the run is
+optional on a machine that did not change this package, and mandatory on
+one that did, so install them there (CI installs them in
 .github/workflows/package-tests.yaml before the run).
 
 Requires Python 3.9 or later.
@@ -27,17 +27,18 @@ COMPOSE_DIR = PACKAGE_ROOT / "tools" / "compose"
 TEST_TARGETS = [
     str(COMPOSE_DIR / "tests"),
     str(PACKAGE_ROOT / "tests" / "test_lint_bulk_family.py"),
+    str(PACKAGE_ROOT / "tests" / "test_skill_frontmatter.py"),
 ]
 
 
 def missing_packages() -> list[str]:
     """Return the test dependencies that this interpreter cannot import."""
     missing = []
-    for name in ("pytest", "openpyxl"):
+    for module, package in (("pytest", "pytest"), ("openpyxl", "openpyxl"), ("yaml", "pyyaml")):
         try:
-            importlib.import_module(name)
+            importlib.import_module(module)
         except ImportError:
-            missing.append(name)
+            missing.append(package)
     return missing
 
 

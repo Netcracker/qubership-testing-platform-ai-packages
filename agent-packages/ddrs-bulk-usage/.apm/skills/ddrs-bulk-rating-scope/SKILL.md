@@ -1,7 +1,8 @@
 ---
 name: ddrs-bulk-rating-scope
-description: Scope and QA intent rules for bulk-rating-filters.md — used inside /ddrs-compose-bulk-workbook only (not a separate user slash command).
-Triggers when compose needs scope, filters, ER intent compile.
+description: >-
+  Scope and QA intent rules for bulk-rating-filters.md: used inside /ddrs-compose-bulk-workbook only (not a
+  separate user slash command). Triggers when compose needs scope, filters, ER intent compile.
 ---
 
 # DDRS bulk rating scope (part of compose flow)

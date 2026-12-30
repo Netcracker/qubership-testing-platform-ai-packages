@@ -1,8 +1,9 @@
 ---
 name: ddrs-apply-subscribers
-description: Slash /ddrs-apply-subscribers — replace subscriber MSISDN/IMSI/account in composed sandbox input xlsx after customer recreate. Agent
-updates subscriber-bindings.JSON and runs apply-subscribers (one book or --all). Triggers on apply subscribers, change MSISDN in bulk workbook,
-customer recreate.
+description: >-
+  Slash /ddrs-apply-subscribers: replace subscriber MSISDN/IMSI/account in composed sandbox input xlsx after
+  customer recreate. Agent updates subscriber-bindings.JSON and runs apply-subscribers (one book or --all).
+  Triggers on apply subscribers, change MSISDN in bulk workbook, customer recreate.
 ---
 
 # Apply subscriber data to bulk input workbooks
