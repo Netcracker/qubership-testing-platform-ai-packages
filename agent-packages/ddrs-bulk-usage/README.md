@@ -81,6 +81,17 @@ diff.
 **Compiled plan** (output of `discover-suites`, not user input): schema [docs/ddrs-project.schema.json](docs/ddrs-project.schema.json), example
 [docs/ddrs-project.example.json](docs/ddrs-project.example.json).
 
+## Self-test
+
+```bash
+python agent-packages/ddrs-bulk-usage/tests/selftest.py
+```
+
+The self-test runs the pytest tests of `tools/compose/tests` and the tests of the adapt lint script. It needs pytest and
+openpyxl; when either is missing, it reports a skipped run and exits 0. The run is mandatory on a machine that changed
+this package and optional on one that did not. CI installs both dependencies before the run
+(see `.github/workflows/package-tests.yaml`).
+
 ## Prerequisites (test repository)
 
 | Activity | Needs |
