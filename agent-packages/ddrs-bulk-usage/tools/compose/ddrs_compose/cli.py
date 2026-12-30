@@ -16,6 +16,7 @@ from ddrs_compose.bulk_rating_filters import (
     apply_filters_to_profile,
     load_filters_if_present,
     resolve_filters_init_source,
+    suite_regex_validation_errors,
 )
 from ddrs_compose.compose_readiness import (
     draft_staleness_warnings,
@@ -40,6 +41,7 @@ from ddrs_compose.er_profiles import (
     ProfileContext,
     build_rows,
     registered,
+    strategy_supports_case_selection,
 )
 from ddrs_compose.er_rate_plan_common import HEADERS
 from ddrs_compose.event_type_catalog import list_event_types
@@ -315,6 +317,7 @@ def _subscriber_step_kwargs_from_args(args: argparse.Namespace) -> dict[str, obj
         "subscriber_bindings_path": getattr(args, "subscriber_bindings", "") or "",
         "sync_subscriber_bindings": not getattr(args, "no_sync_subscriber_bindings", False),
         "apply_subscriber_bindings": not getattr(args, "no_apply_subscriber_bindings", False),
+        "bindings_sync_mode": getattr(args, "subscriber_bindings_sync_mode", "fill-empty"),
     }
 
 
@@ -478,6 +481,7 @@ def run_compose_suites(
     subscriber_bindings_path: str = "",
     sync_subscriber_bindings: bool = True,
     apply_subscriber_bindings: bool = True,
+    bindings_sync_mode: str = "fill-empty",
 ) -> int:
     from ddrs_compose.bulk_rating_filters import BulkRatingFilters
 
@@ -580,6 +584,13 @@ def run_compose_suites(
                 cap=cap,
             )
             if counts.filtered_rows is None:
+                kind = str(base.get("type") or "")
+                why = f" ({kind})" if kind else ""
+                print(
+                    f"WARNING: cannot estimate rows for suite {suite.id}{why}: "
+                    "the row confirmation gate does not cover it",
+                    file=sys.stderr,
+                )
                 continue
             if counts.needs_confirmation(thr):
                 sel = row_selection_for_suite(filters, suite.id, cli_selection=row_selection)
@@ -624,6 +635,14 @@ def run_compose_suites(
         try:
             base_profile = _suite_profile_for_compose(cfg, suite, filters)
             sel = row_selection_for_suite(filters, suite.id, cli_selection=row_selection)
+            if sel == "shorten":
+                kind = str(base_profile.get("type") or "")
+                if kind and not strategy_supports_case_selection(kind):
+                    print(
+                        f"WARNING: shorten has no effect for suite {suite.id} "
+                        f"(strategy {kind} ignores case_selection)",
+                        file=sys.stderr,
+                    )
             compose_profile = prepare_compose_profile(base_profile, selection=sel, cap=cap)
             row_result = _compose_one(
                 layout,
@@ -674,6 +693,7 @@ def run_compose_suites(
             bindings_path=bindings_path,
             sync_bindings=sync_subscriber_bindings,
             allow_apply=apply_subscriber_bindings,
+            sync_bindings_mode=bindings_sync_mode,
         )
     _emit_handoff(
         layout,
@@ -840,6 +860,7 @@ def cmd_filters_validate(args: argparse.Namespace) -> int:
         filters,
         filters_file_exists=filters_path.is_file(),
     )
+    blocks.extend(suite_regex_validation_errors(filters))
     rate_plan_arg = getattr(args, "rate_plan", "") or ""
     if rate_plan_arg:
         rate_plan = Path(rate_plan_arg)
@@ -1290,6 +1311,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-apply-subscriber-bindings",
         action="store_true",
         help="Do not patch composed xlsx from subscriber-bindings.json",
+    )
+    compose_scope.add_argument(
+        "--subscriber-bindings-sync-mode",
+        choices=["fill-empty", "overwrite"],
+        default="fill-empty",
+        help=(
+            "How sync writes subscriber-bindings.json from composed xlsx: "
+            "fill-empty keeps manual values and fills only empty fields; "
+            "overwrite mirrors the composed xlsx (except locked entries)"
+        ),
     )
 
     sp = sub.add_parser(

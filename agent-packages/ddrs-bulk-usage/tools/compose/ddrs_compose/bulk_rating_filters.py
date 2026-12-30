@@ -9,6 +9,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from ddrs_compose.case_selection import compile_exclude_b_regex
+
 FILTERS_FILENAME = "bulk-rating-filters.md"
 INVENTORY_FILENAME = "scope-inventory.md"
 COMPOSE_REPORT_FILENAME = "compose-report.md"
@@ -389,6 +391,22 @@ def suite_has_executable_er(ov: SuiteOverride | None) -> bool:
     if ov is None:
         return False
     return any(k in ER_SUITE_KEYS for k in ov.entries)
+
+
+def suite_regex_validation_errors(filters: BulkRatingFilters | None) -> list[str]:
+    """Compile every suite `exclude_b_regex`; one error line per invalid pattern."""
+    if filters is None:
+        return []
+    out: list[str] = []
+    for suite_id in sorted(filters.suite_overrides):
+        pattern = filters.suite_overrides[suite_id].entries.get("exclude_b_regex")
+        if not pattern:
+            continue
+        try:
+            compile_exclude_b_regex(str(pattern))
+        except ValueError as exc:
+            out.append(f"suite {suite_id}: {exc}")
+    return out
 
 
 def _merge_case_selection(body: dict[str, Any], patch: dict[str, Any]) -> None:

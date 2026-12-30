@@ -66,7 +66,7 @@ QA **never** chooses CLI flags. Ask in plain language (or infer from files/chat)
 | `subscriber-bindings.json` exists with numbers before compose; intent unclear | **Apply customer data from the bindings file** to workbooks we are about to build from the rate plan? | **Yes** → ensure file on disk, compose without `--no-apply-subscriber-bindings`. **No** → compose with `--no-apply-subscriber-bindings` (plan subscribers in xlsx only). |
 | User attached bindings or pasted TDM numbers for compose | Use **these** MSISDN/IMSI/account values in the composed input workbooks? | Write/update JSON if needed → compose (default apply + sync). |
 | User wants compose from plan only; bindings later | Build workbooks **from plan subscribers only** and skip the bindings file for now? | `--no-apply-subscriber-bindings` (still sync JSON from result unless they also refuse — see next row). |
-| User treats JSON as manual registry | **Do not overwrite** `subscriber-bindings.json` after compose — keep manual edits? | `--no-sync-subscriber-bindings` and/or per-workbook `"locked": true` in JSON. |
+| User treats JSON as manual registry | **Do not overwrite** `subscriber-bindings.json` after compose — keep manual edits? | Manual values survive the default sync (it fills only empty fields); for full protection use `--no-sync-subscriber-bindings` and/or per-workbook `"locked": true` in JSON. |
 | After compose, manifest `subscriber_bindings_applied: false` but file had data | Bindings file was not applied (empty fields or read error). **Apply manually** via apply-subscribers? | Delegate **`/ddrs-apply-subscribers`** or fix JSON and re-apply. |
 
 **Skip the question** when the user already said the equivalent of yes/no (e.g. "use bindings file", "plan numbers only", "do not touch bindings").
@@ -203,7 +203,8 @@ named `er_profiles`; only `composable: false` blocks compose).
 python -m ddrs_compose compose-suites --approve-scope [--row-selection shorten|full] \
   [--use-template] [--strict] [--report-only] [--save-compose-policy] \
   [--subscriber-bindings path/to/subscriber-bindings.json] \
-  [--no-sync-subscriber-bindings] [--no-apply-subscriber-bindings]
+  [--no-sync-subscriber-bindings] [--no-apply-subscriber-bindings] \
+  [--subscriber-bindings-sync-mode fill-empty|overwrite]
 python -m ddrs_compose compose-suite <suite_id> --approve-scope ...  # single suite only when user asked
 ```
 
@@ -211,7 +212,9 @@ python -m ddrs_compose compose-suite <suite_id> --approve-scope ...  # single su
 
 - `imsi` / `account_number` per workbook basename). If the file already has values (`default` or `workbooks`), those are **applied to the fresh xlsx**
 
-- first (plan defaults overridden), then re-seeded — so TDM numbers can be set before compose. Use **`--no-apply-subscriber-bindings`** to keep
+- first (plan defaults overridden). The sync then fills only empty fields — manual values survive a re-compose; `--subscriber-bindings-sync-mode`
+
+- `overwrite` mirrors the composed xlsx instead. Use **`--no-apply-subscriber-bindings`** to keep
 
 - plan-only subscribers in xlsx; **`--no-sync-subscriber-bindings`** to skip JSON updates. Handoff `compose-manifest.json` records
 

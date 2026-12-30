@@ -66,6 +66,21 @@ def registered() -> list[str]:
     return sorted(_REGISTRY)
 
 
+# Strategies whose builders consume profile `case_selection`; the others ignore
+# it, so a shorten row policy has no effect on them.
+CASE_SELECTION_STRATEGIES = frozenset(
+    {
+        "rate-plan-intl-voice-pulse-v1",
+        "rate-plan-costcode-pulse-v1",
+        "rate-plan-rating-band-v1",
+    }
+)
+
+
+def strategy_supports_case_selection(kind: str) -> bool:
+    return kind in CASE_SELECTION_STRATEGIES
+
+
 def build_rows(profile: dict[str, Any], ctx: ProfileContext) -> list[list[Any]]:
     kind = profile.get("type")
     if not isinstance(kind, str) or not kind:

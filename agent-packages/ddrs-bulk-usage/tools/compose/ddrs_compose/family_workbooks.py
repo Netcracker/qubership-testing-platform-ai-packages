@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -23,18 +24,26 @@ _CANONICAL_RUNNER_ALIASES: dict[str, str] = {
 }
 
 
-def _copy_family_runner_assets(src_family: Path, dst_family: Path) -> None:
-    dst_family.mkdir(parents=True, exist_ok=True)
-    for item in src_family.iterdir():
-        if item.name == "family.json":
+def _fill_missing_tree(src: Path, dst: Path, *, skip: frozenset[str] = frozenset()) -> None:
+    """Copy files from `src` into `dst`, filling only what is missing.
+
+    Existing files under `dst` are kept: adapted sandbox templates survive a
+    repeated sync. Nothing is deleted.
+    """
+    dst.mkdir(parents=True, exist_ok=True)
+    for item in src.iterdir():
+        if item.name in skip:
             continue
-        target = dst_family / item.name
+        target = dst / item.name
         if item.is_file():
-            shutil.copy2(item, target)
+            if not target.exists():
+                shutil.copy2(item, target)
         elif item.is_dir():
-            if target.exists():
-                shutil.rmtree(target)
-            shutil.copytree(item, target)
+            _fill_missing_tree(item, target)
+
+
+def _copy_family_runner_assets(src_family: Path, dst_family: Path) -> None:
+    _fill_missing_tree(src_family, dst_family, skip={"family.json"})
 
 
 @dataclass
@@ -90,23 +99,34 @@ def list_canonical_families(layout: RepoLayout) -> list[CanonicalFamily]:
 
 
 def sync_shared_ddrs_to_workspace(layout: RepoLayout) -> None:
-    """Copy canonical `shared-ddrs` into the sandbox (for sandbox-only validate).
+    """Fill the sandbox `shared-ddrs` with missing canonical files (sandbox-only validate).
 
-    Writes **only** under the sandbox; never touches `tests-ddrs/`.
-    Prefer `merge_canonical_runner_assets` after design discovery so blueprint
-    `family.json` files are not replaced.
+    Writes **only** under the sandbox; never touches `tests-ddrs/`. Existing
+    sandbox files are kept (an adapted file survives a repeated discover);
+    only missing files are added. Prefer `merge_canonical_runner_assets` after
+    design discovery so blueprint `family.json` files are not replaced.
     """
     src = layout.canonical_root / "shared-ddrs"
     dst = layout.workspace_root / "shared-ddrs"
     if not src.is_dir():
         return
-    if dst.exists():
-        shutil.rmtree(dst)
-    shutil.copytree(src, dst)
+    had_files = dst.is_dir() and any(dst.rglob("*"))
+    _fill_missing_tree(src, dst)
+    if had_files:
+        print(
+            "NOTE: sandbox shared-ddrs already contained files; "
+            "kept as-is (only missing canonical files were added)",
+            file=sys.stderr,
+        )
 
 
 def merge_canonical_runner_assets(layout: RepoLayout) -> None:
-    """Copy Seagull tpl/xml from canonical bulk families without overwriting sandbox `family.json`."""
+    """Fill missing Seagull tpl/xml from canonical bulk families into the sandbox.
+
+    Existing sandbox files are kept (only missing files are added), so an
+    adapted template survives a repeated merge; sandbox `family.json` is never
+    touched.
+    """
     src_shared = layout.canonical_root / "shared-ddrs"
     if not src_shared.is_dir():
         return
@@ -114,8 +134,9 @@ def merge_canonical_runner_assets(layout: RepoLayout) -> None:
     dst_shared.mkdir(parents=True, exist_ok=True)
     for name in ("ddrs-profile.json",):
         src_file = src_shared / name
-        if src_file.is_file():
-            shutil.copy2(src_file, dst_shared / name)
+        dst_file = dst_shared / name
+        if src_file.is_file() and not dst_file.is_file():
+            shutil.copy2(src_file, dst_file)
     src_bulk = src_shared / "bulk"
     if not src_bulk.is_dir():
         return
@@ -130,8 +151,6 @@ def merge_canonical_runner_assets(layout: RepoLayout) -> None:
         dst_family = dst_bulk / dst_name
         src_family = src_bulk / src_name
         if not dst_family.is_dir() or not src_family.is_dir():
-            continue
-        if (dst_family / "scenario.xml.tpl").is_file():
             continue
         _copy_family_runner_assets(src_family, dst_family)
 
@@ -261,6 +280,6 @@ def merge_canonical_family_values(layout: RepoLayout) -> list[str]:
 
 
 def prepare_sandbox_runner_contract(layout: RepoLayout) -> list[str]:
-    """Merge canonical Seagull tpl + OCS `family.json` values into the sandbox."""
+    """Fill missing canonical Seagull tpl into the sandbox and merge OCS `family.json` values."""
     merge_canonical_runner_assets(layout)
     return merge_canonical_family_values(layout)

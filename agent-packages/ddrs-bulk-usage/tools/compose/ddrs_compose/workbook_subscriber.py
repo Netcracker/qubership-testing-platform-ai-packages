@@ -214,12 +214,18 @@ def _triple_to_binding_fields(triple: SubscriberTriple) -> dict[str, str]:
     return out
 
 
+SYNC_BINDINGS_MODES = ("fill-empty", "overwrite")
+
+
 def sync_subscriber_bindings_file(
     path: Path,
     updates: dict[str, SubscriberTriple],
     *,
     default_triple: SubscriberTriple | None = None,
+    mode: str = "fill-empty",
 ) -> Path:
+    if mode not in SYNC_BINDINGS_MODES:
+        raise ValueError(f"sync mode must be fill-empty or overwrite, got {mode!r}")
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.is_file():
         raw = _read_json_file(path)
@@ -248,7 +254,8 @@ def sync_subscriber_bindings_file(
         locked = entry.get("locked") is True
         if not locked:
             for key, val in _triple_to_binding_fields(triple).items():
-                entry[key] = val
+                if mode == "overwrite" or not entry.get(key):
+                    entry[key] = val
 
     meta = raw.setdefault("_meta", {})
     if isinstance(meta, dict):
@@ -336,6 +343,7 @@ def after_compose_subscriber_step(
     sync_bindings: bool,
     allow_apply: bool,
     persist_plan_on_apply: bool = True,
+    sync_bindings_mode: str = "fill-empty",
 ) -> ComposeSubscriberStepResult:
     applied_workbooks: list[str] = []
     did_apply = False
@@ -386,7 +394,12 @@ def after_compose_subscriber_step(
             default_triple: SubscriberTriple | None = None
             if bindings is not None and bindings.default.has_any():
                 default_triple = bindings.default
-            sync_subscriber_bindings_file(bindings_path, updates, default_triple=default_triple)
+            sync_subscriber_bindings_file(
+                bindings_path,
+                updates,
+                default_triple=default_triple,
+                mode=sync_bindings_mode,
+            )
             did_sync = True
             rel = bindings_path.relative_to(layout.repo_root).as_posix()
             print(f"NOTE: synced subscriber-bindings -> {rel}", file=sys.stderr)

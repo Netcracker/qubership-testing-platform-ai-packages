@@ -1,14 +1,15 @@
 from pathlib import Path
 
 import pytest
-from openpyxl import Workbook
-
 from ddrs_compose.er_profiles import (
+    CASE_SELECTION_STRATEGIES,
     ErProfileError,
     ProfileContext,
     build_rows,
     registered,
+    strategy_supports_case_selection,
 )
+from openpyxl import Workbook
 
 
 def test_registry_lists_built_ins() -> None:
@@ -19,6 +20,16 @@ def test_registry_lists_built_ins() -> None:
         "matrix-fill",
     ):
         assert expected in names
+
+
+def test_case_selection_support_matches_registry() -> None:
+    assert strategy_supports_case_selection("rate-plan-intl-voice-pulse-v1")
+    assert strategy_supports_case_selection("rate-plan-costcode-pulse-v1")
+    assert strategy_supports_case_selection("rate-plan-rating-band-v1")
+    assert not strategy_supports_case_selection("qa-catalog-section")
+    assert not strategy_supports_case_selection("matrix-fill")
+    assert not strategy_supports_case_selection("no-such-strategy")
+    assert CASE_SELECTION_STRATEGIES <= set(registered())
 
 
 def test_unknown_strategy_raises() -> None:

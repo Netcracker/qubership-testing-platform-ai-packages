@@ -7,6 +7,18 @@ import re
 from typing import Any
 
 
+def compile_exclude_b_regex(pattern: str) -> re.Pattern[str]:
+    """Compile a user-provided exclude_b_regex; ValueError carries the pattern.
+
+    `re.error` is not a `ValueError`, so the compose per-suite handler would
+    miss it; converting here keeps one guarded compile for every caller.
+    """
+    try:
+        return re.compile(pattern)
+    except re.error as exc:
+        raise ValueError(f"invalid exclude_b_regex {pattern!r}: {exc}") from exc
+
+
 def apply_case_selection(
     data_rows: list[list[Any]],
     selection: dict[str, Any] | None,
@@ -29,7 +41,7 @@ def apply_case_selection(
 
     pattern = selection.get("exclude_b_regex")
     if isinstance(pattern, str) and pattern:
-        rx = re.compile(pattern)
+        rx = compile_exclude_b_regex(pattern)
         rows = [r for r in rows if not rx.search(str(r[b_col] or ""))]
 
     require_numeric = selection.get("require_numeric_b")

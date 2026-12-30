@@ -226,7 +226,7 @@ Skill **`ddrs-bulk-rating-scope`** — scope/ER rules **inside** compose; no sep
 | `show-qa-intent` / `apply-compiled` / `preview-er-sample` / `stamp-compiled-metadata` | QA intent compile |
 | `scope-preview` | Suite preview; `--qa-checklist` for chat |
 | `filters-validate` | Blockers + sampling/ER warnings |
-| `compose-suite` / `compose-suites` | Write xlsx; **`--approve-scope` required**; auto-apply + seed `subscriber-bindings.json`; `--no-sync-*` / `--no-apply-*`; `--soft-repo-gate` skips runner validate in handoff |
+| `compose-suite` / `compose-suites` | Write xlsx; **`--approve-scope` required**; auto-apply + sync `subscriber-bindings.json` (default fill-empty; `--subscriber-bindings-sync-mode overwrite`); `--no-sync-*` / `--no-apply-*`; `--soft-repo-gate` skips runner validate in handoff |
 | `apply-subscribers` | Patch subscriber columns after JSON/TDM changes; `--all` / `--workbook` / `--suite`; `--persist-plan` |
 | `persist-compose-policy` | Save `row_selection` in MD after agreement |
 | `list-event-types` | Names from EventTypeDefinition |

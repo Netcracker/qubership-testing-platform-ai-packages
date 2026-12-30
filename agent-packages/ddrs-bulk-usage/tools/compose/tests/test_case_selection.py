@@ -1,3 +1,4 @@
+import pytest
 from ddrs_compose.case_selection import apply_case_selection
 
 
@@ -22,3 +23,11 @@ def test_exclude_regex() -> None:
     out = apply_case_selection(rows, {"exclude_b_regex": "[Xx]"}, b_col=10, tc_id_prefix="X_")
     assert len(out) == 1
     assert out[0][10] == "800123"
+
+
+def test_invalid_exclude_regex_raises_value_error() -> None:
+    rows = [["1", "T1", "", "", "", "", "", "", "", "", "800123"]]
+    with pytest.raises(ValueError) as excinfo:
+        apply_case_selection(rows, {"exclude_b_regex": "["}, b_col=10, tc_id_prefix="X_")
+    assert "exclude_b_regex" in str(excinfo.value)
+    assert "'['" in str(excinfo.value)

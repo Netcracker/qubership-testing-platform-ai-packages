@@ -112,7 +112,8 @@ in **`.result.xlsx`**.
 1. If `ddrs-bulk-usage/tests-ddrs/design/subscriber-bindings.json` exists and has any `calling_number` / `imsi` / `account_number` (in `default` or
 `workbooks`), those values are **applied to the workbooks just composed** (without clearing result columns).
 
-1. The bindings file is **seeded from the final xlsx**. `compose-manifest.json` / handoff list `subscriber_bindings_path`,
+1. The bindings file is **updated from the final xlsx**: by default only empty fields are filled and manual values
+survive a re-compose; `--subscriber-bindings-sync-mode overwrite` mirrors the xlsx instead. `compose-manifest.json` / handoff list `subscriber_bindings_path`,
 `subscriber_bindings_applied`, `subscriber_bindings_synced`.
 
 Opt out is agent-only (translated from chat). Example: [subscriber-bindings.example.json](subscriber-bindings.example.json). Optional per-workbook

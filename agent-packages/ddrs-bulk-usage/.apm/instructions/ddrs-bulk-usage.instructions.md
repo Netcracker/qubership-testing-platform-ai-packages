@@ -15,8 +15,8 @@ arguments and follows its own page.
 
 Compose and discover write to the sandbox `ddrs-bulk-usage/tests-ddrs/` and the scratch `ddrs-bulk-usage/temp/`.
 The canonical `tests-ddrs/` of the test repository is read-only for brownfield input: copy or promote files there
-only when the user approved them. Re-running compose overwrites the sandbox templates with canonical ones, so an
-adapted template that compose must keep needs the user's say-so before the run.
+only when the user approved them. Compose and discover add missing canonical files to the sandbox and keep existing
+sandbox files, so an adapted template survives a repeated run.
 
 ## What needs the user
 

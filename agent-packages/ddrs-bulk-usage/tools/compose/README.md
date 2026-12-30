@@ -31,13 +31,17 @@ Runner `validate` is skipped in handoff/manifest.
 
 1. Apply `subscriber-bindings.json` to just-composed xlsx when the file has subscriber fields.
 
-1. Seed/merge the JSON from the final xlsx (`workbooks.<basename>`).
+1. Seed/merge the JSON from the final xlsx (`workbooks.<basename>`). By default the sync fills
+   only empty fields (manual values survive a re-compose); `--subscriber-bindings-sync-mode
+   overwrite` mirrors the composed xlsx instead, except locked entries.
 
 ```bash
 python -m ddrs_compose compose-suites --repo-root <repo> --approve-scope \
   --no-apply-subscriber-bindings   # plan-only MSISDN in xlsx
 python -m ddrs_compose compose-suites --repo-root <repo> --approve-scope \
   --no-sync-subscriber-bindings    # do not update JSON after compose
+python -m ddrs_compose compose-suites --repo-root <repo> --approve-scope \
+  --subscriber-bindings-sync-mode overwrite   # mirror the composed xlsx into JSON
 ```
 
 Manual patch after TDM recreate:

@@ -90,14 +90,24 @@ def _set_suite_override(lines: list[str], suite_id: str, key: str, value: str) -
         if not any(ln.strip().lower().startswith("## per suite overrides") for ln in out):
             out.extend(["", "## Per suite overrides", "", header, entry, ""])
         else:
+            # Insert at the end of the overrides section: before the next "## "
+            # section that follows the overrides header, else at end of file.
             idx = len(out)
+            seen_overrides = False
             for j, ln in enumerate(out):
-                if ln.strip().lower().startswith("## compose policy"):
+                low = ln.strip().lower()
+                if low.startswith("## per suite overrides"):
+                    seen_overrides = True
+                    continue
+                if seen_overrides and low.startswith("## ") and not low.startswith("###"):
                     idx = j
                     break
-            out.insert(idx, "")
-            out.insert(idx, entry)
-            out.insert(idx, header)
+            block = [header, "", entry]
+            if idx > 0 and out[idx - 1].strip():
+                block.insert(0, "")
+            if idx < len(out):
+                block.append("")
+            out[idx:idx] = block
     return out
 
 
