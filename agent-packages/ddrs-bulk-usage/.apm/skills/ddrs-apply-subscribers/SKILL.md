@@ -2,7 +2,7 @@
 name: ddrs-apply-subscribers
 description: >-
   Slash /ddrs-apply-subscribers: replace subscriber MSISDN/IMSI/account in composed sandbox input xlsx after
-  customer recreate. Agent updates subscriber-bindings.JSON and runs apply-subscribers (one book or --all).
+  customer recreate. Agent updates subscriber-bindings.json and runs apply-subscribers (one book or --all).
   Triggers on apply subscribers, change MSISDN in bulk workbook, customer recreate.
 ---
 
@@ -16,7 +16,7 @@ description: >-
 
 - Before **`/ddrs-run-bulk-workbook`** if validate/run fails due to stale subscriber.
 
-**Compose already syncs + auto-applies** `subscriber-bindings.JSON` when the file has subscriber fields. Use this skill when numbers **changed after**
+**Compose already syncs + auto-applies** `subscriber-bindings.json` when the file has subscriber fields. Use this skill when numbers **changed after**
 that compose (edit JSON or chat values → `apply-subscribers` again). Do **not** re-run compose for subscriber-only fixes.
 
 Do **not** use for ER/rate changes — use compose again.
@@ -42,9 +42,9 @@ Use **`AskQuestion`** when choosing all books vs one; otherwise short chat is fi
 
 | Source | Path / form |
 |--------|-------------|
-| **Bindings file** | `ddrs-bulk-usage/tests-ddrs/design/subscriber-bindings.JSON` (example in package `docs/subscriber-bindings.example.JSON`) |
+| **Bindings file** | `ddrs-bulk-usage/tests-ddrs/design/subscriber-bindings.json` (example in package `docs/subscriber-bindings.example.json`) |
 | **Chat** | One-off `--calling-number`, `--imsi`, `--account-number` with a single `--workbook` |
-| **Plan** | Optional `--suite <suite_id>` resolves xlsx from sandbox `ddrs-project.JSON` |
+| **Plan** | Optional `--suite <suite_id>` resolves xlsx from sandbox `ddrs-project.json` |
 
 `workbooks` keys are **filenames only** (`international-voice.xlsx`). Merge rule: `default` then per-workbook overrides.
 
@@ -54,7 +54,7 @@ Use **`AskQuestion`** when choosing all books vs one; otherwise short chat is fi
 
 1. Collect **calling_number**, **imsi**, **account_number** per workbook (or one default for all).
 
-1. Update `subscriber-bindings.JSON` (create from example if missing).
+1. Update `subscriber-bindings.json` (create from example if missing).
 
 1. **`apply-subscribers --dry-run`** first when user has not confirmed numbers — paste JSON report (sample before/after) into chat.
 
@@ -85,7 +85,7 @@ python -m ddrs_compose apply-subscribers --repo-root <repo> \
 
 - Default: clears result-like columns in the sheet for a clean re-run (`--no-clear-results` to keep).
 
-- **B** column updates automatically when sandbox `ddrs-project.JSON` marks the suite `b_from_subscriber_msisdn`.
+- **B** column updates automatically when sandbox `ddrs-project.json` marks the suite `b_from_subscriber_msisdn`.
 
 ## Hard rules
 
@@ -99,7 +99,7 @@ python -m ddrs_compose apply-subscribers --repo-root <repo> \
 
 | Symptom | Likely cause | Recovery |
 |---------|----------------|----------|
-| `invalid JSON` / `UTF-8 BOM` on `subscriber-bindings.JSON` | File saved with PowerShell `Set-Content -Encoding utf8` (BOM) or broken JSON | Run `python -m ddrs_compose normalize-subscriber-bindings --repository-root <repository>`, then **retry** `apply-subscribers`. Compose reads BOM-tolerant JSON; normalize rewrites a clean file. |
+| `invalid JSON` / `UTF-8 BOM` on `subscriber-bindings.json` | File saved with PowerShell `Set-Content -Encoding utf8` (BOM) or broken JSON | Run `python -m ddrs_compose normalize-subscriber-bindings --repository-root <repository>`, then **retry** `apply-subscribers`. Compose reads BOM-tolerant JSON; normalize rewrites a clean file. |
 | `subscriber bindings: …` WARNING during compose, xlsx built | Bad bindings at apply/sync time | Normalize bindings (above) or fix JSON → **`apply-subscribers`** for affected workbooks (compose output is still valid). |
 | Apply skipped / empty binding | Missing `calling_number` / `imsi` / `account_number` in JSON or CLI | Fill bindings or pass `--calling-number` / `--imsi` / `--account-number` with `--workbook`. |
 | Numbers unchanged after apply | Wrong workbook key (must be basename, e.g. `voice-mt.xlsx`) or dry-run only | Match `workbooks` keys to input filenames; run without `--dry-run`. |

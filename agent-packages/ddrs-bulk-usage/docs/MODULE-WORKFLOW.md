@@ -14,8 +14,8 @@ The QA user invokes **slash commands**; the agent runs `python -m ddrs_compose` 
 | Slash | Purpose |
 |-------|---------|
 | **`/ddrs-compose-bulk-workbook`** | Rate plan → QA intent → discover → **input `*.xlsx`** |
-| **`/ddrs-adapt-template`** | **Seagull templates + `family.JSON`** for your OCS |
-| **`/ddrs-apply-subscribers`** | Patch subscriber columns (`subscriber-bindings.JSON`) |
+| **`/ddrs-adapt-template`** | **Seagull templates + `family.json`** for your OCS |
+| **`/ddrs-apply-subscribers`** | Patch subscriber columns (`subscriber-bindings.json`) |
 | **`/ddrs-run-bulk-workbook`** | validate → dry-run → run, Allure, `.result.xlsx` |
 
 Filter rules live inside compose (`ddrs-bulk-rating-scope` skill) — no separate slash.
@@ -34,7 +34,7 @@ Filter rules live inside compose (`ddrs-bulk-rating-scope` skill) — no separat
 | **QA matrix xlsx** (`--catalog`) | No | Your case matrix with prices (not EventTypeDefinition); only with explicit `--catalog` on discover |
 | **Ready `input/*.xlsx`** | No | Import without rate-plan generation — go straight to `validate` / run (outside design-compose) |
 
-You do **not** need `ddrs-project.JSON` upfront — it is a **discover output**.
+You do **not** need `ddrs-project.json` upfront — it is a **discover output**.
 
 ### Data sources: four modes
 
@@ -64,9 +64,9 @@ Rate plan (required) + optional EventTypeDefinition / optional --catalog QA matr
 
 Full diagram with adapt/run/promote: [MODULE-OVERVIEW.md](MODULE-OVERVIEW.md) (Mermaid).
 
-- **Discover (A)** derives suites from **rate plan structure**, not from canonical `family.JSON`. Writes **`ddrs-project.JSON`**,
+- **Discover (A)** derives suites from **rate plan structure**, not from canonical `family.json`. Writes **`ddrs-project.json`**,
 
-- **`suites-draft.md`**, draft **`shared-ddrs/bulk/<suite>/family.JSON`**, merges tpl/XML from canonical when brownfield.
+- **`suites-draft.md`**, draft **`shared-ddrs/bulk/<suite>/family.json`**, merges tpl/XML from canonical when brownfield.
 
 - **Compose** reads the compiled plan and filters, fills workbook rows and **`EVENT COST ER`** where the ER profile allows (no invented prices).
 
@@ -78,7 +78,7 @@ Full diagram with adapt/run/promote: [MODULE-OVERVIEW.md](MODULE-OVERVIEW.md) (M
 |------|---------|
 | `ddrs-bulk-usage/tests-ddrs/design/bulk-rating-filters.md` | Your filters (editable) |
 | `ddrs-bulk-usage/tests-ddrs/design/scope-inventory.md` | Inventory from rate plan (**read-only**) |
-| `ddrs-bulk-usage/tests-ddrs/design/ddrs-project.JSON` | Compiled plan (**avoid hand-edits**) |
+| `ddrs-bulk-usage/tests-ddrs/design/ddrs-project.json` | Compiled plan (**avoid hand-edits**) |
 | `ddrs-bulk-usage/tests-ddrs/design/suites-draft.md` | Suite table for review |
 | `ddrs-bulk-usage/tests-ddrs/design/compose-report.md` | Compose summary: suites, row counts |
 | `ddrs-bulk-usage/tests-ddrs/input/<workbook>.xlsx` | **Ready input workbook** for validate/run |
@@ -92,7 +92,7 @@ Typical **input** row fields (bulk v2 schema):
 | Column | Role |
 |--------|------|
 | `TC ID` | Case ID in Allure |
-| `USAGE TYPE` | Variant from `family.JSON` |
+| `USAGE TYPE` | Variant from `family.json` |
 | `B` | Called/calling party by direction; for party AVPs in template — **digits only** (compose strips `+`, drops alphabetic costcodes for intl) |
 | `CALLING NUMBER`, `IMSI` | Subscriber / IMSI |
 | `DURATION` | Seconds (voice) or volume (data) |
@@ -109,10 +109,10 @@ in **`.result.xlsx`**.
 
 1. Compose writes subscriber columns from the sandbox plan / rate plan.
 
-1. If `ddrs-bulk-usage/tests-ddrs/design/subscriber-bindings.JSON` exists and has any `calling_number` / `imsi` / `account_number` (in `default` or
+1. If `ddrs-bulk-usage/tests-ddrs/design/subscriber-bindings.json` exists and has any `calling_number` / `imsi` / `account_number` (in `default` or
 `workbooks`), those values are **applied to the workbooks just composed** (without clearing result columns).
 
-1. The bindings file is **seeded from the final xlsx**. `compose-manifest.JSON` / handoff list `subscriber_bindings_path`,
+1. The bindings file is **seeded from the final xlsx**. `compose-manifest.json` / handoff list `subscriber_bindings_path`,
 `subscriber_bindings_applied`, `subscriber_bindings_synced`.
 
 Opt out is agent-only (translated from chat). Example: [subscriber-bindings.example.json](subscriber-bindings.example.json). Optional per-workbook
@@ -181,7 +181,7 @@ Compose does **not** replace this step for Diameter constants.
 
 ### When to call
 
-- After discover/compose if sandbox **`family.JSON` → `values`** are empty (greenfield without brownfield merge).
+- After discover/compose if sandbox **`family.json` → `values`** are empty (greenfield without brownfield merge).
 
 - After a failed run: OCS rejected CCR or rating mismatch — use a **rejected** or **successful** usage log as new reference.
 
@@ -193,7 +193,7 @@ Compose does **not** replace this step for Diameter constants.
 |-----------|-------------|
 | **Family** | Folder name: `voice-domestic`, `voice-international`, `voice-roaming`, `data`, `sms`, … |
 | **Reference trace** | Seagull log (path or chat attachment), **or** a folder of decoded step XML (`format=steps`) |
-| **Variant** | Which `usage_types` / variant in `family.JSON` matches the log |
+| **Variant** | Which `usage_types` / variant in `family.json` matches the log |
 
 **Paths:** sandbox `ddrs-bulk-usage/tests-ddrs/shared-ddrs/bulk/<family>/`; after promote `tests-ddrs/shared-ddrs/bulk/<family>/`.
 
@@ -203,7 +203,7 @@ Compose does **not** replace this step for Diameter constants.
 
 1. `ddrs-bulk-usage/temp/adapt-…/`. **Seagull.exe is not used.**
 
-1. **Diff** reference XML vs `scenario.xml.tpl`; user confirms the table; agent edits tpl + `family.JSON`.
+1. **Diff** reference XML vs `scenario.xml.tpl`; user confirms the table; agent edits tpl + `family.json`.
 
 1. **Minimum check:** `lint_bulk_family.py` on the family folder (stdlib, ships with adapt skill).
 

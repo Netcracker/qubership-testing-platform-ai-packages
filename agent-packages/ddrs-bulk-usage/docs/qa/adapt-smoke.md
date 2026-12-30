@@ -4,7 +4,7 @@ Verify that `/ddrs-adapt-template` can decode a reference log and lint a family 
 
 ## Setup
 
-1. Scratch test repository with `tests-ddrs/shared-ddrs/bulk/<family>/` (`family.JSON`, `scenario.xml.tpl`, `dictionary.xml` or shared dictionary).
+1. Scratch test repository with `tests-ddrs/shared-ddrs/bulk/<family>/` (`family.json`, `scenario.xml.tpl`, `dictionary.xml` or shared dictionary).
 
 1. **Do not** add `tools/ddrs/ddrs.pyz`.
 

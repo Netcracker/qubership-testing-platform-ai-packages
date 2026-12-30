@@ -1,7 +1,7 @@
 # Agent design: DDRS bulk workbook (case assembly + local run)
 
 > **Status:** v1 — design-in → xlsx-out. **Required user input:** configuration workbook `Rate_plan_Configuration_*.xlsx` (§2.1).
-**`ddrs-project.JSON` is not input** — it is a **compiled plan** after `discover-suites` in the sandbox (`ddrs-bulk-usage/tests-ddrs/design/`),
+**`ddrs-project.json` is not input** — it is a **compiled plan** after `discover-suites` in the sandbox (`ddrs-bulk-usage/tests-ddrs/design/`),
 optionally promoted to `tests-ddrs/`. Pipeline: rate plan → discover → agree on `suites-draft.md` → `compose-suite(s)` → `validate`. ER is a **named
 strategy** in compiled `er_profiles`, not hardcoded per family folder.
 > **Package repository:** `agent-packages/ddrs-bulk-usage` in the QTP AI packages monorepo.
@@ -61,7 +61,7 @@ profiles are enabled only if the user **explicitly** pointed to their QA catalog
 
 - Mandatory presence of `Rating catalog TC's.xlsx` in the test repository.
 
-- **Full** automatic materialization of `scenario.xml.tpl` and Seagull templates without OCS (**draft** `family.JSON` and suite catalog — in
+- **Full** automatic materialization of `scenario.xml.tpl` and Seagull templates without OCS (**draft** `family.json` and suite catalog — in
 
 - compose/discovery scope; **adaptation** — `ddrs-adapt-template`).
 
@@ -89,24 +89,24 @@ the whole disk without direction.
 
 Workbook rows for DDRS are **assembled by the agent from** this design (§2.3); a ready-made case list from the user is **not required**.
 
-### 2.1.2 Compiled plan (`ddrs-project.JSON`) — not input
+### 2.1.2 Compiled plan (`ddrs-project.json`) — not input
 
-The user **does not bring** `ddrs-project.JSON` and **does not have to** know it.
+The user **does not bring** `ddrs-project.json` and **does not have to** know it.
 
 | Stage | What happens |
 |------|----------------|
 | Input | Only design workbook (§2.1) + §2.4 options |
-| `discover-suites --rate-plan …` | Deterministic **compile**: event types → `suites[]`, `design_filter`, `er_profiles`, xlsx paths, sandbox `family.JSON` |
+| `discover-suites --rate-plan …` | Deterministic **compile**: event types → `suites[]`, `design_filter`, `er_profiles`, xlsx paths, sandbox `family.json` |
 | Human artifact | `suites-draft.md` (suite table) |
-| Compose artifact | `ddrs-bulk-usage/tests-ddrs/design/ddrs-project.JSON` |
-| Promote (optional) | Copy of plan to `tests-ddrs/ddrs-project.JSON` after explicit “promote” |
+| Compose artifact | `ddrs-bulk-usage/tests-ddrs/design/ddrs-project.json` |
+| Promote (optional) | Copy of plan to `tests-ddrs/ddrs-project.json` after explicit “promote” |
 
 `compose-suite` reads the **sandbox plan first** (if present), otherwise the promoted file. Without discover, compose reports: run discover with rate
 plan.
 
 ### 2.1.1 ER formula design — not mandatory
 
-The user **may not attach** a separate “how to compute ER” file (Markdown, `ddrs-project.JSON`, Confluence description, …).
+The user **may not attach** a separate “how to compute ER” file (Markdown, `ddrs-project.json`, Confluence description, …).
 
 Then the agent:
 
@@ -129,7 +129,7 @@ Usually already in the run project repository; the agent **reads** them, does no
 |----------|------------|
 | `tools/ddrs/ddrs.pyz` | validate, template, run |
 | `tests-ddrs/shared-ddrs/bulk/*` | families, `USAGE TYPE`, Seagull templates |
-| `tests-ddrs/shared-ddrs/ddrs-profile.JSON` | Session-Id, ECA timing (**not** ER) |
+| `tests-ddrs/shared-ddrs/ddrs-profile.json` | Session-Id, ECA timing (**not** ER) |
 | `environment-configuration/…` | OCS/ECA (locally — hardcode template) |
 | `tests-ddrs/input/*.xlsx` | ready workbooks (optional — format sample) |
 
@@ -140,7 +140,7 @@ analogs):
 
 - costcode → prefixes `B`, band, charge rate from design workbook;
 
-- registered **`USAGE TYPE`** in `family.JSON`;
+- registered **`USAGE TYPE`** in `family.json`;
 
 - after ER recipe agreement (§2.1.1): `DURATION` (pulse), `TC ID`, **ER** calculation.
 
@@ -199,7 +199,7 @@ The agent **does not invent** ER: either a source from the tables below, or the 
 | **`build-int-voice-input.js`**, `build-fre-numbers-input.js`, `build-data-input.js`, and any **`build-*.js`** | Local helpers in legacy test repos; **not** part of `ddrs.pyz` or the ATP3 test contract |
 | Running **`node build-…`** as mandatory agent step | Depends on Node/SheetJS and foreign code in case repository |
 | **`Rating catalog TC's.xlsx`** | Inspiration reference; may be absent in run repository (§5.1) |
-| **`ddrs-project.JSON` before first discover** | Not required; file appears as **discover output** (§2.1.2); promote to `tests-ddrs/` optional |
+| **`ddrs-project.json` before first discover** | Not required; file appears as **discover output** (§2.1.2); promote to `tests-ddrs/` optional |
 | **`ER-FROM-DESIGN-WORKBOOK.md`** | Human doc; useful but not mandatory — rate plan + user parameters suffice |
 | **User ER calculation script** | Not **required**. If the user **offers** a helper script/utility: agent may call **once** after explicit consent with caveat it is **not** carried into package standard; prefer moving logic to **shared package module** (Python + tests) |
 
@@ -309,10 +309,10 @@ scratch (gitignore recommended).
 
 | Action | Path |
 |----------|------|
-| Read `family.JSON`, reference input, profile | `tests-ddrs/` |
+| Read `family.json`, reference input, profile | `tests-ddrs/` |
 | Write workbook, draft config, proposal, diff, tpl | `ddrs-bulk-usage/tests-ddrs/` |
 | Write to canonical | only after explicit user **promote** |
-| `ddrs-local.JSON`, `run-bulk-usage.bat` | do not copy to sandbox; run reads canonical or env |
+| `ddrs-local.json`, `run-bulk-usage.bat` | do not copy to sandbox; run reads canonical or env |
 
 Runner resolves `shared-ddrs` upward from workbook directory → workbook only under `…/tests-ddrs/input/`.
 
@@ -401,18 +401,18 @@ compose changes.
 
 | Column | For runner | Who fills in compose | Meaning |
 |---------|-------------|-------------------------|--------|
-| **`USAGE TYPE`** | **Required** — selects `family.JSON` variant / Seagull template | Agent per suite mapping (`bulk.usage_types`) | Project-configurable **variant synonyms** (may match Event type but need not: intl voice, Voice MT, …) |
+| **`USAGE TYPE`** | **Required** — selects `family.json` variant / Seagull template | Agent per suite mapping (`bulk.usage_types`) | Project-configurable **variant synonyms** (may match Event type but need not: intl voice, Voice MT, …) |
 | **`EVENT TYPE`** | **Optional** — runner **does not read**, value kept in result | Agent from **shared Event types catalog** (e.g. `EventTypeDefinition_*.xlsx`, sheet `C_EventType` → *Event type name*) | Canonical **product** classification; traceability to design/OCS |
 
 **Link:** one Event type may map to one or more suites/variants; in a row **`EVENT TYPE`** = name from catalog, **`USAGE TYPE`** = value registered in
-`family.JSON` for that row. Allure **names** the case by **`TC ID`**, not Event type; `usage_type` goes to report **parameters** (see
+`family.json` for that row. Allure **names** the case by **`TC ID`**, not Event type; `usage_type` goes to report **parameters** (see
 `atp3-ddrs-runner` `ddrs_bulk._case`).
 
-Event types set is assumed **shared across projects**; Event type → `USAGE TYPE` / family mapping — **in project `suites[]` / `ddrs-project.JSON`**.
+Event types set is assumed **shared across projects**; Event type → `USAGE TYPE` / family mapping — **in project `suites[]` / `ddrs-project.json`**.
 
 ### 4.2 After run (already in `ddrs.pyz`)
 
-1. Seagull creates usage per family template (`USAGE TYPE` → variant in `family.JSON`).
+1. Seagull creates usage per family template (`USAGE TYPE` → variant in `family.json`).
 
 1. Wait for rating → ECA query by account/day.
 
@@ -443,12 +443,12 @@ Agent on run-local only **explains** result; does not recalculate ER.
 
 - If the project **has no** such file, rows are **assembled by the agent** from rate plan (§2.1–§2.3); user matrix is optional.
 
-- Profile `catalog-section` in `ddrs-project.JSON` makes sense only when the team **placed** a catalog analogue (not necessarily same name) and set
+- Profile `catalog-section` in `ddrs-project.json` makes sense only when the team **placed** a catalog analogue (not necessarily same name) and set
 
 - path in config.
 
-**Target agent behavior:** by default **row generation** from rate plan + `family.JSON`; legacy `Rating catalog TC's.xlsx` — not default path.
-Optional `ddrs-project.JSON` — §7 (PROPOSED).
+**Target agent behavior:** by default **row generation** from rate plan + `family.json`; legacy `Rating catalog TC's.xlsx` — not default path.
+Optional `ddrs-project.json` — §7 (PROPOSED).
 
 ### 5.2 One rate plan — many workbooks: will the agent infer “case sets”?
 
@@ -472,9 +472,9 @@ Optional `ddrs-project.JSON` — §7 (PROPOSED).
 
 | Source | Role |
 |----------|------|
-| **`tests-ddrs/shared-ddrs/bulk/*/family.JSON`** | Which **`USAGE TYPE`** can run at all; one book is usually **homogeneous** by type (else different Seagull templates and row rules). |
+| **`tests-ddrs/shared-ddrs/bulk/*/family.json`** | Which **`USAGE TYPE`** can run at all; one book is usually **homogeneous** by type (else different Seagull templates and row rules). |
 | **User request** | “Build international voice”, “also roaming”, “sms” — one compose call → **one** output xlsx. |
-| **`suites` in `ddrs-project.JSON` (PROPOSED)** | Explicit catalog: filename → `usage_type` + `er_profile` + row rules from rate plan. |
+| **`suites` in `ddrs-project.json` (PROPOSED)** | Explicit catalog: filename → `usage_type` + `er_profile` + row rules from rate plan. |
 | **Ready examples in `tests-ddrs/input/*.xlsx`** | Reference for **name and coverage** for the team, not mandatory auto-import. |
 
 **Reference repository** example (not for skill text): several input books for different families — `international-voice`, `roaming-voice`,
@@ -488,14 +488,14 @@ Optional `ddrs-project.JSON` — §7 (PROPOSED).
 
 1. **One** compose invocation — **one** workbook (as in current `ddrs-build-workbook`: one workbook = one Allure suite).
 
-1. Full set international + roaming + … = **several** compose calls or explicit **`suites` catalog** in `ddrs-project.JSON` (§7) with loop per suite
+1. Full set international + roaming + … = **several** compose calls or explicit **`suites` catalog** in `ddrs-project.json` (§7) with loop per suite
 (implementation later).
 
 1. Each suite has its own **ER recipe** (§2.1.1): international from rate plan ≠ roaming (other banding/location) ≠ sms (often ER from matrix/fixed) ≠
 data (octets, RG).
 
 **Design takeaway:** rate plan is **shared input**; “which test case set in the end” = **intersection** of approved **suites** (§5.3) + **existing or
-planned** `family.JSON` + row/ER recipe **for one dominant `USAGE TYPE` per compose call**. Agent **may** propose suite mosaic from design (as QA did
+planned** `family.json` + row/ER recipe **for one dominant `USAGE TYPE` per compose call**. Agent **may** propose suite mosaic from design (as QA did
 manually per Cyta rules / QA catalog sheets); **without confirmation** and without runnable family **does not** write a series of xlsx.
 
 ### 5.3 Suite discovery → family blueprint → compose
@@ -541,7 +541,7 @@ Catalog column **`Event type`** (`Voice`, `SMS`, `DATA`) — **row label**, Cyta
 
 **Input:** `Rate_plan_Configuration_*` (§2.1); optional — user QA-xlsx, rating-spec (IF Rate Plan → file), explicit scope.
 
-**Output (artifact):** `ddrs-bulk-usage/tests-ddrs/design/suites-draft.md` or **`suites`** block in draft `ddrs-project.JSON` (§7) before promote.
+**Output (artifact):** `ddrs-bulk-usage/tests-ddrs/design/suites-draft.md` or **`suites`** block in draft `ddrs-project.json` (§7) before promote.
 
 For each suite candidate the agent records:
 
@@ -550,7 +550,7 @@ For each suite candidate the agent records:
 | `ID` | Stable key (`voice-intl-mo`, `data-roaming`, …) |
 | `design_filter` | Filter on rate plan sheets: rate plan names, charge segment, event class, banding model, cost groups… |
 | `bulk.usage_types` | One or more **`USAGE TYPE`** strings (synonyms for one variant) |
-| `bulk.kind`, `bulk.mt` | Draft for `family.JSON` |
+| `bulk.kind`, `bulk.mt` | Draft for `family.json` |
 | `er_profile` | Reference to `er_profiles` (§7) |
 | `workbook.output` | Filename in workspace `…/input/` (after promote — `tests-ddrs/input/`) |
 | `bulk_scope` | `in_bulk` \| `out_of_bulk` (B2B, fixed offline, “Other” without tpl — mark, do not silently ignore) |
@@ -559,7 +559,7 @@ For each suite candidate the agent records:
 
 1. Cluster by **unique** combinations (kind × roaming flag × MO/MT) among **active** RatingElement rows.
 
-1. Merge with **existing** `variants.*.usage_types` in `shared-ddrs/bulk/*/family.JSON` if repository exists.
+1. Merge with **existing** `variants.*.usage_types` in `shared-ddrs/bulk/*/family.json` if repository exists.
 
 1. Compare with QA catalog **sheets** if user attached matrix — propose equivalent “International Voice” ↔ such-and-such filter.
 
@@ -573,7 +573,7 @@ For each suite candidate the agent records:
 
 | Blueprint element | Source | Who materializes |
 |-------------------|----------|-------------------|
-| `family.JSON`: `kind`, `mt`, `variants`, `usage_types` | Suite §5.3.2 | Agent **draft**; user edits |
+| `family.json`: `kind`, `mt`, `variants`, `usage_types` | Suite §5.3.2 | Agent **draft**; user edits |
 | `variants.*.values` (location, MCC_MNC, …) | OCS / references / reference fixture | **`ddrs-adapt-template`**, manual edit |
 | `scenario.xml.tpl`, `dictionary.xml` | Traffic capture, runner reference | adapt, not from rate plan |
 | `usage_types` uniqueness across variants | `ddrs.pyz validate` contract | Agent checks conflicts in draft |
@@ -586,7 +586,7 @@ For each suite candidate the agent records:
 
 1. **Compose** for that suite — **after** runnable family exists (or “xlsx for review only” with warning that `validate` will fail).
 
-**Existing repository (brownfield):** discovery **first** reads all `family.JSON`; marks new suites `family_status` as existing, extend, or missing.
+**Existing repository (brownfield):** discovery **first** reads all `family.json`; marks new suites `family_status` as existing, extend, or missing.
 
 #### 5.3.4 Compose (suite binding)
 
@@ -754,14 +754,14 @@ profile, assembles **user inputs** (§2), does not mandatorily call `node build-
 
 ---
 
-## 7. Compiled compose plan (`ddrs-project.JSON`)
+## 7. Compiled compose plan (`ddrs-project.json`)
 
 > **Not user input.** Format is machine representation of **suite discovery** result (§2.1.2, §5.3). User agrees on **`suites-draft.md`**, need not
 edit JSON.
 
-**First appearance:** `discover-suites --rate-plan …` → `ddrs-bulk-usage/tests-ddrs/design/ddrs-project.JSON`.
+**First appearance:** `discover-suites --rate-plan …` → `ddrs-bulk-usage/tests-ddrs/design/ddrs-project.json`.
 
-**Promote (optional):** `tests-ddrs/ddrs-project.JSON` — only after explicit team decision; until promote compose defaults to sandbox plan.
+**Promote (optional):** `tests-ddrs/ddrs-project.json` — only after explicit team decision; until promote compose defaults to sandbox plan.
 
 If file exists neither in sandbox nor project — parameters are not “lost”: agent runs discover from **§2.1** rate plan.
 
@@ -857,7 +857,7 @@ at delta; user still confirms `compose_mode` unless set explicitly in request.
 
 - **`design_sources.rating_catalog` / legacy name `Rating catalog TC's.xlsx` not assumed** by default.
 
-- Secrets only in EnvGene env file, not in `ddrs-project.JSON`.
+- Secrets only in EnvGene env file, not in `ddrs-project.json`.
 
 - `divisor_source`: `static` | `file:sql/rating_data/inputbinding.txt` | `ask` — for projects without documented binding.
 
@@ -870,7 +870,7 @@ at delta; user still confirms `compose_mode` unless set explicitly in request.
 | Path | Package | Seagull launch | Impact on bulk workbook |
 |--------|-------|----------------|---------------------------|
 | **Scenario authoring** | `seagull-diameter-scenarios` | Docker / `seagull.exe` via `seagull_run.py` | Indirect: traffic capture → `*.client.xml`; bulk uses **its own** `scenario.xml.tpl` |
-| **Adapt reference decode** | `seagull-diameter-scenarios` (transitive dep of `ddrs-bulk-usage`) | **None** — `log_to_xml.py` only | `ddrs-adapt-template`: log → step XML → diff → `scenario.xml.tpl` / `family.JSON` |
+| **Adapt reference decode** | `seagull-diameter-scenarios` (transitive dep of `ddrs-bulk-usage`) | **None** — `log_to_xml.py` only | `ddrs-adapt-template`: log → step XML → diff → `scenario.xml.tpl` / `family.json` |
 | **Bulk DDRS** | runner + `ddrs-run-local` | `ddrs.pyz run --seagull ...` | Direct: one xlsx row → one Seagull process, CCR sequence from family template |
 
 **seagull-diameter-scenarios** does not replace bulk run/compose. **`apm install ddrs-bulk-usage` must install it** for adapt decode
@@ -882,13 +882,13 @@ Already covered by existing artifacts:
 
 | Specific | Where set | Skill / tool |
 |-----------|--------------|-------------------|
-| AVP Origin/Realm, Service-Context, location constants | `family.JSON` → `values`, `scenario.xml.tpl` | `ddrs-adapt-template` |
-| Path to `seagull.exe`, Windows console | `ddrs-local.JSON`, `SEAGULL_BINARY`, cmd/`run-bulk-usage.bat` | `ddrs-run-local` |
+| AVP Origin/Realm, Service-Context, location constants | `family.json` → `values`, `scenario.xml.tpl` | `ddrs-adapt-template` |
+| Path to `seagull.exe`, Windows console | `ddrs-local.json`, `SEAGULL_BINARY`, cmd/`run-bulk-usage.bat` | `ddrs-run-local` |
 | Diameter peer, ECA | environment-configuration JSON | `ddrs-run-local` |
-| Session-Id format, ECA timing | `ddrs-profile.JSON` | repository edit / separate agent task |
+| Session-Id format, ECA timing | `ddrs-profile.json` | repository edit / separate agent task |
 | AVP dictionary | `dictionary.xml` per family | adapt / manual edit |
 
-Config **`.seagull-diameter/config.JSON`** belongs to scenario-generate package, **not** read by `ddrs.pyz`.
+Config **`.seagull-diameter/config.json`** belongs to scenario-generate package, **not** read by `ddrs.pyz`.
 
 ### 8.3 Windows constraint
 
@@ -955,7 +955,7 @@ adapt reference decode (transitive package, not optional).
 |---|-------------------|-----|---------------------|----------|------------------|------------|
 | A | **Onboarding / inputs** | dialogue | `ddrs-compose-bulk-workbook` | §2, §7 | rate plan path, scope | v1 |
 | B | **Suite discovery** | compose logic | same | §5.3 | `suites-draft`, `suites[]` | v1 |
-| C | **Family blueprint** | logic + handoff | compose → **`ddrs-adapt-template`** | §5.3.3 | draft `family.JSON`, AVP checklist | greenfield |
+| C | **Family blueprint** | logic + handoff | compose → **`ddrs-adapt-template`** | §5.3.3 | draft `family.json`, AVP checklist | greenfield |
 | D | **Adapt bulk kit (OCS)** | separate skill | **`ddrs-adapt-template`** | §8 | `scenario.xml.tpl`, `values` | as needed |
 | E | **Row extraction** | package module | inside compose | §2.3, §5.3.4 | row plan (in-memory) | v1 |
 | F | **ER calculation** | package module | inside compose | §2.1.1, §6 | `EVENT COST ER` in plan | v1 |
@@ -982,7 +982,7 @@ package grows — call **Python modules** (`ddrs_bulk_compose.*`, PROPOSED), not
 
 | Module | Input | Output | Called from |
 |--------|------|-------|----------|
-| `suite_discover` | rate plan, `family.JSON`, opt. QA-xlsx | `suites[]` draft | compose phase 0 |
+| `suite_discover` | rate plan, `family.json`, opt. QA-xlsx | `suites[]` draft | compose phase 0 |
 | `suite_extract_rows` | rate plan, `design_filter`, subscribers | row list | compose |
 | `er_apply_profile` | rows, `er_profiles` | ER in rows | compose |
 | `workbook_diff` | old xlsx, new plan, `row_identity` | diff-report | compose §5.4 |
@@ -1116,8 +1116,8 @@ Build `ddrs.pyz`: `atp3-ddrs-runner/ddrs-scripts/build-pyz.sh` → place in `too
 | 9 | Mandatory case list / ER formula design | **No** for list; rate plan — **expected**; ER formula — opt., agent **proposes** (§2.1.1) |
 | 8 | User ER script | **Option** only when user offers; standard — matrix or package module |
 | 6 | TDM vs static MSISDN | As now: TDM via separate package; design-build may use config defaults |
-| 10 | Suite discovery: heuristics vs QA catalog reference | Golden check on reference repository; IF rules — in `ddrs-project.JSON`, not SKILL |
-| 11 | Draft `family.JSON` vs validate | Compose with `validate` only when `family_status` is existing or extend; else xlsx “for review” with explicit warning |
+| 10 | Suite discovery: heuristics vs QA catalog reference | Golden check on reference repository; IF rules — in `ddrs-project.json`, not SKILL |
+| 11 | Draft `family.json` vs validate | Compose with `validate` only when `family_status` is existing or extend; else xlsx “for review” with explicit warning |
 | 12 | Design delta MVP vs merge v2 | MVP: diff-report + `full_replace` or `new_file`; merge — later (§5.4) |
 | 13 | `row_identity` tc_id vs b | Project fixes in `suites[]`; golden on reference rate plan |
 
@@ -1127,7 +1127,7 @@ Build `ddrs.pyz`: `atp3-ddrs-runner/ddrs-scripts/build-pyz.sh` → place in `too
 
 - [ ] Package readme: **inputs §2** and no mandatory `build-*.js`.
 
-- [ ] Optional: JSON schema for §7 `ddrs-project.JSON`.
+- [ ] Optional: JSON schema for §7 `ddrs-project.json`.
 
 - [ ] Design-build skill: same ER as golden legacy `build-int-voice-input.js` on same rate plan **without** calling that JS in CI/skill.
 
@@ -1141,7 +1141,7 @@ Build `ddrs.pyz`: `atp3-ddrs-runner/ddrs-scripts/build-pyz.sh` → place in `too
 
 - [ ] Run skill end-to-end with user confirmation.
 
-- [ ] Suite discovery: on one rate plan draft `suites` agrees with optional QA catalog sheets (§13) and project `family.JSON`.
+- [ ] Suite discovery: on one rate plan draft `suites` agrees with optional QA catalog sheets (§13) and project `family.json`.
 
 - [ ] Greenfield: agent issues family blueprint + does not call `validate` until tpl exists; after adapt — compose + validate.
 

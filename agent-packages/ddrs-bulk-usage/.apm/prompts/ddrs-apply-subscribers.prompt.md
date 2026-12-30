@@ -1,5 +1,5 @@
 ---
-description: Patch subscriber MSISDN/IMSI/account in composed bulk input xlsx (subscriber-bindings.JSON).
+description: Patch subscriber MSISDN/IMSI/account in composed bulk input xlsx (subscriber-bindings.json).
 ---
 
 # DDRS apply subscribers
@@ -19,7 +19,7 @@ chat or the JSON file.
 /ddrs-apply-subscribers MSISDN 1005… IMSI 00101… account 2001… for sms-usages.xlsx
 ```
 
-Bindings file: `ddrs-bulk-usage/tests-ddrs/design/subscriber-bindings.JSON`.
+Bindings file: `ddrs-bulk-usage/tests-ddrs/design/subscriber-bindings.json`.
 
 ## Safety
 

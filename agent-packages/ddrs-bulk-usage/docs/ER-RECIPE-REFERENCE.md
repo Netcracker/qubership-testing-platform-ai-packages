@@ -10,7 +10,7 @@ Quick map for **users**, **QA**, and **agents** working with `ddrs-bulk-usage`.
 | **Shape / copypaste** | Package [bulk-rating-filters.template.md](bulk-rating-filters.template.md) | `python -m ddrs_compose init-filters --repository-root <repository>` seeds the file. |
 | **Filled reference** | Package [bulk-rating-filters.example.md](bulk-rating-filters.example.md) | Neutral example with QA intent + ER keys (agents merge from `scope-inventory.md`). |
 | **Layers** | [bulk-rating-qa-scope-layers.md](bulk-rating-qa-scope-layers.md) | Layer 0 vs compiled 1 / 2 / 2b. |
-| **Compiled plan** | `ddrs-bulk-usage/tests-ddrs/design/ddrs-project.JSON` | Output of `discover-suites` — **not** hand-authored; holds `er_profiles` bodies. |
+| **Compiled plan** | `ddrs-bulk-usage/tests-ddrs/design/ddrs-project.json` | Output of `discover-suites` — **not** hand-authored; holds `er_profiles` bodies. |
 
 **User command:** `/ddrs-compose-bulk-workbook` — intent compile is **inside** that flow (no separate slash). See
 [MODULE-WORKFLOW.md](MODULE-WORKFLOW.md) (filters) and skill `.apm/skills/ddrs-bulk-rating-scope/SKILL.md`.

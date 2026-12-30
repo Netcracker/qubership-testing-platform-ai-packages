@@ -1,7 +1,7 @@
 ---
 name: ddrs-adapt-template
 description: >-
-  Adapt the DDRS bulk family templates (tests-ddrs/shared-ddrs/bulk/<family>/scenario.xml.tpl and family.JSON) to
+  Adapt the DDRS bulk family templates (tests-ddrs/shared-ddrs/bulk/<family>/scenario.xml.tpl and family.json) to
   a new project's OCS, using a captured successful usage (Seagull log or decoded step XML) as the reference. Does
   not require tools/ddrs/ddrs.pyz or seagull.exe for decode. Use when a QA engineer received the bulk template and
   asks to adapt AVPs, Origin/Service-Context values, constants, or to compare a real OCS trace with the scenario.
@@ -40,7 +40,7 @@ See `ddrs-bulk-usage/tests-ddrs/design/adapt-template-handoff.md` after `family-
 
 ## Inputs
 
-1. The family to adapt: a folder with `family.JSON`, `scenario.xml.tpl`, `conf.client.xml.tpl`, and optionally `dictionary.xml`. Read `family.JSON`
+1. The family to adapt: a folder with `family.json`, `scenario.xml.tpl`, `conf.client.xml.tpl`, and optionally `dictionary.xml`. Read `family.json`
 
 1. first: `kind` (voice, data, sms), `mt`, and the variants with their `usage_types` and `values`.
 
@@ -112,7 +112,7 @@ Never write a real MSISDN, IMSI, session ID, or secret from the reference into a
 
 | Token | Source | Kinds |
 |---|---|---|
-| `SESSION_ID` | `session_id_format` of `ddrs-profile.JSON` | all |
+| `SESSION_ID` | `session_id_format` of `ddrs-profile.json` | all |
 | `DESTINATION_HOST`, `DESTINATION_PORT` | `ddrs.DIAMETER` of the environment configuration | all |
 | `EVENT_TS_I`, `CALL_TIMEOUT_MS` | computed | all |
 | `EVENT_TS_U`, `EVENT_TS_T` | computed | voice, data |
@@ -137,7 +137,7 @@ which rows to apply. Do not write files before confirmation.
 
 - Every `@@TOKEN@@` must be either a runner token for the family kind or a key of `values` in that variant.
 
-- `family.JSON`: only `kind`, `mt`, `variants`; each variant only `usage_types`, `values`.
+- `family.json`: only `kind`, `mt`, `variants`; each variant only `usage_types`, `values`.
 
 - `scenario.xml.tpl` must stay valid XML once tokens are replaced by 0.
 

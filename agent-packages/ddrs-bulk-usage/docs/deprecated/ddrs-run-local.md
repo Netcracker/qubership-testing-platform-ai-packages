@@ -22,7 +22,7 @@ Take the first one that exists, in this order:
 
 1. A path the user gives in the request.
 1. The environment variable `SEAGULL_BINARY`.
-1. Field `seagull` in `tests-ddrs/ddrs-local.JSON` (listed in `.gitignore` as `**/ddrs-local.JSON`; per developer, no secrets). Example:
+1. Field `seagull` in `tests-ddrs/ddrs-local.json` (listed in `.gitignore` as `**/ddrs-local.json`; per developer, no secrets). Example:
 
 ```json
 { "seagull": "C:\\path\\to\\Seagull\\seagull.exe" }
@@ -30,14 +30,14 @@ Take the first one that exists, in this order:
 
 1. `../Seagull/seagull.exe` (the default the `.bat` uses, next to the test repository).
 
-If none exists, ask the user for the path and offer to save it to `tests-ddrs/ddrs-local.JSON`. Write only after
-the user agrees. `ddrs.pyz` does not read `ddrs-local.JSON` itself: pass the path with `--seagull`.
+If none exists, ask the user for the path and offer to save it to `tests-ddrs/ddrs-local.json`. Write only after
+the user agrees. `ddrs.pyz` does not read `ddrs-local.json` itself: pass the path with `--seagull`.
 
 Dry runs do not need Seagull. Pass `--dry-run` and skip this step.
 
 ## Step 2. Environment file
 
-Use `environment-configuration/environment-configuration-template-hardcode.JSON`. It holds the local endpoint
+Use `environment-configuration/environment-configuration-template-hardcode.json`. It holds the local endpoint
 values and a password. Never print its contents in the chat or in a report. When you show a command, mask the
 password as `***`.
 
@@ -47,7 +47,7 @@ Pass the file explicitly, relative to the repository root:
 --env environment-configuration/environment-configuration-template-hardcode.json
 ```
 
-Without `--env`, `ddrs.pyz` uses `environment-configuration-template.JSON` and needs the `${DDRS_...}`
+Without `--env`, `ddrs.pyz` uses `environment-configuration-template.json` and needs the `${DDRS_...}`
 variables in the shell. Use that form only if the user asks for it.
 
 ## Step 3. Validate and dry-run (always first)
@@ -59,7 +59,7 @@ python tools/ddrs/ddrs.pyz run tests-ddrs/input/<book>.xlsx --env environment-co
 
 - `validate` exits 0 only when every row is valid. On any `ERROR` line, stop, show the lines and
   point to the fix (`unknown USAGE TYPE` means the USAGE TYPE is not in any family; `Bulk profile not found`
-  means `ddrs-profile.JSON` is missing from the `shared-ddrs` chain; `family <name>: ...` means that family's
+  means `ddrs-profile.json` is missing from the `shared-ddrs` chain; `family <name>: ...` means that family's
   templates are broken).
 
 - `--dry-run` renders every row and sends nothing. No result workbook is written.

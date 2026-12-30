@@ -3,7 +3,7 @@ name: ddrs-compose-bulk-workbook
 description: >-
   Slash command /ddrs-compose-bulk-workbook: from Rate_plan_Configuration xlsx only, discover suites, compile a
   sandbox plan, compose input workbooks. Agent runs tools; user supplies design configuration, not
-  ddrs-project.JSON. Triggers on /ddrs-compose-bulk-workbook, compose bulk workbook, ddrs compose.
+  ddrs-project.json. Triggers on /ddrs-compose-bulk-workbook, compose bulk workbook, ddrs compose.
 ---
 
 # Compose DDRS bulk workbooks (sandbox, design-in → xlsx-out)
@@ -12,10 +12,10 @@ description: >-
 
 | User brings | Agent does **not** require upfront |
 |-------------|-----------------------------------|
-| Path to **`Rate_plan_Configuration_*.xlsx`** (design / tariff configuration) | `ddrs-project.JSON` in the repository |
-| Optional: **`EventTypeDefinition_*.xlsx`**, **`bulk-rating-filters.md`** with **`## QA intent`** only (words), TDM/subscribers | Executable filter keys; hand-authored `ddrs-project.JSON` |
+| Path to **`Rate_plan_Configuration_*.xlsx`** (design / tariff configuration) | `ddrs-project.json` in the repository |
+| Optional: **`EventTypeDefinition_*.xlsx`**, **`bulk-rating-filters.md`** with **`## QA intent`** only (words), TDM/subscribers | Executable filter keys; hand-authored `ddrs-project.json` |
 
-**Do not ask** the user to create or edit `ddrs-project.JSON`. That file is **compiled output** of `discover-suites`, stored only under the sandbox
+**Do not ask** the user to create or edit `ddrs-project.json`. That file is **compiled output** of `discover-suites`, stored only under the sandbox
 until promote.
 
 ## User entry (slash)
@@ -56,15 +56,15 @@ Use **`AskQuestion`** when offering `full` vs `shorten` or when the user must pi
 
 QA **never** chooses CLI flags. Ask in plain language (or infer from files/chat); you map answers to `compose-suites` subscriber behaviour internally.
 
-**Default (no extra question):** run compose with normal subscriber sync/apply. After compose, seed `subscriber-bindings.JSON` from xlsx. If the file
+**Default (no extra question):** run compose with normal subscriber sync/apply. After compose, seed `subscriber-bindings.json` from xlsx. If the file
 **already exists** with MSISDN/IMSI/account and the user did not say otherwise → treat it as source of truth (auto-apply before seed).
 
 | Situation | Example question to QA | Agent action (do not expose flag names in chat) |
 |-----------|-------------------------|-----------------------------------------------|
-| `subscriber-bindings.JSON` exists with numbers before compose; intent unclear | **Apply customer data from the bindings file** to workbooks we are about to build from the rate plan? | **Yes** → ensure file on disk, compose without `--no-apply-subscriber-bindings`. **No** → compose with `--no-apply-subscriber-bindings` (plan subscribers in xlsx only). |
+| `subscriber-bindings.json` exists with numbers before compose; intent unclear | **Apply customer data from the bindings file** to workbooks we are about to build from the rate plan? | **Yes** → ensure file on disk, compose without `--no-apply-subscriber-bindings`. **No** → compose with `--no-apply-subscriber-bindings` (plan subscribers in xlsx only). |
 | User attached bindings or pasted TDM numbers for compose | Use **these** MSISDN/IMSI/account values in the composed input workbooks? | Write/update JSON if needed → compose (default apply + sync). |
 | User wants compose from plan only; bindings later | Build workbooks **from plan subscribers only** and skip the bindings file for now? | `--no-apply-subscriber-bindings` (still sync JSON from result unless they also refuse — see next row). |
-| User treats JSON as manual registry | **Do not overwrite** `subscriber-bindings.JSON` after compose — keep manual edits? | `--no-sync-subscriber-bindings` and/or per-workbook `"locked": true` in JSON. |
+| User treats JSON as manual registry | **Do not overwrite** `subscriber-bindings.json` after compose — keep manual edits? | `--no-sync-subscriber-bindings` and/or per-workbook `"locked": true` in JSON. |
 | After compose, manifest `subscriber_bindings_applied: false` but file had data | Bindings file was not applied (empty fields or read error). **Apply manually** via apply-subscribers? | Delegate **`/ddrs-apply-subscribers`** or fix JSON and re-apply. |
 
 **Skip the question** when the user already said the equivalent of yes/no (e.g. "use bindings file", "plan numbers only", "do not touch bindings").
@@ -80,9 +80,9 @@ QA **never** chooses CLI flags. Ask in plain language (or infer from files/chat)
 
 - **Workbook column `B` must be digits** when the family template uses `CALLED_PARTY` / `CALLING_PARTY` (see `docs/MODULE-WORKFLOW.md` — workbook columns). Compose strips a leading `+`, writes the subscriber MSISDN for MO roaming / SMS / MT voice, and drops rate-plan Costcodes that are alphanumeric (e.g. intl group codes `MARM3`, `MACCT`).
 
-- **Compose reads the compiled sandbox plan** (`ddrs-bulk-usage/tests-ddrs/design/ddrs-project.JSON`), created by discover — not a file the user must check in before first use.
+- **Compose reads the compiled sandbox plan** (`ddrs-bulk-usage/tests-ddrs/design/ddrs-project.json`), created by discover — not a file the user must check in before first use.
 
-- **Design-first (`--rate-plan` mandatory for discover).** Event types → suites → sandbox `shared-ddrs/bulk/<suite>/family.JSON` (`family_status: derived`). Canonical `tests-ddrs/.../family.JSON` is **not** discovery input; tpl/XML may merge from canonical without overwriting blueprint `family.JSON`.
+- **Design-first (`--rate-plan` mandatory for discover).** Event types → suites → sandbox `shared-ddrs/bulk/<suite>/family.json` (`family_status: derived`). Canonical `tests-ddrs/.../family.json` is **not** discovery input; tpl/XML may merge from canonical without overwriting blueprint `family.json`.
 
 - **No overwrites of project files** without explicit user **promote**.
 
@@ -94,15 +94,15 @@ QA **never** chooses CLI flags. Ask in plain language (or infer from files/chat)
 |------|------|
 | **User design input** | e.g. `…/Rate_plan_Configuration_*.xlsx` (any path user gives) |
 | Sandbox root | `ddrs-bulk-usage/` |
-| **Compiled plan (agent artifact)** | `ddrs-bulk-usage/tests-ddrs/design/ddrs-project.JSON` |
+| **Compiled plan (agent artifact)** | `ddrs-bulk-usage/tests-ddrs/design/ddrs-project.json` |
 | Human summary of discover | `ddrs-bulk-usage/tests-ddrs/design/suites-draft.md` |
 | **QA intent (user words)** | `bulk-rating-filters.md` → `## QA intent — scope`, `## QA intent — ER` |
 | **Compiled filters (agent)** | Same file: Event types … Per suite overrides, Compiled metadata |
 | Scope inventory (auto) | `ddrs-bulk-usage/tests-ddrs/design/scope-inventory.md` |
 | Compose summary table | `ddrs-bulk-usage/tests-ddrs/design/compose-report.md` |
-| Subscriber bindings (QA + agent) | `ddrs-bulk-usage/tests-ddrs/design/subscriber-bindings.JSON` — seeded after compose; optional pre-fill before compose for TDM numbers |
+| Subscriber bindings (QA + agent) | `ddrs-bulk-usage/tests-ddrs/design/subscriber-bindings.json` — seeded after compose; optional pre-fill before compose for TDM numbers |
 | Composed workbooks | `ddrs-bulk-usage/tests-ddrs/input/<workbook>.xlsx` |
-| Optional promoted plan | `tests-ddrs/ddrs-project.JSON` (only after user says promote) |
+| Optional promoted plan | `tests-ddrs/ddrs-project.json` (only after user says promote) |
 | Handoff | `ddrs-bulk-usage/handoff.md` |
 
 Human/module map (data modes A/B/C/D, Mermaid, QA gates, CLI list): `docs/MODULE-OVERVIEW.md` in this package.
@@ -180,17 +180,17 @@ python -m ddrs_compose discover-suites \
     [--force]
 ```
 
-- Writes **`ddrs-project.JSON`** and **`suites-draft.md`**; user reviews the Markdown table, not JSON unless they want to.
+- Writes **`ddrs-project.json`** and **`suites-draft.md`**; user reviews the Markdown table, not JSON unless they want to.
 
-- Writes sandbox **`shared-ddrs/bulk/<suite>/family.JSON`** blueprints (`usage_types` from design, empty `values`), then
+- Writes sandbox **`shared-ddrs/bulk/<suite>/family.json`** blueprints (`usage_types` from design, empty `values`), then
 
 - **`prepare_sandbox_runner_contract`**: copies canonical Seagull tpl/XML and **fills empty `values`** from `tests-ddrs/shared-ddrs/bulk/<same
 
-- folder>/family.JSON` when brownfield canonical exists. stderr: `NOTE: merged canonical family values…`.
+- folder>/family.json` when brownfield canonical exists. stderr: `NOTE: merged canonical family values…`.
 
 - Scope and row sampling come from **`bulk-rating-filters.md`** (skill `ddrs-bulk-rating-scope`). Do not require a separate QA matrix workbook.
 
-- If `tests-ddrs/ddrs-project.JSON` exists, discover may **inherit** some `design_sources` keys only — it never requires that file.
+- If `tests-ddrs/ddrs-project.json` exists, discover may **inherit** some `design_sources` keys only — it never requires that file.
 
 After discover: summarise suites, event types, which are **compose now** vs **recipe pending**. Do not mention `TBD` for discovered suites (they have
 named `er_profiles`; only `composable: false` blocks compose).
@@ -205,13 +205,13 @@ python -m ddrs_compose compose-suites --approve-scope [--row-selection shorten|f
 python -m ddrs_compose compose-suite <suite_id> --approve-scope ...  # single suite only when user asked
 ```
 
-- **Subscriber bindings (default on):** after successful compose, **`subscriber-bindings.JSON`** is merged from composed xlsx (`calling_number` /
+- **Subscriber bindings (default on):** after successful compose, **`subscriber-bindings.json`** is merged from composed xlsx (`calling_number` /
 
 - `imsi` / `account_number` per workbook basename). If the file already has values (`default` or `workbooks`), those are **applied to the fresh xlsx**
 
 - first (plan defaults overridden), then re-seeded — so TDM numbers can be set before compose. Use **`--no-apply-subscriber-bindings`** to keep
 
-- plan-only subscribers in xlsx; **`--no-sync-subscriber-bindings`** to skip JSON updates. Handoff `compose-manifest.JSON` records
+- plan-only subscribers in xlsx; **`--no-sync-subscriber-bindings`** to skip JSON updates. Handoff `compose-manifest.json` records
 
 - `subscriber_bindings_*`.
 
@@ -252,7 +252,7 @@ Config resolution (`--config-source auto`, **default**):
 
 1. Sandbox draft from discover (if present)
 
-1. Else promoted `tests-ddrs/ddrs-project.JSON`
+1. Else promoted `tests-ddrs/ddrs-project.json`
 
 1. Else error: run discover first
 
@@ -266,18 +266,18 @@ Use `--config-source project` only after user promoted the draft.
 
 - If **`values` still empty** after compose (no canonical brownfield): **`ddrs-adapt-template`** with OCS reference — greenfield only.
 
-- Never hand-edit sandbox `family.JSON` unless adapt/promote; the tool merge preserves design `usage_types` and only fills missing `values`.
+- Never hand-edit sandbox `family.json` unless adapt/promote; the tool merge preserves design `usage_types` and only fills missing `values`.
 
 - **Promote** workbooks and optionally plan only when user confirms.
 
 ## Branch A — user matrix with ER
 
-User-supplied matrix still goes through discover or a hand-edited **sandbox plan** with `matrix-fill` — never assume project `ddrs-project.JSON`
+User-supplied matrix still goes through discover or a hand-edited **sandbox plan** with `matrix-fill` — never assume project `ddrs-project.json`
 exists.
 
 ## Hard rules
 
-- Never ask the user to author `ddrs-project.JSON` as a prerequisite.
+- Never ask the user to author `ddrs-project.json` as a prerequisite.
 
 - Never invent ER without matrix or agreed rate-plan recipe.
 

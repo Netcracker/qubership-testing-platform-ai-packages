@@ -29,7 +29,7 @@ Runner `validate` is skipped in handoff/manifest.
 
 **`compose-suites`** / **`compose-suite`** (and **`discover-suites --compose`**) by default:
 
-1. Apply `subscriber-bindings.JSON` to just-composed xlsx when the file has subscriber fields.
+1. Apply `subscriber-bindings.json` to just-composed xlsx when the file has subscriber fields.
 
 1. Seed/merge the JSON from the final xlsx (`workbooks.<basename>`).
 
@@ -47,7 +47,7 @@ python -m ddrs_compose apply-subscribers --repo-root <repo> --all
 python -m ddrs_compose apply-subscribers --repo-root <repo> --workbook international-voice.xlsx --dry-run
 ```
 
-Bindings default path: `ddrs-bulk-usage/tests-ddrs/design/subscriber-bindings.JSON` (see `docs/subscriber-bindings.example.JSON`). Details:
+Bindings default path: `ddrs-bulk-usage/tests-ddrs/design/subscriber-bindings.json` (see `docs/subscriber-bindings.example.json`). Details:
 `docs/MODULE-WORKFLOW.md` and `docs/USER-GUIDE.md`.
 
 ## Scope filters (human Markdown)
@@ -86,7 +86,7 @@ Read **`scope-inventory.md`**. Global event class / charge segment excludes appl
 Compose requires **`--approve-scope`**. Row cap choice for this run: **`--row-selection shorten|full`** (MD row_selection applies only when
 `use_persisted_compose_policy: true` from `persist-compose-policy`).
 
-## Design → xlsx (no upfront `ddrs-project.JSON`)
+## Design → xlsx (no upfront `ddrs-project.json`)
 
 User input is the **rate plan workbook** only. `discover-suites` compiles the sandbox plan; `compose-suite` consumes it.
 

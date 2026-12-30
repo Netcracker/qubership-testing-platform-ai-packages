@@ -41,7 +41,7 @@ After `apm install`, use in chat:
 
 | Command | Purpose |
 | ------- | ------- |
-| **`/ddrs-compose-bulk-workbook`** | From `Rate_plan_Configuration_*.xlsx` → discover → compose input xlsx into sandbox (no upfront `ddrs-project.JSON`) |
+| **`/ddrs-compose-bulk-workbook`** | From `Rate_plan_Configuration_*.xlsx` → discover → compose input xlsx into sandbox (no upfront `ddrs-project.json`) |
 | **`/ddrs-adapt-template`** | Adapt `shared-ddrs/bulk/<family>/` to your OCS (log or decoded XML → AVP diff; no pyz required) |
 | **`/ddrs-apply-subscribers`** | Patch subscriber fields in sandbox input xlsx after customer recreate |
 | **`/ddrs-run-bulk-workbook`** | Validate, dry-run, local run |
@@ -86,7 +86,7 @@ before the run (see `.github/workflows/package-tests.yaml`).
 |----------|--------|
 | **Adapt** (`/ddrs-adapt-template`) | Python 3.9+, `apm install` (pulls **seagull-diameter-scenarios**), family folder + reference log or decoded XML |
 | **Compose / run** | `tools/ddrs/ddrs.pyz`, `tests-ddrs/shared-ddrs/bulk/<family>/` |
-| **Local run** | `environment-configuration/…`, `tests-ddrs/ddrs-local.JSON` (Seagull path, gitignored) |
+| **Local run** | `environment-configuration/…`, `tests-ddrs/ddrs-local.json` (Seagull path, gitignored) |
 
 ## Install package
 

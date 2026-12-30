@@ -22,13 +22,13 @@ plan (`auto_event_catalog_path`).
 
 **Discover without B:** suites still come from **rate plan structure** (`rate_plan_discover._SUITE_RULES`). Catalog B strengthens scope and filters.
 
-**Do not require in repository:** legacy `Rating catalog TC's.xlsx`, `build-*.js`, `ddrs-project.JSON` before first discover — see AGENT-DESIGN §2.6.
+**Do not require in repository:** legacy `Rating catalog TC's.xlsx`, `build-*.js`, `ddrs-project.json` before first discover — see AGENT-DESIGN §2.6.
 
 ### Workbook columns vs catalogs
 
 | xlsx field | Compose source (branch A) | Link to EventTypeDefinition |
 |------------|---------------------------|----------------------------|
-| **`USAGE TYPE`** | `er_profile.usage_type` + `family.JSON` `usage_types` (e.g. `Voice MT`, `International Voice`) | **Runner** name, not a catalog row copy |
+| **`USAGE TYPE`** | `er_profile.usage_type` + `family.json` `usage_types` (e.g. `Voice MT`, `International Voice`) | **Runner** name, not a catalog row copy |
 | **`EVENT TYPE`** | `er_profile.event_type` (often `Voice`, `SMS`) | Short row label; **not** necessarily «Mobile Voice» from B |
 | **Product event types (scope)** | Allow/exclude in MD + catalog B merge + rate plan `Eventclass` | Used to **include/exclude** suites and inventory |
 
@@ -208,7 +208,7 @@ flowchart LR
 | Slash | Purpose |
 |-------|---------|
 | `/ddrs-compose-bulk-workbook` | Rate plan → filters → discover → compose → validate (sandbox) |
-| `/ddrs-adapt-template` | Seagull tpl / `family.JSON` for OCS (reference log) |
+| `/ddrs-adapt-template` | Seagull tpl / `family.json` for OCS (reference log) |
 | `/ddrs-run-bulk-workbook` | validate, dry-run, run, Allure |
 
 Skill **`ddrs-bulk-rating-scope`** — scope/ER rules **inside** compose; no separate slash.
@@ -226,7 +226,7 @@ Skill **`ddrs-bulk-rating-scope`** — scope/ER rules **inside** compose; no sep
 | `show-qa-intent` / `apply-compiled` / `preview-er-sample` / `stamp-compiled-metadata` | QA intent compile |
 | `scope-preview` | Suite preview; `--qa-checklist` for chat |
 | `filters-validate` | Blockers + sampling/ER warnings |
-| `compose-suite` / `compose-suites` | Write xlsx; **`--approve-scope` required**; auto-apply + seed `subscriber-bindings.JSON`; `--no-sync-*` / `--no-apply-*`; `--soft-repository-gate` skips runner validate in handoff |
+| `compose-suite` / `compose-suites` | Write xlsx; **`--approve-scope` required**; auto-apply + seed `subscriber-bindings.json`; `--no-sync-*` / `--no-apply-*`; `--soft-repository-gate` skips runner validate in handoff |
 | `apply-subscribers` | Patch subscriber columns after JSON/TDM changes; `--all` / `--workbook` / `--suite`; `--persist-plan` |
 | `persist-compose-policy` | Save `row_selection` in MD after agreement |
 | `list-event-types` | Names from EventTypeDefinition |

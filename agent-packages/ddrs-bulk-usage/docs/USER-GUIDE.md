@@ -32,11 +32,11 @@ Optional for pipeline runs: install the **atp-tests-assistant** package the same
 | Command | You bring | You get |
 |---------|-----------|---------|
 | **`/ddrs-compose-bulk-workbook`** | Rate plan xlsx (+ optional event catalog, filter intent in words) | Sandbox **`input/*.xlsx`** + design artifacts |
-| **`/ddrs-adapt-template`** | Family name + Seagull log (path or chat attachment), or folder of decoded step XML | Updated `scenario.xml.tpl` / `family.JSON` (no `ddrs.pyz` required for adapt) |
+| **`/ddrs-adapt-template`** | Family name + Seagull log (path or chat attachment), or folder of decoded step XML | Updated `scenario.xml.tpl` / `family.json` (no `ddrs.pyz` required for adapt) |
 | **`/ddrs-apply-subscribers`** | New MSISDN/IMSI/account (chat or JSON file) | Patched input workbooks |
 | **`/ddrs-run-bulk-workbook`** | Workbook name, env (agent asks if needed) | validate / dry-run / run, Allure, `.result.xlsx` |
 
-You do **not** run `python -m ddrs_compose` or edit `ddrs-project.JSON` by hand for a normal compose — the agent does that.
+You do **not** run `python -m ddrs_compose` or edit `ddrs-project.json` by hand for a normal compose — the agent does that.
 
 ---
 
@@ -47,7 +47,7 @@ You do **not** run `python -m ddrs_compose` or edit `ddrs-project.JSON` by hand 
 | **`Rate_plan_Configuration_*.xlsx`** | **Yes** for compose | Main design workbook |
 | **`EventTypeDefinition_*.xlsx`** | Optional | Product event names for scope filters; often beside rate plan |
 | **`bulk-rating-filters.md`** | Recommended | You write **QA intent** in prose (see below); agent compiles the rest |
-| **`subscriber-bindings.JSON`** | Optional | Customer MSISDN/IMSI/account per book; example: [subscriber-bindings.example.json](subscriber-bindings.example.json) |
+| **`subscriber-bindings.json`** | Optional | Customer MSISDN/IMSI/account per book; example: [subscriber-bindings.example.json](subscriber-bindings.example.json) |
 | Ready **`*.xlsx`** | Optional | Skip compose → go to run/validate only |
 
 ---
@@ -70,12 +70,12 @@ tests-ddrs/                    ← canonical brownfield; copy here only when you
 | Path | You edit? | Purpose |
 |------|-----------|---------|
 | `design/bulk-rating-filters.md` | **Yes** — only `## QA intent` sections | Scope and ER in your words |
-| `design/subscriber-bindings.JSON` | **Yes** — customer numbers | Optional; compose can sync/apply. Save as **UTF-8 without BOM** (PowerShell: `-Encoding utf8NoBOM`); agent can run `normalize-subscriber-bindings` if a save tool added a BOM. |
-| `design/scope-inventory.md`, `ddrs-project.JSON`, `compose-report.md` | No (agent) | Plan and reports |
+| `design/subscriber-bindings.json` | **Yes** — customer numbers | Optional; compose can sync/apply. Save as **UTF-8 without BOM** (PowerShell: `-Encoding utf8NoBOM`); agent can run `normalize-subscriber-bindings` if a save tool added a BOM. |
+| `design/scope-inventory.md`, `ddrs-project.json`, `compose-report.md` | No (agent) | Plan and reports |
 | `input/<book>.xlsx` | Usually no (compose output) | Runner input |
 | `tests-ddrs/input/`, `tests-ddrs/shared-ddrs/` | Promote only | Shared CI / brownfield templates |
 
-Suggested `.gitignore` in the test repository: `ddrs-bulk-usage/temp/`, `**/ddrs-local.JSON`, `input/*.result.xlsx`, `input/ddrs-results/` (see
+Suggested `.gitignore` in the test repository: `ddrs-bulk-usage/temp/`, `**/ddrs-local.json`, `input/*.result.xlsx`, `input/ddrs-results/` (see
 [README.md](../README.md)).
 
 ---
@@ -119,8 +119,8 @@ Use **`/ddrs-compose-bulk-workbook`**; the agent runs discover → shows scope c
 | Item | Location |
 |------|----------|
 | Runner | `tools/ddrs/ddrs.pyz` |
-| Env JSON | `environment-configuration/<env>.JSON` (e.g. `environment-configuration-template-hardcode.JSON`) |
-| Seagull (real run) | Path in chat, or `tests-ddrs/ddrs-local.JSON` → `"seagull": "C:/…/seagull.exe"` (gitignored) |
+| Env JSON | `environment-configuration/<env>.json` (e.g. `environment-configuration-template-hardcode.json`) |
+| Seagull (real run) | Path in chat, or `tests-ddrs/ddrs-local.json` → `"seagull": "C:/…/seagull.exe"` (gitignored) |
 | Brownfield families (optional) | `tests-ddrs/shared-ddrs/bulk/<family>/` — merged into sandbox on discover |
 
 **Slash:** `/ddrs-run-bulk-workbook` or `/ddrs-run-bulk-workbook voice-mt.xlsx` (agent picks env and steps).
@@ -158,14 +158,14 @@ Use when you want the **ATP3 DDRS runner in CI**, not Seagull on your PC.
 
 1. Install **atp-tests-assistant** in the same test repository (see that package’s `docs/user-guide.md` after install).
 
-1. Create **`.atp-assistant/config.JSON`** at the **test repository root** (copy from atp-tests-assistant `docs/config.example.JSON`).
+1. Create **`.atp-assistant/config.json`** at the **test repository root** (copy from atp-tests-assistant `docs/config.example.json`).
 
-1. **GitLab token** — not in `config.JSON`: set env `GITLAB_TOKEN` or first line of `.atp-assistant/gitlab-token` (gitignore). Needs permission to
+1. **GitLab token** — not in `config.json`: set env `GITLAB_TOKEN` or first line of `.atp-assistant/gitlab-token` (gitignore). Needs permission to
 **run pipeline** on the ATP pipeline project.
 
 ### Settings that matter for DDRS bulk
 
-File: `.atp-assistant/config.JSON`
+File: `.atp-assistant/config.json`
 
 | Key | Meaning |
 |-----|---------|
@@ -188,7 +188,7 @@ Inside **`variables`** (typical DDRS bulk scope run):
 | `EXTRA_VARS` | Comma-separated runner overrides, e.g. `DDRS_OCS_HOST=…,DDRS_OCS_PORT=3868,DDRS_ECA_HOST=…,DDRS_ECA_USER=…,DDRS_ECA_PASS=…` |
 | `ENABLE_JIRA_INTEGRATION`, `SEND_WEBEX_NOTIFICATION` | Optional notifications |
 
-**Passwords:** keep `DDRS_ECA_PASS` (and similar) only in local `config.JSON` or pass once via agent `--set EXTRA_VARS=…` — do not commit secrets.
+**Passwords:** keep `DDRS_ECA_PASS` (and similar) only in local `config.json` or pass once via agent `--set EXTRA_VARS=…` — do not commit secrets.
 
 Change environment for one run: **`/atp-set-environment`** `<name>` (sets `PIPELINE_RUNTIME_CONFIG`).  
 Show or edit config: **`/atp-config`**.
@@ -203,7 +203,7 @@ Show or edit config: **`/atp-config`**.
 
 The pipeline clones **`ATP_TESTS_GIT_REPO_BRANCH`** — commit or push workbooks (sandbox or promoted path) to that branch before CI run.
 
-Many test repos add a short **`.atp-assistant/README.md`** beside `config.JSON` with team-specific pipeline project ID and example `EXECUTION_NAME`
+Many test repos add a short **`.atp-assistant/README.md`** beside `config.json` with team-specific pipeline project ID and example `EXECUTION_NAME`
 paths.
 
 ---

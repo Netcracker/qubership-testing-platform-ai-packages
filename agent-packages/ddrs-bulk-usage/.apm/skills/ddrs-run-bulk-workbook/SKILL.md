@@ -64,7 +64,7 @@ Resolve executable (first hit):
 
 1. `SEAGULL_BINARY`.
 
-1. `tests-ddrs/ddrs-local.JSON` → `"seagull": "…"`.
+1. `tests-ddrs/ddrs-local.json` → `"seagull": "…"`.
 
 1. Well-known in-repository copies: `tests-ddrs/seagull/seagull.exe`, `ddrs-bulk-usage/tests-ddrs/seagull/seagull.exe`.
 
@@ -80,7 +80,7 @@ If **still not found** and the user wants a **real** run (not dry-only):
 
 - `cygwin1.dll`, `lib*.so`) into `tests-ddrs/seagull/` and retry.
 
-- Optionally offer to save the path in `tests-ddrs/ddrs-local.JSON` after they confirm.
+- Optionally offer to save the path in `tests-ddrs/ddrs-local.json` after they confirm.
 
 ---
 
@@ -114,11 +114,11 @@ Derive **`--project`**:
 
 ## Step C. Choose environment (if not in user message)
 
-1. List **`environment-configuration/*.JSON`** at the **repository root** (not under `TestGeneration/`).
+1. List **`environment-configuration/*.json`** at the **repository root** (not under `TestGeneration/`).
 
 1. If the user did **not** name a file, **AskQuestion**: one option per JSON (label = filename).
 
-1. Use `--env environment-configuration/<chosen>.JSON` on every `ddrs.pyz run`.
+1. Use `--env environment-configuration/<chosen>.json` on every `ddrs.pyz run`.
 
 1. Never log passwords or full env contents.
 
@@ -131,7 +131,7 @@ python tools/ddrs/ddrs.pyz validate <workbook-path> [--project <project>]
 ```
 
 Report schema errors (e.g. `B must be digits`) before real send. `unknown USAGE TYPE` means the USAGE TYPE is not in
-any family; `Bulk profile not found` means `ddrs-profile.JSON` is missing from the `shared-ddrs` chain; `family
+any family; `Bulk profile not found` means `ddrs-profile.json` is missing from the `shared-ddrs` chain; `family
 <name>: ...` means that family's templates are broken.
 
 ---
@@ -226,4 +226,4 @@ Summarise failures: `TC ID`, `TC STATUS`, `ERROR DESC`.
 
 - Do not write canonical `tests-ddrs/` unless the user asked.
 
-- Empty `family.JSON` `values`: re-compose / discover with brownfield merge.
+- Empty `family.json` `values`: re-compose / discover with brownfield merge.
