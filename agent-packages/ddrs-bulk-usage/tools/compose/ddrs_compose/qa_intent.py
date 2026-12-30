@@ -223,7 +223,7 @@ def ensure_suite_override_section(path: Path, suite_id: str) -> None:
     """Append empty ### suite under Per suite overrides if missing."""
     text = path.read_text(encoding="utf-8")
     marker = f"### {suite_id}"
-    if marker in text:
+    if any(line.strip() == marker for line in text.splitlines()):
         return
     idx = text.lower().find("## per suite overrides")
     if idx < 0:

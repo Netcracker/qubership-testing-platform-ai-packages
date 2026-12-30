@@ -51,12 +51,3 @@ def apply_repo_gate(
             print(f"WARNING: repo gate: {e}", file=sys.stderr)
         return errors
     raise SystemExit("DDRS compose repo gate failed:\n  - " + "\n  - ".join(errors))
-
-
-def assert_repo_root(repo_root: Path, *, require_canonical: bool = True) -> None:
-    apply_repo_gate(repo_root, soft=False, require_canonical=require_canonical)
-
-
-def runner_available(repo_root: Path) -> bool:
-    pyz = repo_root.resolve() / "tools" / "ddrs" / "ddrs.pyz"
-    return pyz.is_file()

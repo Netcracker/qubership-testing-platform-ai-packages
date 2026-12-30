@@ -32,7 +32,6 @@ class RatePlanSummary:
     event_classes: set[str] = field(default_factory=set)
     rate_plans: set[str] = field(default_factory=set)
     charge_segments: set[str] = field(default_factory=set)
-    banding_models: set[str] = field(default_factory=set)
     has_intl_cost_groups: bool = False
 
     @property
@@ -178,10 +177,6 @@ def load_rate_plan_summary(rate_plan: Path) -> RatePlanSummary:
             for row in wb[COSTCODE_SHEET].iter_rows(min_row=2, values_only=True):
                 if not row:
                     continue
-                if len(row) > 8:
-                    bm = _txt(row[8])
-                    if bm:
-                        summary.banding_models.add(bm)
                 if len(row) > 5:
                     grp = _txt(row[5]).lower()
                     if grp in want:
@@ -534,11 +529,10 @@ def proposals_to_draft_payload(
     design_sources: dict[str, Any],
     event_labels: list[str],
     summary: RatePlanSummary,
-) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]], list[str], list[str], list[str]]:
+) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]], list[str]]:
     suites: list[dict[str, Any]] = []
     er_profiles: dict[str, dict[str, Any]] = {}
-    pending_compose: list[str] = []
-    composable: list[str] = []
+    composable_ids: set[str] = set()
     notes: list[str] = []
 
     if not proposals:
@@ -562,9 +556,8 @@ def proposals_to_draft_payload(
         sync_composable_flags(body)
         er_profiles[p.er_profile_name] = body
         if body.get("composable"):
-            composable.append(p.id)
+            composable_ids.add(p.id)
         else:
-            pending_compose.append(p.id)
             reason = body.get("compose_block_reason") or f"compose pending: {body.get('type')}"
             notes.append(f"{p.id}: {reason}")
         rel_wb = layout.workspace_input(p.workbook_name).relative_to(layout.repo_root).as_posix()
@@ -578,7 +571,7 @@ def proposals_to_draft_payload(
                 "workbook": {"output": rel_wb, "on_update_default": "full_replace"},
             }
         )
-        if p.notes and p.id not in pending_compose:
+        if p.notes and p.id in composable_ids:
             notes.append(f"{p.id}: {p.notes}")
 
-    return suites, er_profiles, composable, pending_compose, notes
+    return suites, er_profiles, notes

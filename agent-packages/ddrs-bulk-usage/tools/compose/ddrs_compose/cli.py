@@ -925,10 +925,13 @@ def cmd_apply_compiled(args: argparse.Namespace) -> int:
     path = layout.workspace_design(FILTERS_FILENAME)
     if not path.is_file():
         raise SystemExit(f"filters file not found: {path}")
-    if args.json_file:
-        data = json.loads(Path(args.json_file).read_text(encoding="utf-8"))
-    else:
-        data = json.load(sys.stdin)
+    try:
+        if args.json_file:
+            data = json.loads(Path(args.json_file).read_text(encoding="utf-8"))
+        else:
+            data = json.load(sys.stdin)
+    except json.JSONDecodeError as exc:
+        raise SystemExit(f"apply-compiled: invalid JSON: {exc}") from exc
     if args.suite:
         patches = {args.suite: data}
     elif isinstance(data, dict) and all(isinstance(v, dict) for v in data.values()):
@@ -936,8 +939,11 @@ def cmd_apply_compiled(args: argparse.Namespace) -> int:
     else:
         raise SystemExit("pass --suite with a JSON object, or stdin JSON map suite_id -> entries")
     for sid, entries in patches.items():
-        ensure_suite_override_section(path, sid)
-        apply_suite_compiled_patch(path, sid, entries)
+        try:
+            ensure_suite_override_section(path, sid)
+            apply_suite_compiled_patch(path, sid, entries)
+        except ValueError as exc:
+            raise SystemExit(f"apply-compiled failed for {sid}: {exc}") from exc
         print(f"OK: patched {sid}", file=sys.stderr)
     print(path)
     return 0
@@ -1066,7 +1072,10 @@ def cmd_apply_subscribers(args: argparse.Namespace) -> int:
         if cfg is None:
             raise SystemExit("suite ids require ddrs-project.json (run discover-suites first)")
         for sid in suite_ids:
-            suite = cfg.suite(sid)
+            try:
+                suite = cfg.suite(sid)
+            except ProjectConfigError as exc:
+                raise SystemExit(f"apply-subscribers: {exc}") from exc
             targets.append(resolve_workbook_path(layout, suite.workbook_output))
     for spec in list(args.workbook or []):
         targets.append(resolve_workbook_path(layout, spec))
@@ -1203,7 +1212,10 @@ def cmd_family_propose(args: argparse.Namespace) -> int:
     if args.event_catalog:
         events = list_event_types(Path(args.event_catalog))
     canon_bulk = layout.canonical_root / "shared-ddrs" / "bulk"
-    proposals = propose_families(events, canon_bulk)
+    try:
+        proposals = propose_families(events, canon_bulk)
+    except ValueError as exc:
+        raise SystemExit(f"family-propose failed: {exc}") from exc
     out = layout.workspace_design("families-proposal.json")
     write_families_proposal_json(out, proposals)
     if args.write_skeletons:
@@ -1223,7 +1235,10 @@ def cmd_workbook_diff(args: argparse.Namespace) -> int:
     existing = Path(args.existing)
     rate_plan = Path(args.rate_plan)
     params = IntlVoiceParams()
-    rows = build_intl_voice_rows(rate_plan, params)
+    try:
+        rows = build_intl_voice_rows(rate_plan, params)
+    except (ErProfileError, ValueError, FileNotFoundError) as exc:
+        raise SystemExit(f"workbook-diff failed: {exc}") from exc
     plan = plan_rows_from_intl_aoa(rows)
     diff = diff_workbooks(existing, plan)
     out = layout.workspace_design("diff-reports", f"{existing.name}.json")

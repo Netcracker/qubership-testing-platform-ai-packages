@@ -28,7 +28,11 @@ class WorkbookDiff:
 def _read_rows_by_tc(path: Path) -> dict[str, dict[str, str]]:
     wb = load_workbook(path, read_only=True, data_only=True)
     ws = wb.active
-    headers = [str(c.value or "").strip() for c in next(ws.iter_rows(min_row=1, max_row=1))]
+    first = next(ws.iter_rows(min_row=1, max_row=1), None)
+    if first is None:
+        wb.close()
+        raise ValueError(f"empty worksheet in {path}")
+    headers = [str(c.value or "").strip() for c in first]
     idx = {h: i for i, h in enumerate(headers)}
     if "TC ID" not in idx:
         wb.close()

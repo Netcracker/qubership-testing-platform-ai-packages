@@ -1,8 +1,8 @@
 from pathlib import Path
 
-from openpyxl import Workbook
-
+import pytest
 from ddrs_compose.workbook_diff import diff_workbooks
+from openpyxl import Workbook
 
 
 def _write_book(path: Path, rows: list[list[str]]) -> None:
@@ -44,3 +44,13 @@ def test_diff_added_removed(tmp_path: Path) -> None:
     assert d.added == ["A2"]
     assert d.removed == []
     assert d.changed[0]["tc_id"] == "A1"
+
+
+def test_diff_reports_empty_existing_sheet(tmp_path: Path) -> None:
+    existing = tmp_path / "empty.xlsx"
+    wb = Workbook()
+    wb.save(existing)
+    wb.close()
+    with pytest.raises(ValueError) as excinfo:
+        diff_workbooks(existing, {})
+    assert "empty worksheet" in str(excinfo.value)

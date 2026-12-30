@@ -14,7 +14,7 @@ def run_xlsx_template(repo_root: Path, out_path: Path) -> None:
     pyz = repo_root / "tools" / "ddrs" / "ddrs.pyz"
     out_path.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(
-        ["python", str(pyz), "xlsx-template", str(out_path)],
+        [sys.executable, str(pyz), "xlsx-template", str(out_path)],
         cwd=str(repo_root),
         check=True,
     )

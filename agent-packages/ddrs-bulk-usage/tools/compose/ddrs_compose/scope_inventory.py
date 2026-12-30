@@ -159,19 +159,6 @@ def estimate_suite_row_counts(
     )
 
 
-def estimate_suite_rows(
-    rate_plan: Path | None,
-    profile_body: dict[str, Any],
-    *,
-    design_filter: dict[str, Any],
-    repo_root: Path | None = None,
-) -> int | None:
-    """Backward-compatible: returns filtered row count (no max_rows cap)."""
-    return estimate_suite_row_counts(
-        rate_plan, profile_body, design_filter=design_filter, repo_root=repo_root
-    ).filtered_rows
-
-
 def build_scope_previews(
     layout: RepoLayout,
     *,

@@ -56,7 +56,7 @@ def discover_suites(
                 event_type_names=[e for e in events if "roam" in e.lower() and "voice" in e.lower()],
                 usage_types=["Roaming Voice"],
                 workbook_output=f"{workspace_input_rel}/roaming-voice.xlsx",
-                er_profile="matrix-er-copy",
+                er_profile="TBD",
             )
         )
     if any("data" in e for e in lower):
@@ -67,7 +67,7 @@ def discover_suites(
                 event_type_names=[e for e in events if "data" in e.lower()],
                 usage_types=["Data"],
                 workbook_output=f"{workspace_input_rel}/data-usage.xlsx",
-                er_profile="matrix-er-copy",
+                er_profile="TBD",
             )
         )
     if any("sms" in e for e in lower):
@@ -78,7 +78,7 @@ def discover_suites(
                 event_type_names=[e for e in events if "sms" in e.lower()],
                 usage_types=["SMS"],
                 workbook_output=f"{workspace_input_rel}/sms-usages.xlsx",
-                er_profile="matrix-er-copy",
+                er_profile="TBD",
             )
         )
     return drafts

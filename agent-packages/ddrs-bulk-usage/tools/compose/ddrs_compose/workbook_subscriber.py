@@ -521,7 +521,8 @@ def patch_workbook_subscriber(
         changed = False
         if sub.calling_number and col_calling is not None:
             if not dry_run:
-                ws.cell(row=row_idx, column=col_calling + 1, value=sub.calling_number)
+                cell = ws.cell(row=row_idx, column=col_calling + 1, value=sub.calling_number)
+                cell.number_format = "@"
             changed = True
         if sub.imsi and col_imsi is not None:
             if not dry_run:

@@ -368,7 +368,7 @@ def _build_draft_from_design(
     proposals, _summary, event_labels = propose_suites_from_design(rate_plan, catalog_event_types=catalog_events)
     workspace_bulk = layout.workspace_root / "shared-ddrs" / "bulk"
     write_suite_family_blueprints(workspace_bulk, proposals, force=write_families_force)
-    suites, er_profiles, composable, pending, notes = proposals_to_draft_payload(
+    suites, er_profiles, notes = proposals_to_draft_payload(
         layout,
         proposals,
         design_sources=design_sources,

@@ -40,7 +40,10 @@ def load_canonical_families(canonical_bulk: Path) -> dict[str, dict[str, Any]]:
             continue
         fj = child / "family.json"
         if fj.is_file():
-            families[child.name] = json.loads(fj.read_text(encoding="utf-8"))
+            try:
+                families[child.name] = json.loads(fj.read_text(encoding="utf-8"))
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"{fj}: invalid family.json: {exc}") from exc
     return families
 
 

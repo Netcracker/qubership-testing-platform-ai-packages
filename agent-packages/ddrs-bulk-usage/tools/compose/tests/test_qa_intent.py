@@ -2,6 +2,7 @@ from pathlib import Path
 
 from ddrs_compose.qa_intent import (
     apply_suite_compiled_patch,
+    ensure_suite_override_section,
     extract_qa_intent,
     intent_fingerprints,
     intent_staleness_warnings,
@@ -79,3 +80,24 @@ compiled_at: 2020-01-01T00:00:00Z
     meta = read_compiled_metadata(md)
     assert meta.intent_scope_sha256 == s
     assert not intent_staleness_warnings(md)
+
+
+def test_ensure_suite_section_does_not_treat_prefix_as_existing(tmp_path: Path) -> None:
+    md = tmp_path / "bulk-rating-filters.md"
+    md.write_text(
+        """## Per suite overrides
+
+### voice-domestic
+
+- max_rows: 5
+""",
+        encoding="utf-8",
+    )
+    ensure_suite_override_section(md, "voice")
+    text = md.read_text(encoding="utf-8")
+    assert "### voice-domestic" in text
+    assert "### voice\n" in text
+    apply_suite_compiled_patch(md, "voice", {"max_rows": 9})
+    text = md.read_text(encoding="utf-8")
+    assert "- max_rows: 5" in text
+    assert "- max_rows: 9" in text
