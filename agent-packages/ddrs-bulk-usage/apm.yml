@@ -9,7 +9,7 @@ author: Qubership
 
 dependencies:
   apm:
-    - Netcracker/qubership-testing-platform-ai-packages/agent-packages/seagull-diameter-scenarios#seagull-diameter-scenarios-v0.2.0
+    - ../seagull-diameter-scenarios
 
 scripts:
   activate: scripts/activate.sh
