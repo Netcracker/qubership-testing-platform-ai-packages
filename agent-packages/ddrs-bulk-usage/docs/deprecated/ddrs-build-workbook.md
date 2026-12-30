@@ -1,11 +1,14 @@
----
-name: ddrs-build-workbook
-description: "DEPRECATED: use ddrs-compose-bulk-workbook (matrix branch). Writes to sandbox ddrs-bulk-usage/tests-ddrs/input/."
+# ddrs-build-workbook (historical)
+
+The skill was removed from `.apm/skills/` when its replacement ddrs-compose-bulk-workbook absorbed the workflow
+(its Branch A, user matrix with ER). This copy is reference material: the commands and the paths describe the
+package as it was when the skill was deprecated. The live skill is ddrs-compose-bulk-workbook.
+
 ---
 
-# Build a DDRS input workbook (deprecated)
+## Build a DDRS input workbook (deprecated)
 
-**Use [ddrs-compose-bulk-workbook](../ddrs-compose-bulk-workbook/SKILL.md)** branch **matrix**.
+**Use ddrs-compose-bulk-workbook** branch **matrix**.
 
 Output: one `.xlsx` in `ddrs-bulk-usage/tests-ddrs/input/` (not canonical `tests-ddrs/input/` unless user promotes).
 

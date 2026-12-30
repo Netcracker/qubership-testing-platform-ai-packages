@@ -133,7 +133,9 @@ Derive **`--project`**:
 python tools/ddrs/ddrs.pyz validate <workbook-path> [--project <project>]
 ```
 
-Report schema errors (e.g. `B must be digits`) before real send.
+Report schema errors (e.g. `B must be digits`) before real send. `unknown USAGE TYPE` means the USAGE TYPE is not in
+any family; `Bulk profile not found` means `ddrs-profile.JSON` is missing from the `shared-ddrs` chain; `family
+<name>: ...` means that family's templates are broken.
 
 ---
 
@@ -169,7 +171,21 @@ python tools/ddrs/ddrs.pyz run tests-ddrs/input/fre-numbers-voice.xlsx \
   --seagull "C:/path/to/Seagull/seagull.exe"
 ```
 
-Exit codes: **0** / **1** / **2**. Budget **1800 s** unless `ATP_RUN_TIMEOUT_SECONDS` set.
+Exit codes: **0** / **1** / **2**. Budget **1800 s** unless `ATP_RUN_TIMEOUT_SECONDS` set. Seagull timeout per
+session: `SEAGULL_TIMEOUT_SECONDS` (default 120, max 600).
+
+### A real run needs a console window on Windows
+
+Seagull takes its keyboard setup from the console. Started without one, it stops with `Fatal: Keyboard saved
+configuration failure`, and the affected rows become `Broken`. When the output or the result shows that message:
+
+1. Tell the user the run must start from a normal `cmd` window, not from the agent's terminal, and give the command
+   for that window: `tests-ddrs\run-bulk-usage.bat <book>` (from the `tests-ddrs` folder or with the full path). The
+   `.bat` passes the same settings, and `SEAGULL_ARG` finds `..\Seagull\seagull.exe`.
+
+1. Do not start Seagull with redirected output to get around this.
+
+The same applies when the agent runs under WSL and Seagull is a Windows binary that cannot open a console from there.
 
 If **exit 255** / `no log produced` from an IDE agent shell, give the user the **same command** to run in **local PowerShell/cmd**.
 
@@ -186,6 +202,25 @@ If **exit 255** / `no log produced` from an IDE agent shell, give the user the *
 | Allure | `<input-dir>/ddrs-results/<timestamp>/allure-results/` |
 
 Capture `allure results:` from stdout. Optional: `allure generate …`.
+
+The result workbook (`<input-dir>/<book>.result.xlsx`) is the input workbook with `STATUS`, `ERROR DESC`,
+`SESSION ID`, `BUCKET`, `EVENT COST AR`, `EVENT COST AR (ND)`, and `TC STATUS` (`PASSED`, `FAILED`, or `BROKEN`)
+filled.
+
+`BROKEN` means the usage was not judged: an invalid row, Seagull did not start, no `Result-Code`, the time budget
+used up, or an ECA SOAP fault. `FAILED` means it was judged and rejected: a `Result-Code` other than 2001, such as
+5030, an unexpected CCR sequence, no event found in ECA, or `AR` not equal to `ER`.
+
+Map the common `ERROR DESC` messages:
+
+| `ERROR DESC` contains | Meaning | Next step |
+| --- | --- | --- |
+| `OCS rejected (Result-Code 5030)` | the OCS does not know the subscriber | check IMSI and MSISDN of the row |
+| `unexpected CCR sequence` | template and Seagull disagree | adapt the template (`ddrs-adapt-template`) |
+| `no costed event in ECA` | ECA has no event for the Session-Id | check the account, the day in `eca.timezone`, and the rating wait |
+| `AR differs from ER` | the charged cost is not the expected cost | the expected cost in the matrix is wrong, or the rate plan differs |
+| `OCS still holds the previous peer (5012)` | the runner retries by itself | nothing; if it stays, wait and run again |
+| `Fatal: Keyboard` | no console | the console step of the real run |
 
 Summarise failures: `TC ID`, `TC STATUS`, `ERROR DESC`.
 

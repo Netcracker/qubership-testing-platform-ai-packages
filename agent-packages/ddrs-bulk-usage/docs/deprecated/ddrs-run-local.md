@@ -1,11 +1,14 @@
----
-name: ddrs-run-local
-description: "DEPRECATED: use ddrs-run-bulk-workbook. Run DDRS bulk locally via ddrs.pyz."
+# ddrs-run-local (historical)
+
+The skill was removed from `.apm/skills/` when its replacement ddrs-run-bulk-workbook absorbed the workflow. This
+copy is reference material: the commands and the paths describe the package as it was when the skill was
+deprecated. The live skill is ddrs-run-bulk-workbook.
+
 ---
 
-# Run a DDRS bulk workbook locally (deprecated)
+## Run a DDRS bulk workbook locally (deprecated)
 
-**Use [ddrs-run-bulk-workbook](../ddrs-run-bulk-workbook/SKILL.md)** — sandbox-first paths under `ddrs-bulk-usage/tests-ddrs/input/`.
+**Use ddrs-run-bulk-workbook** — sandbox-first paths under `ddrs-bulk-usage/tests-ddrs/input/`.
 
 Work from the test repository root (the folder above `tools/ddrs/ddrs.pyz`). The runner is the
 `ddrs.pyz` archive. Do not check whether the archive is current: that is the user's responsibility.

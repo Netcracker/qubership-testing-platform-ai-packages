@@ -69,9 +69,8 @@ Prompt sources: `.apm/prompts/*.prompt.md` → deployed to `.claude/commands/` a
 
 | [ddrs-adapt-template](.apm/skills/ddrs-adapt-template/SKILL.md) | Adapt bulk templates to OCS (sandbox or canonical) |
 
-| ~~ddrs-build-workbook~~ | Deprecated → compose matrix branch |
-
-| ~~ddrs-run-local~~ | Deprecated → run-bulk-workbook |
+Removed skills: ddrs-build-workbook (the compose matrix branch covers it) and ddrs-run-local
+(ddrs-run-bulk-workbook covers it). Their historical texts live in [docs/deprecated/](docs/deprecated/).
 
 ## Compose tools (Python)
 
