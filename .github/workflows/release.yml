@@ -18,6 +18,7 @@ on:
         options:
           - allure-results-compare
           - atp-tests-assistant
+          - ddrs-bulk-usage
           - file-compare
           - seagull-diameter-scenarios
       version-type:
