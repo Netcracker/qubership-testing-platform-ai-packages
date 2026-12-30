@@ -33,23 +33,14 @@ Ask the user for the rows, or for a file (CSV or xlsx) that holds them: one row 
 Take the matrix from the request or from a CSV the user specifies. Columns:
 
 | Column | Source | Rule |
-
 |---|---|---|
-
 | `TC ID` | matrix | required, shown in Allure as the case name |
-
 | `USAGE TYPE` | matrix | must match a `usage_types` entry of some family in `tests-ddrs/shared-ddrs/bulk/*/family.JSON` (case, spaces, `-` and `_` ignored) |
-
 | `DURATION` | matrix | whole number above 0: seconds for voice, octets for data. Not checked for sms |
-
 | `B` | matrix | digits. For data it may be empty when the template does not use it |
-
 | `RG` | matrix | digits. May be empty only if the variant has `values.RATING_GROUP` |
-
 | `EVENT COST ER` | matrix | number, expected cost in the currency units of the sheet (for example `0.5`). Required |
-
 | `CALLING NUMBER`, `IMSI`, `ACCOUNT NUMBER` | Step 1 | digits only |
-
 | `ID`, `EVENT TYPE`, `DIRECTION`, `A` | optional | leave blank unless the user has a value |
 
 If the matrix leaves `EVENT COST ER` or `TC ID` empty for any row, list those rows and ask. Do not fill them.

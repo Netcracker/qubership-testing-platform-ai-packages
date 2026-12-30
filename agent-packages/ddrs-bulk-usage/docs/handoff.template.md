@@ -11,7 +11,6 @@ Generated: {{timestamp}}
 ## Artifacts (sandbox)
 
 | File | Promote to (canonical) |
-
 |------|-------------------------|
 {{artifact_rows}}
 

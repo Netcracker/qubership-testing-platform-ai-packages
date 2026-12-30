@@ -12,15 +12,10 @@ The QA user invokes **slash commands**; the agent runs `python -m ddrs_compose` 
 ([tools/compose/README.md](../tools/compose/README.md)).
 
 | Slash | Purpose |
-
 |-------|---------|
-
 | **`/ddrs-compose-bulk-workbook`** | Rate plan → QA intent → discover → **input `*.xlsx`** |
-
 | **`/ddrs-adapt-template`** | **Seagull templates + `family.JSON`** for your OCS |
-
 | **`/ddrs-apply-subscribers`** | Patch subscriber columns (`subscriber-bindings.JSON`) |
-
 | **`/ddrs-run-bulk-workbook`** | validate → dry-run → run, Allure, `.result.xlsx` |
 
 Filter rules live inside compose (`ddrs-bulk-rating-scope` skill) — no separate slash.
@@ -32,17 +27,11 @@ Filter rules live inside compose (`ddrs-bulk-rating-scope` skill) — no separat
 ### Inputs (from you)
 
 | Parameter | Required | Description |
-
 |-----------|----------|-------------|
-
 | **`Rate_plan_Configuration_*.xlsx`** | **Yes** | Rating design (Costcode, RatingElement, Costingrules, …). Path in repository or attachment |
-
 | **`EventTypeDefinition_*.xlsx`** | No | Catalog of **product** event type names (sheet `C_EventType`) — layer-1 filters and inventory; **not** required for suite discover |
-
 | **`bulk-rating-filters.md`** | Recommended | QA: only **`## QA intent`** (prose); agent compiles executable sections (`init-filters` creates the template) |
-
 | **QA matrix xlsx** (`--catalog`) | No | Your case matrix with prices (not EventTypeDefinition); only with explicit `--catalog` on discover |
-
 | **Ready `input/*.xlsx`** | No | Import without rate-plan generation — go straight to `validate` / run (outside design-compose) |
 
 You do **not** need `ddrs-project.JSON` upfront — it is a **discover output**.
@@ -52,15 +41,10 @@ You do **not** need `ddrs-project.JSON` upfront — it is a **discover output**.
 Target ATP3 path — **design-first (A)**. Other inputs enhance or bypass compose.
 
 | Mode | Input | Discover / compose | When |
-
 |------|-------|-------------------|------|
-
 | **A — Design-first** | `Rate_plan_Configuration_*.xlsx` | `discover-suites` scans `Eventclass`, `RatingElement`, `Costcode` → suites and `er_profiles`; rows and **EVENT COST ER** from rate plan (`rate-plan-*` strategies) | Default for `/ddrs-compose-bulk-workbook` |
-
 | **B — Event type catalog** | `EventTypeDefinition_*.xlsx` | Does not replace A: allow/exclude lists for filters, `scope-inventory.md`; merged into suites on discover. If the file sits **next to** the rate plan, CLI picks it up automatically | Horizontal scope refinement |
-
 | **C — QA matrix** | xlsx with sections and price column | `discover-suites --catalog` → **`qa-catalog-section`** profiles (copy rows/ER). **Not** automatic; legacy `Rating catalog TC's` is **not** required in repository | You have a ready TC matrix |
-
 | **D — Ready workbook** | Built xlsx | Skip compose → `ddrs.pyz validate` / `/ddrs-run-bulk-workbook` | Regression, import, external plan |
 
 **Note:** `EventTypeDefinition` supplies **product scope names** (Mobile Voice, …). Workbook columns **`USAGE TYPE`** / **`EVENT TYPE`** come from the
@@ -91,23 +75,14 @@ Full diagram with adapt/run/promote: [MODULE-OVERVIEW.md](MODULE-OVERVIEW.md) (M
 ### Output artifacts
 
 | File | Purpose |
-
 |------|---------|
-
 | `ddrs-bulk-usage/tests-ddrs/design/bulk-rating-filters.md` | Your filters (editable) |
-
 | `ddrs-bulk-usage/tests-ddrs/design/scope-inventory.md` | Inventory from rate plan (**read-only**) |
-
 | `ddrs-bulk-usage/tests-ddrs/design/ddrs-project.JSON` | Compiled plan (**avoid hand-edits**) |
-
 | `ddrs-bulk-usage/tests-ddrs/design/suites-draft.md` | Suite table for review |
-
 | `ddrs-bulk-usage/tests-ddrs/design/compose-report.md` | Compose summary: suites, row counts |
-
 | `ddrs-bulk-usage/tests-ddrs/input/<workbook>.xlsx` | **Ready input workbook** for validate/run |
-
 | `ddrs-bulk-usage/tests-ddrs/shared-ddrs/bulk/<family>/` | Runner families (JSON + tpl after discover/merge) |
-
 | `ddrs-bulk-usage/handoff.md` | Short handoff for promote/run |
 
 ### Input workbook columns (compose)
@@ -115,23 +90,14 @@ Full diagram with adapt/run/promote: [MODULE-OVERVIEW.md](MODULE-OVERVIEW.md) (M
 Typical **input** row fields (bulk v2 schema):
 
 | Column | Role |
-
 |--------|------|
-
 | `TC ID` | Case ID in Allure |
-
 | `USAGE TYPE` | Variant from `family.JSON` |
-
 | `B` | Called/calling party by direction; for party AVPs in template — **digits only** (compose strips `+`, drops alphabetic costcodes for intl) |
-
 | `CALLING NUMBER`, `IMSI` | Subscriber / IMSI |
-
 | `DURATION` | Seconds (voice) or volume (data) |
-
 | `RG` | Rating group when needed |
-
 | `EVENT TYPE` | From design when used |
-
 | `EVENT COST ER` | Expected cost when the ER recipe provides it |
 
 **Output** columns (`STATUS`, `ERROR DESC`, `SESSION ID`, `BUCKET`, `EVENT COST AR`, `TC STATUS`) are **not** filled by compose — the run writes them
@@ -192,25 +158,17 @@ After QA prose in **QA intent**, the agent runs: `show-qa-intent` → translatio
 ### Compiled layers (agent)
 
 | Layer | MD sections | Question |
-
 |-------|-------------|----------|
-
 | **1 — Horizontal scope** | Event types, Rate plans, Event classes, Charge segments, global row filters | What enters bulk at all? |
-
 | **2 — Per-suite sampling** | `sampling_preset`, `band_*`, **`max_rows`** | How many rows in xlsx? |
-
 | **2b — ER recipe** | `er_preset`, `er_strategy`, `scaling_units_divisor`, `costing_rule_match`, … | How to fill **EVENT COST ER** |
 
 ### `--row-selection` on compose
 
 | Value | Meaning |
-
 |-------|---------|
-
 | *(omitted)* | As in MD; blocks compose if rows > threshold (~200) until you pick full/shorten |
-
 | **`full`** | Keep `max_rows` from MD; confirm large suites |
-
 | **`shorten`** | Cap with `shorten_cap` where MD has no stricter `max_rows` |
 
 ---
@@ -232,13 +190,9 @@ Compose does **not** replace this step for Diameter constants.
 ### Inputs
 
 | Parameter | Description |
-
 |-----------|-------------|
-
 | **Family** | Folder name: `voice-domestic`, `voice-international`, `voice-roaming`, `data`, `sms`, … |
-
 | **Reference trace** | Seagull log (path or chat attachment), **or** a folder of decoded step XML (`format=steps`) |
-
 | **Variant** | Which `usage_types` / variant in `family.JSON` matches the log |
 
 **Paths:** sandbox `ddrs-bulk-usage/tests-ddrs/shared-ddrs/bulk/<family>/`; after promote `tests-ddrs/shared-ddrs/bulk/<family>/`.
@@ -260,15 +214,10 @@ Smoke checklist: [docs/qa/adapt-smoke.md](qa/adapt-smoke.md).
 ### Runner tokens (do not hardcode from log)
 
 | Token | Workbook source |
-
 |-------|-----------------|
-
 | `MSISDN` | `CALLING NUMBER` |
-
 | `CALLING_PARTY`, `CALLED_PARTY` | `CALLING NUMBER` and `B` (swap when `mt: true`) |
-
 | `IMSI` | `IMSI` |
-
 | `CC_TIME` | `DURATION` (voice) |
 
 Project constants — in **`variants.<name>.values`**, as `@@UPPER_CASE@@` in tpl.
@@ -292,11 +241,8 @@ Project constants — in **`variants.<name>.values`**, as `@@UPPER_CASE@@` in tp
 ### Run outputs
 
 | Artifact | Path |
-
 |----------|------|
-
 | **Result workbook** | next to input: `<book>.result.xlsx` |
-
 | **Allure** | `<input-dir>/ddrs-results/<timestamp>/allure-results/` |
 
 **`.result.xlsx`** includes `STATUS`, `ERROR DESC`, `SESSION ID`, `BUCKET`, `EVENT COST AR`, `TC STATUS`.
@@ -320,17 +266,10 @@ Handoff template: [handoff.template.md](handoff.template.md).
 ## Common issues
 
 | Symptom | Action |
-
 |---------|--------|
-
 | Validate: `B must be digits` | Re-compose; fix alphabetic B or suite mapping |
-
 | Too many rows | Layer 2: `max_rows`, presets; on compose use `shorten` |
-
 | OCS 5xxx / wrong rating | `/ddrs-adapt-template` with log from **your** OCS |
-
 | Stale MSISDN after TDM recreate | `/ddrs-apply-subscribers` |
-
 | Empty `values` in family | Brownfield merge from canonical or adapt-template |
-
 | Seagull 255 | Local console, `--seagull` path, full Seagull distribution |

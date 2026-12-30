@@ -30,15 +30,10 @@ Optional for pipeline runs: install the **atp-tests-assistant** package the same
 ## What you do in chat (slash commands)
 
 | Command | You bring | You get |
-
 |---------|-----------|---------|
-
 | **`/ddrs-compose-bulk-workbook`** | Rate plan xlsx (+ optional event catalog, filter intent in words) | Sandbox **`input/*.xlsx`** + design artifacts |
-
 | **`/ddrs-adapt-template`** | Family name + Seagull log (path or chat attachment), or folder of decoded step XML | Updated `scenario.xml.tpl` / `family.JSON` (no `ddrs.pyz` required for adapt) |
-
 | **`/ddrs-apply-subscribers`** | New MSISDN/IMSI/account (chat or JSON file) | Patched input workbooks |
-
 | **`/ddrs-run-bulk-workbook`** | Workbook name, env (agent asks if needed) | validate / dry-run / run, Allure, `.result.xlsx` |
 
 You do **not** run `python -m ddrs_compose` or edit `ddrs-project.JSON` by hand for a normal compose — the agent does that.
@@ -48,17 +43,11 @@ You do **not** run `python -m ddrs_compose` or edit `ddrs-project.JSON` by hand 
 ## Input data (what to prepare)
 
 | Input | Required? | Notes |
-
 |-------|-----------|--------|
-
 | **`Rate_plan_Configuration_*.xlsx`** | **Yes** for compose | Main design workbook |
-
 | **`EventTypeDefinition_*.xlsx`** | Optional | Product event names for scope filters; often beside rate plan |
-
 | **`bulk-rating-filters.md`** | Recommended | You write **QA intent** in prose (see below); agent compiles the rest |
-
 | **`subscriber-bindings.JSON`** | Optional | Customer MSISDN/IMSI/account per book; example: [subscriber-bindings.example.json](subscriber-bindings.example.json) |
-
 | Ready **`*.xlsx`** | Optional | Skip compose → go to run/validate only |
 
 ---
@@ -79,17 +68,11 @@ tests-ddrs/                    ← canonical brownfield; copy here only when you
 ```
 
 | Path | You edit? | Purpose |
-
 |------|-----------|---------|
-
 | `design/bulk-rating-filters.md` | **Yes** — only `## QA intent` sections | Scope and ER in your words |
-
 | `design/subscriber-bindings.JSON` | **Yes** — customer numbers | Optional; compose can sync/apply. Save as **UTF-8 without BOM** (PowerShell: `-Encoding utf8NoBOM`); agent can run `normalize-subscriber-bindings` if a save tool added a BOM. |
-
 | `design/scope-inventory.md`, `ddrs-project.JSON`, `compose-report.md` | No (agent) | Plan and reports |
-
 | `input/<book>.xlsx` | Usually no (compose output) | Runner input |
-
 | `tests-ddrs/input/`, `tests-ddrs/shared-ddrs/` | Promote only | Shared CI / brownfield templates |
 
 Suggested `.gitignore` in the test repository: `ddrs-bulk-usage/temp/`, `**/ddrs-local.JSON`, `input/*.result.xlsx`, `input/ddrs-results/` (see
@@ -121,19 +104,12 @@ Use **`/ddrs-compose-bulk-workbook`**; the agent runs discover → shows scope c
 ## Adapt template — what you need
 
 | Item | Required for adapt? |
-
 |------|---------------------|
-
 | Python 3.9+ | **Yes** |
-
 | `apm install` of **ddrs-bulk-usage** (installs **seagull-diameter-scenarios** too) | **Yes** |
-
 | Reference **Seagull log** or decoded `*_sent_CCR.xml` folder | **Yes** |
-
 | `shared-ddrs/bulk/<family>/` (`dictionary.xml` or shared bulk dictionary) | **Yes** |
-
 | `tools/ddrs/ddrs.pyz` | **No** (optional full workbook validate after adapt) |
-
 | `seagull.exe` | **No** |
 
 ---
@@ -141,15 +117,10 @@ Use **`/ddrs-compose-bulk-workbook`**; the agent runs discover → shows scope c
 ## Local run — what must be in the repository
 
 | Item | Location |
-
 |------|----------|
-
 | Runner | `tools/ddrs/ddrs.pyz` |
-
 | Env JSON | `environment-configuration/<env>.JSON` (e.g. `environment-configuration-template-hardcode.JSON`) |
-
 | Seagull (real run) | Path in chat, or `tests-ddrs/ddrs-local.JSON` → `"seagull": "C:/…/seagull.exe"` (gitignored) |
-
 | Brownfield families (optional) | `tests-ddrs/shared-ddrs/bulk/<family>/` — merged into sandbox on discover |
 
 **Slash:** `/ddrs-run-bulk-workbook` or `/ddrs-run-bulk-workbook voice-mt.xlsx` (agent picks env and steps).
@@ -197,39 +168,24 @@ Use when you want the **ATP3 DDRS runner in CI**, not Seagull on your PC.
 File: `.atp-assistant/config.JSON`
 
 | Key | Meaning |
-
 |-----|---------|
-
 | `GITLAB_URL` | GitLab base URL |
-
 | `GITLAB_PROJECT_ID` | ATP **pipeline** project (not the test repository) |
-
 | `GITLAB_REF` | Branch of the pipeline project |
-
 | `RUN_TESTS_CONFIRM` | `true` — agent asks before each run (recommended) |
-
 | `variables` | Sent to GitLab when starting the pipeline |
 
 Inside **`variables`** (typical DDRS bulk scope run):
 
 | Variable | Example / role |
-
 |----------|----------------|
-
 | `ATP_APPLICATION_VERSION` | Runner image, e.g. `atp3-ddrs-runner:2.0.0-…` |
-
 | `ATP_TESTS_GIT_REPO_URL` | URL of **this** test repository |
-
 | `ATP_TESTS_GIT_REPO_BRANCH` | Branch pipeline checks out (must contain your xlsx path) |
-
 | `PIPELINE_RUNTIME_CONFIG` | Pipeline env file, e.g. `environments/atp3dev-devops-orchestrator.yaml` |
-
 | `EXECUTION_TYPE` | `scope` for a workbook path, or `test` for a named test case |
-
 | `EXECUTION_NAME` | Path in repository, e.g. `ddrs-bulk-usage/tests-ddrs/input/voice-mt.xlsx` or `tests-ddrs/input/voice-mt.xlsx` after promote |
-
 | `EXTRA_VARS` | Comma-separated runner overrides, e.g. `DDRS_OCS_HOST=…,DDRS_OCS_PORT=3868,DDRS_ECA_HOST=…,DDRS_ECA_USER=…,DDRS_ECA_PASS=…` |
-
 | `ENABLE_JIRA_INTEGRATION`, `SEND_WEBEX_NOTIFICATION` | Optional notifications |
 
 **Passwords:** keep `DDRS_ECA_PASS` (and similar) only in local `config.JSON` or pass once via agent `--set EXTRA_VARS=…` — do not commit secrets.
@@ -240,13 +196,9 @@ Show or edit config: **`/atp-config`**.
 ### Chat commands
 
 | You say | Agent does |
-
 |---------|------------|
-
 | `/atp-run-tests` run scope `ddrs-bulk-usage/tests-ddrs/input/voice-mt.xlsx` | Sets vars, shows table, starts pipeline after confirm |
-
 | `/atp-run-tests` on `CI-Ivory` (example env name) | `atp-environment-set` then run with that `PIPELINE_RUNTIME_CONFIG` |
-
 | Change branch for this run | `--set ATP_TESTS_GIT_REPO_BRANCH=my-branch` |
 
 The pipeline clones **`ATP_TESTS_GIT_REPO_BRANCH`** — commit or push workbooks (sandbox or promoted path) to that branch before CI run.

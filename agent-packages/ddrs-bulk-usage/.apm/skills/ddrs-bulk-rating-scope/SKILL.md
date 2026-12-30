@@ -18,15 +18,10 @@ bulk runner.
 ## Layers in `bulk-rating-filters.md`
 
 | Layer | Who edits | MD sections |
-
 |-------|-----------|-------------|
-
 | **0 — QA intent** | **QA (words only)** | `## QA intent — scope`, `## QA intent — ER` + `### <suite_id>` |
-
 | **1 — Horizontal scope** | **Agent (compiled)** | Event types, rate plans, event classes, charge segments |
-
 | **2 — Sampling** | **Agent** | `## Per suite overrides` — `sampling_preset`, patterns, `max_rows` |
-
 | **2b — ER recipe** | **Agent** | Same per-suite block — `er_preset`, `er_strategy`, divisor, pulse match, catalog paths |
 
 **QA does not write** `sampling_preset`, `er_strategy`, or other executable keys. The agent compiles layer 0 → layers 1/2/2b in the **same compose
@@ -46,13 +41,9 @@ not silent values in Markdown (unless `use_persisted_compose_policy: true` was s
 ## Files (sandbox)
 
 | File | Role |
-
 |------|------|
-
 | **`ddrs-bulk-usage/tests-ddrs/design/bulk-rating-filters.md`** | **QA:** layer 0 only. **Agent:** compiled sections + metadata |
-
 | **`ddrs-bulk-usage/tests-ddrs/design/scope-inventory.md`** | Auto-generated inventory from rate plan — **read only** |
-
 | **`ddrs-bulk-usage/tests-ddrs/design/compose-report.md`** | After compose — summary table |
 
 Template: `docs/bulk-rating-filters.template.md`. Example: `docs/bulk-rating-filters.example.md`.
@@ -134,13 +125,9 @@ If any suite has **executable rows > row_confirm_threshold** (default 200), **`-
 **`--row-selection` meaning (compose policy, not layer 1/2 filters):**
 
 | Value | Effect |
-
 |-------|--------|
-
 | *(omit)* | Use **`bulk-rating-filters.md`** as-is (`max_rows`, presets, patterns). Blocked if executable rows > threshold until user picks `full` or `shorten`. |
-
 | **`full`** | Same MD sampling (**keeps** per-suite `max_rows`). Confirms you accept suites above threshold (e.g. intl 328). Does **not** strip MD caps. |
-
 | **`shorten`** | Apply **`shorten_cap`** (default 200) only when MD has **no lower** `max_rows`; does not inflate 89→200. |
 
 1. **Optional** — ask whether to save row policy for future runs. If yes:

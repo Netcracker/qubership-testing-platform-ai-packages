@@ -46,11 +46,8 @@ Per discover suite ID, describe how **EVENT COST ER** should be derived. Example
 ## Two layers (compiled — agent)
 
 | Layer | Sections in this file | Question answered |
-
 |-------|----------------------|-------------------|
-
 | **1 — Horizontal scope** | Event types, Rate plans, Event classes, Charge segments, Row filters (global) | What is in bulk / out of bulk? |
-
 | **2 — Workbook sampling** | Per suite overrides (`sampling_preset`, patterns, `max_rows`) | Cap rows per input xlsx (runner-friendly) |
 
 Layer 1 does not set workbook size. Layer 2 is executable; `intent_note` is documentation only. Set **`max_rows`** where you must not exceed a row
@@ -158,29 +155,17 @@ Example:
 - intent_note: catalog Fre Numbers Voice — human comment only
 
 | Key | Purpose |
-
 |-----|---------|
-
 | `sampling_preset` | Built-in recipe patch (`fre_numbers_voice_mo`, `roaming_voice_home_bands`, …) |
-
 | `cost_groups_allow` | Comma list → costcode `cost_groups` filter |
-
 | `band_allow_patterns` | `fnmatch` on cost band name |
-
 | `band_deny_patterns` | Exclude matching bands |
-
 | `charge_segment_contains` | Substring match on RatingElement segment |
-
 | `exclude_b_regex`, `require_numeric_b`, `sample_mode`, **`max_rows`** | `case_selection` — **`max_rows`** = do not exceed this many rows in the workbook |
-
 | `intent_note` | Legacy human note — prefer **QA intent — ER** for prose |
-
 | `er_preset` | Named ER recipe (`intl_voice_pulse_60_divisor_30`, …) |
-
 | `er_strategy` | Registered compose strategy (`rate-plan-intl-voice-pulse-v1`, …) |
-
 | `scaling_units_divisor`, `costing_rule_match`, `default_pulse`, `duration_default_seconds` | ER parameters (agent-compiled) |
-
 | `catalog_workbook`, `catalog_sheet`, `section_header`, `columns_tc_id`, `columns_price` | QA catalog ER copy |
 
 Do not set `row_selection` here unless saved via `persist-compose-policy` after user confirmation.

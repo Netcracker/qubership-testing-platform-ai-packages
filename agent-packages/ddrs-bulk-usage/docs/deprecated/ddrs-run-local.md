@@ -115,19 +115,12 @@ budget used up, ECA SOAP fault. Failed means it was judged and rejected: `Result
 Map the common cases:
 
 | `ERROR DESC` contains | Meaning | Next step |
-
 |---|---|---|
-
 | `OCS rejected (Result-Code 5030)` | the OCS does not know the subscriber | check IMSI and MSISDN of the row |
-
 | `unexpected CCR sequence` | template and Seagull disagree | adapt the template (`ddrs-adapt-template`) |
-
 | `no costed event in ECA` | ECA has no event for the Session-Id | check the account, the day in `eca.timezone`, and the rating wait |
-
 | `AR differs from ER` | the charged cost is not the expected cost | the expected cost in the matrix is wrong, or the rate plan differs |
-
 | `OCS still holds the previous peer (5012)` | the runner retries by itself | nothing; if it stays, wait and run again |
-
 | `Fatal: Keyboard` | no console | Step 4 |
 
 ## Notes

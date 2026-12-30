@@ -30,15 +30,10 @@ Agent runs `python -m ddrs_compose` — user does not run CLI manually.
 ## Chat wording (QA does not see CLI)
 
 | Step | Example question |
-
 |------|------------------|
-
 | Scope | Which workbooks to update — **all** sandbox input files or only `international-voice.xlsx` / a suite? |
-
 | Numbers | Confirm **CALLING NUMBER (MSISDN)**, **IMSI**, and **account** for this book (or one default for all). |
-
 | Before write | Show **before/after** on one row (dry-run) — OK? |
-
 | After patch | Subscriber numbers in xlsx are updated. Run **validate/run** on one book? |
 
 Use **`AskQuestion`** when choosing all books vs one; otherwise short chat is fine.
@@ -46,13 +41,9 @@ Use **`AskQuestion`** when choosing all books vs one; otherwise short chat is fi
 ## Inputs
 
 | Source | Path / form |
-
 |--------|-------------|
-
 | **Bindings file** | `ddrs-bulk-usage/tests-ddrs/design/subscriber-bindings.JSON` (example in package `docs/subscriber-bindings.example.JSON`) |
-
 | **Chat** | One-off `--calling-number`, `--imsi`, `--account-number` with a single `--workbook` |
-
 | **Plan** | Optional `--suite <suite_id>` resolves xlsx from sandbox `ddrs-project.JSON` |
 
 `workbooks` keys are **filenames only** (`international-voice.xlsx`). Merge rule: `default` then per-workbook overrides.
@@ -107,15 +98,10 @@ python -m ddrs_compose apply-subscribers --repo-root <repo> \
 ## Troubleshooting (agent must fix, not ask user to run compose again)
 
 | Symptom | Likely cause | Recovery |
-
 |---------|----------------|----------|
-
 | `invalid JSON` / `UTF-8 BOM` on `subscriber-bindings.JSON` | File saved with PowerShell `Set-Content -Encoding utf8` (BOM) or broken JSON | Run `python -m ddrs_compose normalize-subscriber-bindings --repository-root <repository>`, then **retry** `apply-subscribers`. Compose reads BOM-tolerant JSON; normalize rewrites a clean file. |
-
 | `subscriber bindings: …` WARNING during compose, xlsx built | Bad bindings at apply/sync time | Normalize bindings (above) or fix JSON → **`apply-subscribers`** for affected workbooks (compose output is still valid). |
-
 | Apply skipped / empty binding | Missing `calling_number` / `imsi` / `account_number` in JSON or CLI | Fill bindings or pass `--calling-number` / `--imsi` / `--account-number` with `--workbook`. |
-
 | Numbers unchanged after apply | Wrong workbook key (must be basename, e.g. `voice-mt.xlsx`) or dry-run only | Match `workbooks` keys to input filenames; run without `--dry-run`. |
 
 When writing bindings from automation, prefer **UTF-8 without BOM** (Python `write_text(..., encoding="utf-8")`, PowerShell **`utf8NoBOM`**).

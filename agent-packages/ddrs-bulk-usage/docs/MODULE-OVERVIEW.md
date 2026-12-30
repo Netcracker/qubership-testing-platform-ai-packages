@@ -11,15 +11,10 @@ Short user guide: [USER-GUIDE.md](USER-GUIDE.md). Workflow depth: [MODULE-WORKFL
 One slash **`/ddrs-compose-bulk-workbook`**, but **different input branches**. Do not mix up three file types.
 
 | Branch | File | Required | Used by | Provides |
-
 |--------|------|----------|---------|----------|
-
 | **A — Design-first** | `Rate_plan_Configuration_*.xlsx` | **Yes** (target ATP3 path) | `discover-suites`, compose strategies | Suites by `Eventclass` / `RatingElement` / `Costcode`; workbook rows; ER from design tables (`rate-plan-*` profiles) |
-
 | **B — Event type catalog** | `EventTypeDefinition_*.xlsx` (sheet `C_EventType`) | No | `init-filters`, `scope-preview`, layer-1 **Event types** in `bulk-rating-filters.md` | **Product** name list (Mobile Voice, SMS, …); enriches inventory and allow/exclude; **not** the only suite source |
-
 | **C — QA matrix import** | Custom xlsx with sections and price column (legacy: `Rating catalog TC's`) | No | Only **`discover-suites --catalog`** | `qa-catalog-section` profiles: **copy** rows/ER from matrix, **not** generation from rate plan |
-
 | **D — Ready workbook** | Filled `input/*.xlsx` | No | `ddrs.pyz validate` / run | Skip compose; import/supplement scenario, not design pipeline |
 
 **Auto-pick B:** if `--event-catalog` is omitted, CLI looks for `EventTypeDefinition*.xlsx` / `EventType*.xlsx` **in the same folder** as the rate
@@ -32,13 +27,9 @@ plan (`auto_event_catalog_path`).
 ### Workbook columns vs catalogs
 
 | xlsx field | Compose source (branch A) | Link to EventTypeDefinition |
-
 |------------|---------------------------|----------------------------|
-
 | **`USAGE TYPE`** | `er_profile.usage_type` + `family.JSON` `usage_types` (e.g. `Voice MT`, `International Voice`) | **Runner** name, not a catalog row copy |
-
 | **`EVENT TYPE`** | `er_profile.event_type` (often `Voice`, `SMS`) | Short row label; **not** necessarily «Mobile Voice» from B |
-
 | **Product event types (scope)** | Allow/exclude in MD + catalog B merge + rate plan `Eventclass` | Used to **include/exclude** suites and inventory |
 
 ---
@@ -215,13 +206,9 @@ flowchart LR
 ## Slash commands (user)
 
 | Slash | Purpose |
-
 |-------|---------|
-
 | `/ddrs-compose-bulk-workbook` | Rate plan → filters → discover → compose → validate (sandbox) |
-
 | `/ddrs-adapt-template` | Seagull tpl / `family.JSON` for OCS (reference log) |
-
 | `/ddrs-run-bulk-workbook` | validate, dry-run, run, Allure |
 
 Skill **`ddrs-bulk-rating-scope`** — scope/ER rules **inside** compose; no separate slash.
@@ -231,37 +218,21 @@ Skill **`ddrs-bulk-rating-scope`** — scope/ER rules **inside** compose; no sep
 ## CLI `python -m ddrs_compose` (agent)
 
 | Command | Role |
-
 |---------|------|
-
 | `check-repository` | Gate: `tools/ddrs/ddrs.pyz`, `tests-ddrs/`; `--soft-repository-gate` warns and exit 0 |
-
 | `ensure-workspace` | Directories under `ddrs-bulk-usage/tests-ddrs/` |
-
 | `init-filters` | Create `bulk-rating-filters.md`; optional `scope-inventory.md` |
-
 | `discover-suites` | **Design-first:** `--rate-plan`, `--force`; optional `--event-catalog`, `--catalog` |
-
 | `show-qa-intent` / `apply-compiled` / `preview-er-sample` / `stamp-compiled-metadata` | QA intent compile |
-
 | `scope-preview` | Suite preview; `--qa-checklist` for chat |
-
 | `filters-validate` | Blockers + sampling/ER warnings |
-
 | `compose-suite` / `compose-suites` | Write xlsx; **`--approve-scope` required**; auto-apply + seed `subscriber-bindings.JSON`; `--no-sync-*` / `--no-apply-*`; `--soft-repository-gate` skips runner validate in handoff |
-
 | `apply-subscribers` | Patch subscriber columns after JSON/TDM changes; `--all` / `--workbook` / `--suite`; `--persist-plan` |
-
 | `persist-compose-policy` | Save `row_selection` in MD after agreement |
-
 | `list-event-types` | Names from EventTypeDefinition |
-
 | `list-strategies` | Registered `er_profile.type` values |
-
 | `compose-intl-voice` | Single intl book (debug / narrow scenario) |
-
 | `workbook-diff` | Compare existing xlsx to new plan |
-
 | `suite-discover` / `family-propose` | Legacy heuristics by event names (not main pipeline) |
 
 Full examples: [tools/compose/README.md](../tools/compose/README.md).
@@ -271,13 +242,9 @@ Full examples: [tools/compose/README.md](../tools/compose/README.md).
 ## CLI `tools/ddrs/ddrs.pyz` (run)
 
 | Command | Role |
-
 |---------|------|
-
 | `validate` | Bulk xlsx schema + families |
-
 | `run` | Seagull + ECA; `.result.xlsx` + Allure |
-
 | `xlsx-template` | Empty column template (optional before fill) |
 
 ---
@@ -285,25 +252,15 @@ Full examples: [tools/compose/README.md](../tools/compose/README.md).
 ## Where the agent asks QA (checklist)
 
 | Stage | Question | Blocks progress? |
-
 |-------|----------|------------------|
-
 | Compose start | Path to rate plan; EventTypeDefinition / QA catalog? | No rate plan → design-first cannot start |
-
 | After discover | Agree with suites in `suites-draft.md`? | Recommended before intent compile |
-
 | QA intent (filters) | QA writes **prose** in sandbox `ddrs-bulk-usage/tests-ddrs/design/bulk-rating-filters.md`: **`## QA intent — scope`** (in/out of bulk) and **`## QA intent — ER`** with **`### <suite_id>`** per discover suite (how to compute **EVENT COST ER** and sampling). Not xlsx columns — layer 0 only; agent compiles to Event types / Per suite overrides. Template and field examples: [bulk-rating-filters.template.md](bulk-rating-filters.template.md), [bulk-rating-filters.example.md](bulk-rating-filters.example.md); layers: [bulk-rating-qa-scope-layers.md](bulk-rating-qa-scope-layers.md); ER map (prose vs Python): [ER-RECIPE-REFERENCE.md](ER-RECIPE-REFERENCE.md) | Needed for meaningful compiled; without it — defaults and `filters-validate` warnings |
-
 | After `preview-er-sample` | ER samples look correct? | Recommended before compose |
-
 | `scope-preview --qa-checklist` | Approve scope? | **Yes** — agent stops turn 1 here; user **yes** in chat required before compose. CLI `--approve-scope` only **after** that yes (not a substitute). |
-
 | Before compose | Rows ≥ threshold → `full` or `shorten`? | **Yes** — agent must ask; do not default to `full` |
-
 | Adapt | Which family; reference log; diff Add/Change/Remove | No confirmed diff → no tpl edits |
-
 | Run | Which xlsx, env; live OCS or dry-run | Live needs Seagull |
-
 | Promote | Copy to canonical `tests-ddrs/`? | Only on explicit request |
 
 ---

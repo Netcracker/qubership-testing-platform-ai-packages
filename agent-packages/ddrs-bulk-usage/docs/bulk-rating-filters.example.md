@@ -14,15 +14,10 @@ After `init-filters`, replace placeholders using this file and project-specific 
 Design-first compose. Layer guide: `docs/bulk-rating-qa-scope-layers.md`.
 
 | Layer | Sections | Purpose |
-
 |-------|----------|---------|
-
 | 0 | `## QA intent — scope`, `## QA intent — ER` | QA prose; agent compiles below |
-
 | 1 | Event types … Row filters (global) | In/out of bulk |
-
 | 2 | Per suite overrides — sampling keys | Executable row sampling per workbook |
-
 | 2b | Same block — `er_*` keys | ER recipe for **EVENT COST ER** |
 
 ER intent Visual Studio Code: [ER-RECIPE-REFERENCE.md](ER-RECIPE-REFERENCE.md).

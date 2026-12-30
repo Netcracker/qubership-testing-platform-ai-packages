@@ -28,6 +28,7 @@ TEST_TARGETS = [
     str(COMPOSE_DIR / "tests"),
     str(PACKAGE_ROOT / "tests" / "test_lint_bulk_family.py"),
     str(PACKAGE_ROOT / "tests" / "test_skill_frontmatter.py"),
+    str(PACKAGE_ROOT / "tests" / "test_markdown_tables.py"),
 ]
 
 

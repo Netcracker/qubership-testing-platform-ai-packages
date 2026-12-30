@@ -20,25 +20,17 @@ Work from the **test repository root** (the folder that holds `tests-ddrs/` or t
 ## Prerequisites
 
 | Need | For adapt |
-
 |------|-----------|
-
 | **Python 3.9+** | Yes |
-
 | **`seagull-diameter-scenarios`** (transitive via `apm install` of `ddrs-bulk-usage`) | Yes — `log_to_xml.py` for reference decode |
-
 | **`tools/ddrs/ddrs.pyz`** | No (optional full validate/dry-run in Step 5) |
-
 | **`seagull.exe`** | No |
 
 ## Sandbox vs canonical
 
 | Phase | Family folder |
-
 |-------|----------------|
-
 | Greenfield / `family-propose` drafts | `ddrs-bulk-usage/tests-ddrs/shared-ddrs/bulk/<family>/` |
-
 | After promote | `tests-ddrs/shared-ddrs/bulk/<family>/` |
 
 Read existing OCS-adapted tpl from **canonical** when brownfield. **Write** edits to **sandbox** unless the user asks to promote or patch canonical
@@ -59,13 +51,9 @@ If the reference is raw Wireshark bytes only, ask for a Seagull log or decoded s
 ### Reference modes
 
 | Mode | User provides | Step 1 |
-
 |------|---------------|--------|
-
 | **A — Seagull log** | Path to `*.client` / usage log, or a **chat attachment** (save under `ddrs-bulk-usage/temp/adapt/<name>`) | Decode with `log_to_xml.py` (below) |
-
 | **B — Decoded XML** | Folder with `NNN_sent_CCR.xml` / `NNN_received_CCA.xml` (`steps` form) | Skip decode; use that folder |
-
 | **C — Legacy** | Log file and `tools/ddrs/ddrs.pyz` exists | Optional: `ddrs_decode.decode_log` (same `steps` shape); prefer mode A |
 
 ## Step 1. Decode the reference into AVPs (mode A)
@@ -123,29 +111,17 @@ Never write a real MSISDN, IMSI, session ID, or secret from the reference into a
 ### Runner tokens
 
 | Token | Source | Kinds |
-
 |---|---|---|
-
 | `SESSION_ID` | `session_id_format` of `ddrs-profile.JSON` | all |
-
 | `DESTINATION_HOST`, `DESTINATION_PORT` | `ddrs.DIAMETER` of the environment configuration | all |
-
 | `EVENT_TS_I`, `CALL_TIMEOUT_MS` | computed | all |
-
 | `EVENT_TS_U`, `EVENT_TS_T` | computed | voice, data |
-
 | `CC_TIME` | `DURATION` (required in a voice template) | voice |
-
 | `OCTETS_U_TOTAL`, `OCTETS_U_INPUT`, `OCTETS_U_OUTPUT`, `OCTETS_T_TOTAL`, `OCTETS_T_INPUT`, `OCTETS_T_OUTPUT` | `DURATION` (`OCTETS_T_TOTAL` required) | data |
-
 | `MSISDN` | `CALLING NUMBER` | all |
-
 | `CALLING_PARTY`, `CALLED_PARTY` | `CALLING NUMBER` and `B`; swapped when `mt` is true | all |
-
 | `IMSI` | `IMSI` | all |
-
 | `RATING_GROUP` | `RG`, otherwise `values.RATING_GROUP` | all |
-
 | any other `UPPER_CASE` name | `values` of the variant | all |
 
 ## Step 3. Show the proposal and wait

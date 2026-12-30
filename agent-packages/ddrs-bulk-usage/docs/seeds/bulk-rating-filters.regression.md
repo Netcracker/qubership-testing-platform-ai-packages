@@ -24,11 +24,8 @@ Scope and row sampling in **this file** + rate plan workbook only.
 Re-run `discover-suites --force` after changes.
 
 | Layer | Sections below | Purpose |
-
 |-------|----------------|---------|
-
 | 1 — Horizontal scope | Event types … Charge segments, Row filters (global) | In/out of bulk |
-
 | 2 — Workbook sampling | Per suite overrides (`sampling_preset`, patterns, `max_rows`) | Cap rows per input xlsx |
 
 ## QA scope checklist (five steps)

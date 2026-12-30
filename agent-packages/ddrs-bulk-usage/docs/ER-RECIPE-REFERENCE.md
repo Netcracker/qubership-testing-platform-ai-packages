@@ -5,17 +5,11 @@ Quick map for **users**, **QA**, and **agents** working with `ddrs-bulk-usage`.
 ## What the user edits (test repository sandbox)
 
 | Artifact | Path | Role |
-
 |----------|------|------|
-
 | **Filters + QA intent** | `ddrs-bulk-usage/tests-ddrs/design/bulk-rating-filters.md` | QA: **`## QA intent — scope`** and **`## QA intent — ER`** (prose only). Agent: layers 1, 2, 2b, **`## Compiled metadata`**. |
-
 | **Shape / copypaste** | Package [bulk-rating-filters.template.md](bulk-rating-filters.template.md) | `python -m ddrs_compose init-filters --repository-root <repository>` seeds the file. |
-
 | **Filled reference** | Package [bulk-rating-filters.example.md](bulk-rating-filters.example.md) | Neutral example with QA intent + ER keys (agents merge from `scope-inventory.md`). |
-
 | **Layers** | [bulk-rating-qa-scope-layers.md](bulk-rating-qa-scope-layers.md) | Layer 0 vs compiled 1 / 2 / 2b. |
-
 | **Compiled plan** | `ddrs-bulk-usage/tests-ddrs/design/ddrs-project.JSON` | Output of `discover-suites` — **not** hand-authored; holds `er_profiles` bodies. |
 
 **User command:** `/ddrs-compose-bulk-workbook` — intent compile is **inside** that flow (no separate slash). See
@@ -39,23 +33,14 @@ Compose does **not** evaluate arbitrary expressions from Markdown at runtime.
 ## Where the calculation code lives (package repository)
 
 | Piece | Location |
-
 |-------|----------|
-
 | Core formula `rate × (pulse / divisor)` | `tools/compose/ddrs_compose/er_rate_plan_common.py` → `normalise_er()` |
-
 | Strategy dispatch | `tools/compose/ddrs_compose/er_profiles.py` (`@register`, `build_rows`) |
-
 | Intl voice rows | `tools/compose/ddrs_compose/er_intl_voice.py` |
-
 | Costcode + rating-band rows | `tools/compose/ddrs_compose/er_rate_plan_compose.py` |
-
 | Copy ER from QA catalog xlsx | `tools/compose/ddrs_compose/er_rating_catalog.py` (`qa-catalog-section`) |
-
 | Named ER patches for filters | `tools/compose/ddrs_compose/er_recipe_presets.py` |
-
 | Apply MD overrides to profile | `tools/compose/ddrs_compose/bulk_rating_filters.py` → `apply_filters_to_profile()` |
-
 | QA intent fingerprints | `tools/compose/ddrs_compose/qa_intent.py` |
 
 Design background: [AGENT-DESIGN.md](AGENT-DESIGN.md) §2.1.1, §6.

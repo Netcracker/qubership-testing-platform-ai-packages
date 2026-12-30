@@ -89,11 +89,8 @@ If **still not found** and the user wants a **real** run (not dry-only):
 Discover **input workbooks** (exclude `*.result.xlsx`):
 
 | Tree | Glob |
-
 |------|------|
-
 | Promoted | `tests-ddrs/input/*.xlsx` |
-
 | Sandbox | `ddrs-bulk-usage/tests-ddrs/input/*.xlsx` |
 
 If **no workbook** was named:
@@ -196,11 +193,8 @@ If **exit 255** / `no log produced` from an IDE agent shell, give the user the *
 ## Step G. Results
 
 | Output | Location |
-
 |--------|----------|
-
 | Result | `<input-dir>/<book>.result.xlsx` |
-
 | Allure | `<input-dir>/ddrs-results/<timestamp>/allure-results/` |
 
 Capture `allure results:` from stdout. Optional: `allure generate …`.
