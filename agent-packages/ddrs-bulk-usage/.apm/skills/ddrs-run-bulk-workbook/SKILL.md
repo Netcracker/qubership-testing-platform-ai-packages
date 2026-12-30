@@ -148,13 +148,15 @@ python tools/ddrs/ddrs.pyz run <workbook-path> \
   --dry-run
 ```
 
-Skip if the user asked **real run only** without dry-run — otherwise dry-run before OCS unless they explicitly waived it.
+Run the dry run always, before every real send. Waive it only when the user explicitly asks for a real run without
+a dry run, and record that instruction in the run summary.
 
 ---
 
 ## Step F. Real run
 
-Confirm: chosen **workbook**, **env**, and that re-run **creates new usages** in OCS.
+Get a yes from the user before the run: name the chosen **workbook** and **env**, and say that a re-run sends the
+same usages again as new usages in OCS. Run only after the user's yes.
 
 ```bash
 python tools/ddrs/ddrs.pyz run <workbook-path> \
