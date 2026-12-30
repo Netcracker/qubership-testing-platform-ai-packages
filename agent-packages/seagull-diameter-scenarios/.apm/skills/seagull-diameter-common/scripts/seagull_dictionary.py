@@ -18,25 +18,28 @@ from xml.etree import ElementTree
 
 VALUES_PREFIX = "values:"
 _XML_COMMENT = re.compile(r"<!--(.*?)-->", re.DOTALL)
+_RULER = frozenset("- ")
 
 
-def _legalize_xml_comments(text: str) -> str:
+def legalize_xml_comments(text: str) -> str:
     """Make dictionary XML parseable.
 
     Seagull dictionary files use ``<!-- ==== -->`` and ``<!-- ---- -->`` rulers. XML forbids ``--``
-    inside comments, so those lines break ElementTree. Enumeration hints stay as ``<!-- values: ... -->``;
-    other comments are dropped because defines do not need them.
+    inside comments, so those lines break ElementTree. A ruler comment is dropped. Enumeration
+    hints stay as ``<!-- values: ... -->`` and any ``--`` inside them is percent-escaped;
+    read_definitions undoes the escape. Any other comment is left as it is, so a file that is not
+    well-formed XML still fails loudly instead of losing the comments it covers.
     """
 
     def repl(match: re.Match[str]) -> str:
         inner = match.group(1)
         stripped = inner.strip()
         if stripped.startswith(VALUES_PREFIX):
-            fixed = inner
-            while "--" in fixed:
-                fixed = fixed.replace("--", "- -")
+            fixed = inner.replace("%", "%25").replace("--", "%2D%2D")
             return f"<!--{fixed}-->"
-        return ""
+        if stripped and set(stripped) <= _RULER:
+            return ""
+        return match.group(0)
 
     return _XML_COMMENT.sub(repl, text)
 
@@ -56,7 +59,7 @@ def _body(path: Path) -> str:
     """Return the text from <protocol on; a comment may come before the declaration."""
     text = path.read_text(encoding="iso-8859-1")
     _, marker, body = text.partition("<protocol")
-    return _legalize_xml_comments(marker + body)
+    return legalize_xml_comments(marker + body)
 
 
 def read_dictionary(path: Path) -> ElementTree.Element:
@@ -74,6 +77,11 @@ def parse_values(text: str) -> list[tuple[str, str]]:
     return pairs
 
 
+def _unescape_comment(text: str) -> str:
+    """Undo the percent escape that legalize_xml_comments puts into values comments."""
+    return text.replace("%2D", "-").replace("%25", "%")
+
+
 def read_definitions(path: Path) -> dict[str, list[Definition]]:
     """Return {AVP name: [definitions]} in file order; a repeat of a vendor and code is dropped."""
     parser = ElementTree.XMLParser(target=ElementTree.TreeBuilder(insert_comments=True))
@@ -86,7 +94,7 @@ def read_definitions(path: Path) -> dict[str, list[Definition]]:
             if child.tag is ElementTree.Comment:
                 comment = (child.text or "").strip()
                 if comment.startswith(VALUES_PREFIX):
-                    values = parse_values(comment.removeprefix(VALUES_PREFIX))
+                    values = parse_values(_unescape_comment(comment.removeprefix(VALUES_PREFIX)))
             elif child.tag == "define":
                 fields = {s.get("name"): s.get("value") for s in child.findall("setfield")}
                 definition = Definition(
