@@ -1,7 +1,7 @@
 # DDRS bulk-usage — module overview
 
 Data map, QA questions, and commands for the `ddrs-bulk-usage` package.  
-Short user guide: [USER-GUIDE.md](USER-GUIDE.md). Workflow depth: [MODULE-WORKFLOW.md](MODULE-WORKFLOW.md). Architecture:
+Short user guide: [user-guide.md](user-guide.md). Workflow depth: [MODULE-WORKFLOW.md](MODULE-WORKFLOW.md). Architecture:
 [AGENT-DESIGN.md](AGENT-DESIGN.md).
 
 ---
@@ -258,7 +258,7 @@ Full examples: [tools/compose/README.md](../tools/compose/README.md).
 | QA intent (filters) | QA writes **prose** in sandbox `ddrs-bulk-usage/tests-ddrs/design/bulk-rating-filters.md`: **`## QA intent — scope`** (in/out of bulk) and **`## QA intent — ER`** with **`### <suite_id>`** per discover suite (how to compute **EVENT COST ER** and sampling). Not xlsx columns — layer 0 only; agent compiles to Event types / Per suite overrides. Template and field examples: [bulk-rating-filters.template.md](bulk-rating-filters.template.md), [bulk-rating-filters.example.md](bulk-rating-filters.example.md); layers: [bulk-rating-qa-scope-layers.md](bulk-rating-qa-scope-layers.md); ER map (prose vs Python): [ER-RECIPE-REFERENCE.md](ER-RECIPE-REFERENCE.md) | Needed for meaningful compiled; without it — defaults and `filters-validate` warnings |
 | After `preview-er-sample` | ER samples look correct? | Recommended before compose |
 | `scope-preview --qa-checklist` | Approve scope? | **Yes** — agent stops turn 1 here; user **yes** in chat required before compose. CLI `--approve-scope` only **after** that yes (not a substitute). |
-| Before compose | Rows ≥ threshold → `full` or `shorten`? | **Yes** — agent must ask; do not default to `full` |
+| Before compose | Rows more than the threshold → `full` or `shorten`? | **Yes** — agent must ask; do not default to `full` |
 | Adapt | Which family; reference log; diff Add/Change/Remove | No confirmed diff → no tpl edits |
 | Run | Which xlsx, env; live OCS or dry-run | Live needs Seagull |
 | Promote | Copy to canonical `tests-ddrs/`? | Only on explicit request |

@@ -6,7 +6,7 @@ description: >-
 
 # DDRS adapt bulk template
 
-Follow **`.agents/skills/ddrs-adapt-template/SKILL.md`**. Do not edit `scenario.xml.tpl` / `family.json` until the user confirms the AVP diff table.
+Follow the deployed **ddrs-adapt-template** skill of this package. Do not edit `scenario.xml.tpl` / `family.json` until the user confirms the AVP diff table.
 
 ## User input
 

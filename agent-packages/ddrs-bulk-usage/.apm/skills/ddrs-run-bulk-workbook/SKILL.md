@@ -22,16 +22,17 @@ Work from the **repository root** (parent of `tools/ddrs/`).
 
 1. **Tooling preflight** — `ddrs.pyz` + Seagull (real run).
 
-1. **Workbook** — AskQuestion if no book named.
+1. **Workbook** — ask if no workbook is named.
 
-1. **Environment** — AskQuestion if no env named.
+1. **Environment** — ask if no env file is named.
 
 1. **`validate` → `dry-run` → real `run`** (unless user asked dry-only).
 
 1. Report **Allure** path + `.result.xlsx`.
 
-Use **AskQuestion** for workbook and env when lists have more than one entry; if exactly one workbook or one env file, confirm in chat instead of a
-form.
+Ask for the workbook and the env when the lists have more than one entry; when exactly one workbook or one env file
+exists, confirm it in chat. Ask with the structured question tool of the harness when it has one
+(in OpenCode it is `AskQuestion`); otherwise ask in chat.
 
 If validate/run fails because **subscriber MSISDN/IMSI/account** no longer match TDM, delegate to **`/ddrs-apply-subscribers`** — do not re-compose
 from the rate plan for subscriber-only fixes.
@@ -97,7 +98,7 @@ If **no workbook** was named:
 
 1. Build the union of existing files (label each option: `promoted: fre-numbers-voice.xlsx` vs `sandbox: voice-mt.xlsx`).
 
-1. **AskQuestion**: “Which workbook to run?” — one option per file (filename + tree).
+1. Ask: “Which workbook to run?” — one option per file (filename + tree).
 
 1. If one tree is empty, only list the other.
 
@@ -116,7 +117,7 @@ Derive **`--project`**:
 
 1. List **`environment-configuration/*.json`** at the **repository root** (not under `TestGeneration/`).
 
-1. If the user did **not** name a file, **AskQuestion**: one option per JSON (label = filename).
+1. If the user did **not** name a file, ask: one option per JSON (label = filename).
 
 1. Use `--env environment-configuration/<chosen>.json` on every `ddrs.pyz run`.
 

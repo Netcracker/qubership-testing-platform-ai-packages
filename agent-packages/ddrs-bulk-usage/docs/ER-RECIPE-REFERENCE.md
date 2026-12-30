@@ -13,7 +13,7 @@ Quick map for **users**, **QA**, and **agents** working with `ddrs-bulk-usage`.
 | **Compiled plan** | `ddrs-bulk-usage/tests-ddrs/design/ddrs-project.json` | Output of `discover-suites` — **not** hand-authored; holds `er_profiles` bodies. |
 
 **User command:** `/ddrs-compose-bulk-workbook` — intent compile is **inside** that flow (no separate slash). See
-[MODULE-WORKFLOW.md](MODULE-WORKFLOW.md) (filters) and skill `.apm/skills/ddrs-bulk-rating-scope/SKILL.md`.
+[MODULE-WORKFLOW.md](MODULE-WORKFLOW.md) (filters) and the `ddrs-bulk-rating-scope` skill of the package.
 
 ## How to describe a “different” formula in filters
 
@@ -64,6 +64,6 @@ Registered ER presets: see `known_er_preset_names()` in `er_recipe_presets.py` (
 apm install --target claude <your-apm-catalog>/agent-packages/ddrs-bulk-usage@<branch>
 ```
 
-After install, commands and skills land under `.claude/commands/` / `.cursor/commands/` and `.apm/skills/` in the
+After install, commands land under `.claude/commands/` / `.cursor/commands/` and skills under the skills folder of the target in the
 **test repository**; compose Python stays in the package path used by the agent (`tools/compose` in the ai-packages
 clone or installed copy).

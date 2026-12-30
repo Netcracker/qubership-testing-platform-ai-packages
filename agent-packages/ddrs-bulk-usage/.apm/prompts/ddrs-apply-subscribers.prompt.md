@@ -7,7 +7,7 @@ description: Patch subscriber MSISDN/IMSI/account in composed bulk input xlsx (s
 Replace stale **CALLING NUMBER**, **IMSI**, and **ACCOUNT NUMBER** in sandbox bulk input workbooks after customer recreate — without re-running
 compose from the rate plan.
 
-Read and follow **`.agents/skills/ddrs-apply-subscribers/SKILL.md`**. You run `python -m ddrs_compose apply-subscribers`; the user edits bindings via
+Read and follow the deployed **ddrs-apply-subscribers** skill of this package. You run `python -m ddrs_compose apply-subscribers`; the user edits bindings via
 chat or the JSON file.
 
 ## How to use (user)

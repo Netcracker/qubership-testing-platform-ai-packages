@@ -148,7 +148,7 @@ which rows to apply. Do not write files before confirmation.
 From the test repository root, on the **family folder you edited**:
 
 ```bash
-python ".agents/skills/ddrs-adapt-template/scripts/lint_bulk_family.py" --family-dir "<family-dir>" [--variant "<name>"]
+python "<deployed skills folder>/ddrs-adapt-template/scripts/lint_bulk_family.py" --family-dir "<family-dir>" [--variant "<name>"]
 ```
 
 Use `.claude/skills/` or `.cursor/skills/` if that is where APM deployed the skill. Exit 0 means structure and tokens pass.

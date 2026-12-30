@@ -36,7 +36,9 @@ Agent runs `python -m ddrs_compose` — user does not run CLI manually.
 | Before write | Show **before/after** on one row (dry-run) — OK? |
 | After patch | Subscriber numbers in xlsx are updated. Run **validate/run** on one book? |
 
-Use **`AskQuestion`** when choosing all books vs one; otherwise short chat is fine.
+When the scope is not in the request, ask: all sandbox input books, or one named book? The other gates take a short
+chat question. Ask with the structured question tool of the harness when it has one (in OpenCode it is
+`AskQuestion`); otherwise ask in chat.
 
 ## Inputs
 

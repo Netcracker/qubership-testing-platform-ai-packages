@@ -40,7 +40,7 @@ message** already includes scope approval and row policy when required.
 | **QA intent** | `show-qa-intent`: empty layer 0, `staleness_warnings`, or ER prose not compiled | Ask QA to add/update `## QA intent — scope` / `## QA intent — ER` (chat or MD). Run compile steps before scope approval. User may **waive** layer 0 in chat — note that in the summary. |
 | **ER (`GATE_ER`)** | Layer 0 has `## QA intent — ER` for any suite | Paste mapping table + `preview-er-sample` output; ask if ER derivation looks correct. On **no** → `apply-compiled` / MD fixes → re-preview. |
 | **Scope (`GATE_SCOPE`)** | After `scope-preview --qa-checklist` + `filters-validate` | Paste checklist (suites table + executable sampling + ER block). **Ask: approve scope for compose?** Wait for yes/no. **No** → edit `bulk-rating-filters.md` or intent → re-preview. |
-| **Rows (`GATE_ROWS`)** | Any included suite has executable rows ≥ `row_confirm_threshold` (default 200) or `needs_row_confirmation` | **Ask:** `compose-suites --row-selection full` or `shorten`? Do **not** default to `full`. At exactly threshold — still ask. |
+| **Rows (`GATE_ROWS`)** | Any included suite has executable rows > `row_confirm_threshold` (default 200) or `needs_row_confirmation` | **Ask:** `compose-suites --row-selection full` or `shorten`? Do **not** default to `full`. The rule lives in the ddrs-bulk-rating-scope skill. |
 
 **Brownfield:** an existing `bulk-rating-filters.md` with layers 1–2 **does not** skip gates. Re-confirm scope when the rate plan file or version
 changes.
@@ -50,7 +50,9 @@ compose.
 
 **Optional:** after scope **yes**, `compose-suites --approve-scope --report-only` for banners without xlsx; ask once more before writing files.
 
-Use **`AskQuestion`** when offering `full` vs `shorten` or when the user must pick one suite; otherwise plain chat questions are fine.
+Ask when offering `full` versus `shorten` or when the user must pick one suite; plain questions are fine otherwise.
+Ask with the structured question tool of the harness when it has one (in OpenCode it is `AskQuestion`); otherwise
+ask in chat.
 
 ## Subscriber chat gates (optional — human wording only)
 

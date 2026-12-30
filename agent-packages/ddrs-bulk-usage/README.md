@@ -3,7 +3,7 @@
 Skills and compose tools for DDRS bulk usage workbooks (schema v2) and local runs via `tools/ddrs/ddrs.pyz`.
 
 **Design:** [docs/AGENT-DESIGN.md](docs/AGENT-DESIGN.md) (§3.5 agent workspace).  
-**User guide (short — inputs, folders, filters, local + pipeline run):** [docs/USER-GUIDE.md](docs/USER-GUIDE.md).  
+**User guide (short — inputs, folders, filters, local + pipeline run):** [docs/user-guide.md](docs/user-guide.md).  
 **How the module works (compose, ER, adapt, subscribers):** [docs/MODULE-WORKFLOW.md](docs/MODULE-WORKFLOW.md).  
 **Module overview (Mermaid, data sources, QA checkpoints):** [docs/MODULE-OVERVIEW.md](docs/MODULE-OVERVIEW.md).  
 **QA: ER formula in filters (prose → compose):** [docs/ER-RECIPE-REFERENCE.md](docs/ER-RECIPE-REFERENCE.md) · template
@@ -46,7 +46,8 @@ After `apm install`, use in chat:
 | **`/ddrs-apply-subscribers`** | Patch subscriber fields in sandbox input xlsx after customer recreate |
 | **`/ddrs-run-bulk-workbook`** | Validate, dry-run, local run |
 
-Prompt sources: `.apm/prompts/*.prompt.md` → deployed to `.claude/commands/` and/or `.cursor/commands/` in the test repository.
+Prompt sources: `.apm/prompts/*.prompt.md` → deployed to `.claude/commands/` and/or `.cursor/commands/` in the test
+repository. Codex targets do not receive prompts; the instructions file is the always-deployed channel there.
 
 ## Skills (agent)
 

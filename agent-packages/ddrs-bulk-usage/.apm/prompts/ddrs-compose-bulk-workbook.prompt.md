@@ -33,7 +33,7 @@ command). Run `ddrs_compose` and `ddrs.pyz` yourself.
 
 1. `scope-preview --qa-checklist` → `filters-validate --rate-plan …`.
 
-1. **STOP (turn 1):** paste checklist; ask **approve scope?**; if rows ≥ threshold ask **`full` / `shorten`**; ER samples if layer 0 has ER intent. Do
+1. **STOP (turn 1):** paste checklist; ask **approve scope?**; if rows are more than the threshold ask **`full` / `shorten`**; ER samples if layer 0 has ER intent. Do
 **not** compose yet unless the user’s message already approved scope + row policy.
 
 1. **Turn 2 (after user yes):** `compose-suites --approve-scope` (+ chosen `--row-selection`) → `validate` → handoff.

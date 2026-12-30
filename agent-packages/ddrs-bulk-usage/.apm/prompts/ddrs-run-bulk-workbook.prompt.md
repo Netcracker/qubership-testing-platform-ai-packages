@@ -6,7 +6,7 @@ description: Validate, dry-run, and run a DDRS bulk workbook locally (ddrs.pyz +
 
 Validate, dry-run, and optionally run a DDRS bulk workbook locally via `tools/ddrs/ddrs.pyz` and Seagull.
 
-Read and follow **`.agents/skills/ddrs-run-bulk-workbook/SKILL.md`**. Do **not** give the user raw command lines as the primary interface — you run
+Read and follow the deployed **ddrs-run-bulk-workbook** skill of this package. Do **not** give the user raw command lines as the primary interface — you run
 validate/dry-run/run after confirmation.
 
 ## How to use (user)

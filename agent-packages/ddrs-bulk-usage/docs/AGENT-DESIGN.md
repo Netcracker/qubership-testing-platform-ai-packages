@@ -21,18 +21,21 @@ possible from design artifacts, and **run locally** via `tools/ddrs/ddrs.pyz` wi
 | Local DDRS | `python tools/ddrs/ddrs.pyz` (artifact from **atp3-ddrs-runner**, placed in the run project); `--env` → file from `environment-configuration/` |
 | Project specifics | Parameters from **user inputs** (§2) and from the **compiled plan** (§2.1.2 / §7); not baked into skills |
 
-### 1.1 Agent surface: two commands
+### 1.1 Agent surface: four commands
 
-In the **final** `ddrs-bulk-usage` package for QA there are **two** user-facing commands (two skills). Everything else is internal logic or separate
-tasks outside this pair.
+In the **final** `ddrs-bulk-usage` package for QA there are **four** user-facing commands. Everything else is internal logic or separate
+ tasks outside this set.
 
 | # | Skill / slash | Purpose |
 |---|----------------|------------|
 | 1 | **`/ddrs-compose-bulk-workbook`** (`ddrs-compose-bulk-workbook`) | User invokes the **slash command**; the agent writes input xlsx in the sandbox, computes ER per agreed recipe, and runs **`validate`** itself. Python CLI `tools/compose` is for the agent only, not for the user. |
 | 2 | **`/ddrs-run-bulk-workbook`** (`ddrs-run-bulk-workbook`) | Slash command: agent **validate** → dry-run → run `ddrs.pyz` + Seagull after confirmation; parse `.result.xlsx` |
+| 3 | **`/ddrs-adapt-template`** (`ddrs-adapt-template`) | Adapt the bulk family templates to a project OCS from a captured usage (Seagull log or decoded XML). A separate task, not a bulk-workbook step. |
+| 4 | **`/ddrs-apply-subscribers`** (`ddrs-apply-subscribers`) | Patch subscriber fields in composed sandbox input workbooks after a customer recreate. |
 
-**Current repository:** three skills (`ddrs-build-workbook`, `ddrs-run-local`, `ddrs-adapt-template`). **Migration:** merge assembly into
-**`ddrs-compose-bulk-workbook`** (matrix + design/rate plan + §2); rename run → **`ddrs-run-bulk-workbook`** (behavior unchanged).
+**Migration done:** the three skills of the source repository (`ddrs-build-workbook`, `ddrs-run-local`,
+`ddrs-adapt-template`) became the package skills above: assembly merged into
+**`ddrs-compose-bulk-workbook`** (matrix + design/rate plan + §2); the run skill renamed to **`ddrs-run-bulk-workbook`** (behavior unchanged). The deprecated `ddrs-build-workbook` and `ddrs-run-local` are removed; their texts live in [docs/deprecated/](deprecated/).
 `ddrs-adapt-template` is **not** a third “bulk workbook agent command”; it remains a separate task for OCS template tuning (same package, different
 trigger).
 

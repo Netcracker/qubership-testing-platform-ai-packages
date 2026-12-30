@@ -20,7 +20,7 @@ adapted template that compose must keep needs the user's say-so before the run.
 
 ## What needs the user
 
-- A compose that reaches the row-confirmation threshold stops and asks. Shorten the scope, drop a suite, or raise
+- A compose whose suite holds more rows than the row-confirmation threshold stops and asks. Shorten the scope, drop a suite, or raise
   the threshold only with the user's answer.
 - A real run sends usages to a real OCS. Run it only when the user asked for the real run, after a dry run, and
   name the workbook and the environment you are about to use before it starts.

@@ -1,7 +1,7 @@
 # DDRS bulk — how the module works
 
 Detailed workflow for compose, filters, Seagull adapt, subscribers, validate/run, and promote.  
-**Short “how to use” guide:** [USER-GUIDE.md](USER-GUIDE.md). **Diagrams + CLI index:** [MODULE-OVERVIEW.md](MODULE-OVERVIEW.md). **Package
+**Short “how to use” guide:** [user-guide.md](user-guide.md). **Diagrams + CLI index:** [MODULE-OVERVIEW.md](MODULE-OVERVIEW.md). **Package
 architecture:** [AGENT-DESIGN.md](AGENT-DESIGN.md).
 
 ---
@@ -58,7 +58,7 @@ Rate plan (required) + optional EventTypeDefinition / optional --catalog QA matr
   → init-filters → QA: ## QA intent (prose)
   → discover-suites --rate-plan --force   → plan, suites-draft, family blueprints
   → agent: compile intent → scope-preview --qa-checklist → filters-validate
-  → **STOP turn 1:** QA questions (suites, ER samples, **approve scope?**, full/shorten if rows ≥ threshold)
+  → **STOP turn 1:** QA questions (suites, ER samples, **approve scope?**, full/shorten if rows are more than the threshold)
   → **turn 2 after yes:** compose-suites --approve-scope → input/*.xlsx → validate
 ```
 
@@ -126,7 +126,7 @@ Opt out is agent-only (translated from chat). Example: [subscriber-bindings.exam
 
 - Default **two turns**: checklist before compose; same-turn compose only if the user message already approves scope and row policy.
 
-- If executable rows **≥ 200** (threshold), agent must ask **full** or **shorten** — do not default to `full`.
+- If executable rows are **more than** the threshold (200), the agent must ask **full** or **shorten** — do not default to `full`. The rule lives in the ddrs-bulk-rating-scope skill.
 
 - Nothing is copied to canonical `tests-ddrs/` without explicit **promote**.
 

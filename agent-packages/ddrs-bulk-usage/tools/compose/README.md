@@ -48,7 +48,7 @@ python -m ddrs_compose apply-subscribers --repo-root <repo> --workbook internati
 ```
 
 Bindings default path: `ddrs-bulk-usage/tests-ddrs/design/subscriber-bindings.json` (see `docs/subscriber-bindings.example.json`). Details:
-`docs/MODULE-WORKFLOW.md` and `docs/USER-GUIDE.md`.
+`docs/MODULE-WORKFLOW.md` and `docs/user-guide.md`.
 
 ## Scope filters (human Markdown)
 
