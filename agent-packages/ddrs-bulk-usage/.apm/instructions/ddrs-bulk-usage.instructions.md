@@ -28,5 +28,5 @@ sandbox files, so an adapted template survives a repeated run.
 ## The compose tool
 
 `python -m ddrs_compose` works only after activation: `python -m pip install
-apm_modules/<your-apm-catalog>/agent-packages/ddrs-bulk-usage/tools/compose` (the README of the package holds the
+apm_modules/<your-apm-catalog>/agent-packages/ddrs-bulk-usage/tools/compose` (the `README` of the package holds the
 alternatives). When the module is missing, give the command instead of debugging the environment.

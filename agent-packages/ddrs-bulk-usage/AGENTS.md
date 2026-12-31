@@ -31,5 +31,5 @@ contradict them.
 ### Activation
 
 APM 1.0.0 runs neither the `scripts:` key nor a `lifecycle:` block of a dependency package, so the package cannot
-activate itself at the consumer's `apm install`. The README documents the manual activation and the optional
+activate itself at the consumer's `apm install`. The `README` documents the manual activation and the optional
 consumer-side lifecycle block; do not re-introduce a package-side activation hook or an `x-workplace:` block.

@@ -112,7 +112,7 @@ Human/module map (data modes A/B/C/D, Mermaid, QA gates, CLI list): `docs/MODULE
 ## Repository gate
 
 **Compose CLI:** after `apm install`, install the tool by hand: `python -m pip install
-apm_modules/<your-apm-catalog>/agent-packages/ddrs-bulk-usage/tools/compose` (alternatives in the package README). Do
+apm_modules/<your-apm-catalog>/agent-packages/ddrs-bulk-usage/tools/compose` (alternatives in the package `README`). Do
 **not** search `tools/compose` inside the test repository.
 
 **Full pipeline** expects:

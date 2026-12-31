@@ -17,7 +17,7 @@ Use the install line from your organization’s APM / package catalog (path or G
 
 Activation is manual after install: run
 `python -m pip install apm_modules/<your-apm-catalog>/agent-packages/ddrs-bulk-usage/tools/compose`
-(see the README of the package for the alternatives and for the optional lifecycle block that runs this at every install
+(see the `README` of the package for the alternatives and for the optional lifecycle block that runs this at every install
 and update).  
 The same `apm install` pulls **seagull-diameter-scenarios** (transitive dependency) — used by **`/ddrs-adapt-template`** to decode reference logs
 without `ddrs.pyz`.
