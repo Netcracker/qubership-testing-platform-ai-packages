@@ -585,8 +585,12 @@ def fill_base(
         source = f"{base.fallback_name} of the Seagull distribution"
         count = f"{len(added_avps)} AVPs and {len(added_commands)} command pairs"
         incomplete = f"the base protocol is incomplete ({describe_gaps(gaps)} missing)"
-        warnings.append(f"{incomplete}; added {count} from {source}")
-        warnings.append("the dictionaries of the Seagull distribution may be wrong in places")
+        warnings.extend(
+            [
+                f"{incomplete}; added {count} from {source}",
+                "the dictionaries of the Seagull distribution may be wrong in places",
+            ]
+        )
     return base_gaps(avps, commands)
 
 

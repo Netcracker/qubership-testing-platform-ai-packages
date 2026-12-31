@@ -74,8 +74,12 @@ def environment_entries():
     """Return the entries the fake GitLab lists for the environments folder."""
     names = ["prod.yaml", "dev-CI-Ivory.yaml", "atp3prod_dyn-CI-Ivory.yaml", "Zeta.yaml", "alpha.yaml", "old.yml"]
     entries = [{"name": name, "type": "blob", "path": f"environments/{name}"} for name in names]
-    entries.append({"name": "README.md", "type": "blob", "path": "environments/README.md"})
-    entries.append({"name": "archive.yaml", "type": "tree", "path": "environments/archive.yaml"})
+    entries.extend(
+        [
+            {"name": "README.md", "type": "blob", "path": "environments/README.md"},
+            {"name": "archive.yaml", "type": "tree", "path": "environments/archive.yaml"},
+        ]
+    )
     return entries
 
 
