@@ -1,0 +1,15 @@
+name: ddrs-bulk-usage
+version: 0.3.1
+description: >-
+  DDRS bulk workbook compose (sandbox), template adapt (Seagull log decode via
+  transitive seagull-diameter-scenarios), local run via ddrs.pyz when present.
+  apm install deploys skills/commands; the compose tool is activated with pip
+  (see the README). Compose sources are not copied into tools/.
+author: Qubership
+
+dependencies:
+  apm:
+    - ../seagull-diameter-scenarios
+
+scripts:
+  activate: scripts/activate.sh

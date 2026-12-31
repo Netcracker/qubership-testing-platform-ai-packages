@@ -7,7 +7,8 @@ and checks the result: the repairs, the grouping of steps into sessions, the
 choice between several definitions of an AVP, the value conversions, the checks of
 the answer, the dynamic tags, placeholders, templates, the conversion of a ready
 scenario into a template, and the failure on an AVP that no dictionary has. The tests
-of the dictionary conversion are in selftest_dictionaries.py, and those of the XSD
+of the dictionary conversion are in selftest_dictionaries.py, those of the comments
+of a Seagull dictionary in test_seagull_dictionary_comments.py, and those of the XSD
 validator (which need Java) in selftest_validator.py, those of the SKILL.md files in
 selftest_skills.py, those of the command prompts of the package in selftest_commands.py,
 those of the generation and the dry run in selftest_generation.py, those of the settings
@@ -55,6 +56,7 @@ ConvertDictionariesTest = dictionary_tests.ConvertDictionariesTest
 BaseProtocolTest = dictionary_tests.BaseProtocolTest
 FlagOptionsTest = dictionary_tests.FlagOptionsTest
 CheckConvertedTest = dictionary_tests.CheckConvertedTest
+DictionaryCommentsTest = importlib.import_module("test_seagull_dictionary_comments").SeagullDictionaryCommentsTest
 ValidatorTest = importlib.import_module("selftest_validator").ValidatorTest
 SkillStructureTest = importlib.import_module("selftest_skills").SkillStructureTest
 CommandCase = importlib.import_module("selftest_commands").CommandCase

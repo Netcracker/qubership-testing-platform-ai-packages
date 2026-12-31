@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ddrs-project.schema.json",
+  "title": "DDRS bulk project config (draft)",
+  "type": "object",
+  "required": ["version"],
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "workspace_root": { "type": "string" },
+    "canonical_root": { "type": "string" },
+    "workbook": {
+      "type": "object",
+      "properties": {
+        "default_sheet": { "type": "string" },
+        "subscriber_defaults": {
+          "type": "object",
+          "properties": {
+            "calling_number": { "type": ["string", "null"] },
+            "imsi": { "type": ["string", "null"] },
+            "account_number": { "type": ["string", "null"] }
+          }
+        }
+      }
+    },
+    "design_sources": {
+      "type": "object",
+      "properties": {
+        "rate_plan_workbook": { "type": "string" },
+        "design_tag": { "type": "string" },
+        "qa_catalog_workbook": { "type": "string" },
+        "event_type_definition": { "type": ["string", "null"] }
+      }
+    },
+    "suites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string" },
+          "row_identity": { "enum": ["tc_id", "b"] },
+          "er_profile": { "type": "string" },
+          "workbook": {
+            "type": "object",
+            "properties": {
+              "output": { "type": "string" },
+              "on_update_default": { "enum": ["full_replace", "new_file", "cancel"] }
+            }
+          },
+          "bulk": {
+            "type": "object",
+            "properties": {
+              "kind": { "type": "string" },
+              "mt": { "type": "boolean" },
+              "usage_types": { "type": "array", "items": { "type": "string" } },
+              "family_status": { "enum": ["existing", "extend", "missing"] },
+              "bulk_scope": { "enum": ["in_bulk", "out_of_bulk"] }
+            }
+          },
+          "scope_exclusion_reason": { "type": "string" },
+          "design_filter": { "type": "object", "additionalProperties": true }
+        }
+      }
+    },
+    "scope_applied": {
+      "type": "object",
+      "description": "Traceability block written when bulk-rating-filters.md was applied at discover",
+      "properties": {
+        "filters_path": { "type": "string" },
+        "checksum": { "type": "string" },
+        "per_suite": { "type": "object", "additionalProperties": true }
+      }
+    },
+    "er_profiles": { "type": "object", "additionalProperties": true },
+    "local_run": {
+      "type": "object",
+      "properties": {
+        "env_file": { "type": "string" },
+        "seagull_config": { "type": "string" },
+        "dry_run_required": { "type": "boolean" }
+      }
+    }
+  },
+  "additionalProperties": true
+}

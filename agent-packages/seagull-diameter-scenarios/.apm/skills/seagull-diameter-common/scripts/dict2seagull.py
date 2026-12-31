@@ -65,6 +65,7 @@ from xml.sax.saxutils import quoteattr
 sys.dont_write_bytecode = True  # keep __pycache__ out of the skill folder
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 dictionary_options = importlib.import_module("dictionary_options")
+seagull_dictionary = importlib.import_module("seagull_dictionary")
 write_text = importlib.import_module("seagull_files").write_text
 
 BASE_NAME = "DiameterBaseProtocol"
@@ -267,7 +268,7 @@ def load_seagull_dictionary(path: Path) -> tuple[list[Avp], list[Command]]:
     """
     text = path.read_text(encoding="iso-8859-1")
     _, marker, body = text.partition("<protocol")  # a comment may come before the declaration
-    root = ElementTree.fromstring(marker + body)
+    root = ElementTree.fromstring(seagull_dictionary.legalize_xml_comments(marker + body))
     avps = []
     for define in root.findall("./dictionary/avp/define"):
         fields = {s.get("name", ""): int(s.get("value") or 0) for s in define.findall("setfield")}

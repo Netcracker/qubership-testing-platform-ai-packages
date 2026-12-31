@@ -4,10 +4,8 @@ MD004:
   style: consistent
 MD007:
   indent: 2
-MD013:
-  line_length: 150
-  code_blocks: false
-  tables: false
+# Agent SKILL bullets and design docs keep long single lines; wrapping adds noisy diffs.
+MD013: false
 MD024:
   siblings_only: true
 MD029:
@@ -19,5 +17,7 @@ MD033:
     - a
     - p
 MD041: false
+# Agent SKILL tables often use compact `|a|b|` rows; padded pipes are noisy in long tables.
+MD060: false
 MD046:
   style: fenced

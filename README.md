@@ -6,9 +6,10 @@ in its own folder under `agent-packages/` and installs on its own.
 ## Packages
 
 | Package                                                                                     | Purpose                                                                                |
-| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------                  |
+| ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | [atp-tests-assistant](agent-packages/atp-tests-assistant/README.md)                         | Lists and runs the project's tests in its GitLab pipeline or locally                   |
 | [allure-results-compare](agent-packages/allure-results-compare/README.md)                   | Lists the runs of Allure results, local or on S3, and compares the results of two runs |
+| [ddrs-bulk-usage](agent-packages/ddrs-bulk-usage/README.md)                                 | Adapts the DDRS bulk usage template to OCS and runs it locally                         |
 | [seagull-diameter-scenarios](agent-packages/seagull-diameter-scenarios/README.md)           | Turns recorded Diameter requests and responses into Seagull scenarios                  |
 | [file-compare](agent-packages/file-compare/README.md)                                       | Compares two files and reports the differences by format coordinates                   |
 
