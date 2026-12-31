@@ -10,10 +10,12 @@ from ddrs_compose.bulk_rating_filters import (
     apply_filters_to_profile,
     effective_sampling_for_suite,
 )
+from ddrs_compose.paths import RepoLayout
 from ddrs_compose.scope_inventory import SuiteScopePreview, build_scope_previews
 
 
-def apply_scope_to_payload(
+# One pass over the payload keys.
+def apply_scope_to_payload(  # pylint: disable=too-many-locals
     payload: dict[str, Any],
     filters: BulkRatingFilters,
     *,
@@ -22,8 +24,6 @@ def apply_scope_to_payload(
     event_catalog: Path | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any], list[SuiteScopePreview]]:
     """Mutate suites/er_profiles; return scope_applied dict and previews."""
-    from ddrs_compose.paths import RepoLayout
-
     layout = RepoLayout.from_repo(layout_repo_root)
     previews = build_scope_previews(
         layout,

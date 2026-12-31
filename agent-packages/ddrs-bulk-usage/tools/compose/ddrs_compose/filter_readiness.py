@@ -1,3 +1,5 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# pylint: disable=missing-function-docstring
 """Validate bulk-rating-filters.md before compose (QA scope gate)."""
 
 from __future__ import annotations
@@ -151,7 +153,8 @@ def collect_er_and_intent_warnings(
     return warns
 
 
-def print_scope_approval_required(
+# One keyword per piece of the approval message.
+def print_scope_approval_required(  # pylint: disable=too-many-arguments
     *,
     filters: BulkRatingFilters | None,
     filters_rel: str,
@@ -195,7 +198,8 @@ def print_scope_approval_required(
     print(file=file)
 
 
-def enforce_compose_scope_gates(
+# One keyword per gate input; the gates run in one pass.
+def enforce_compose_scope_gates(  # pylint: disable=too-many-arguments,too-many-locals
     layout_repo_root: Path,
     workspace_design_dir: Path,
     filters: BulkRatingFilters | None,

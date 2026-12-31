@@ -1,3 +1,5 @@
+# The test names carry the case descriptions; pytest prints them in every report.
+# pylint: disable=missing-function-docstring,missing-module-docstring
 """Tests for persist_compose_policy suite-override placement."""
 
 from pathlib import Path

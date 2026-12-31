@@ -1,3 +1,6 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# Similar blocks recur across the compose modules; the dedup is follow-up work.
+# pylint: disable=missing-function-docstring,duplicate-code,too-many-lines
 """CLI for DDRS bulk compose (sandbox output only)."""
 
 from __future__ import annotations
@@ -68,6 +71,7 @@ from ddrs_compose.project_config import (
     ProjectConfig,
     ProjectConfigError,
     SuiteEntry,
+    parse_config,
     read_config,
 )
 from ddrs_compose.qa_intent import (
@@ -86,11 +90,11 @@ from ddrs_compose.rate_plan_discover import (
 from ddrs_compose.repo_gate import apply_repo_gate, check_repo_root
 from ddrs_compose.row_cap import (
     confirm_threshold,
+    effective_shorten_cap,
     prepare_compose_profile,
     print_row_confirmation_required,
     row_selection_for_suite,
 )
-from ddrs_compose.row_cap import shorten_cap as shorten_cap_value
 from ddrs_compose.scope_inventory import (
     build_scope_previews,
     estimate_suite_row_counts,
@@ -168,13 +172,15 @@ def cmd_list_event_types(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_list_strategies(args: argparse.Namespace) -> int:
+# Every handler takes the parsed args; this one reads nothing from it.
+def cmd_list_strategies(args: argparse.Namespace) -> int:  # pylint: disable=unused-argument
     for name in registered():
         print(name)
     return 0
 
 
-def cmd_discover_suites(args: argparse.Namespace) -> int:
+# Each catalog (rate plan, QA, event) is optional and checked separately.
+def cmd_discover_suites(args: argparse.Namespace) -> int:  # pylint: disable=too-many-branches
     layout = RepoLayout.from_repo(Path(args.repo_root), args.workspace_root, args.canonical_root)
     gate_warnings = _apply_repo_gate_from_args(layout, args)
     rate_plan = Path(args.rate_plan).resolve() if args.rate_plan else None
@@ -187,8 +193,6 @@ def cmd_discover_suites(args: argparse.Namespace) -> int:
     if event_catalog and not event_catalog.is_file():
         raise SystemExit(f"event catalog not found: {event_catalog}")
     if rate_plan and not event_catalog:
-        from ddrs_compose.rate_plan_discover import auto_event_catalog_path
-
         auto = auto_event_catalog_path(rate_plan)
         if auto and auto.is_file():
             event_catalog = auto
@@ -280,8 +284,6 @@ def _load_config(args: argparse.Namespace, layout: RepoLayout) -> ProjectConfig:
             raise SystemExit(f"config not found: {path}")
         kind = "project" if path == (layout.canonical_root / "ddrs-project.json").resolve() else "sandbox-draft"
         raw = json.loads(path.read_text(encoding="utf-8"))
-        from ddrs_compose.project_config import parse_config
-
         return parse_config(raw, source_path=path, source_kind=kind, layout=layout)
     return read_config(layout, prefer=args.config_source)
 
@@ -321,7 +323,8 @@ def _subscriber_step_kwargs_from_args(args: argparse.Namespace) -> dict[str, obj
     }
 
 
-def _emit_handoff(
+# One keyword per concern the handoff reports.
+def _emit_handoff(  # pylint: disable=too-many-arguments
     layout: RepoLayout,
     cfg: ProjectConfig,
     results: list[dict[str, str]],
@@ -461,7 +464,8 @@ def _scope_preview_markdown_for_gate(
     )
 
 
-def run_compose_suites(
+# One keyword per CLI option the compose command carries; the handler walks the suites in one pass.
+def run_compose_suites(  # pylint: disable=too-many-arguments,too-many-branches,too-many-locals,too-many-statements
     layout: RepoLayout,
     cfg: ProjectConfig,
     *,
@@ -483,8 +487,6 @@ def run_compose_suites(
     apply_subscriber_bindings: bool = True,
     bindings_sync_mode: str = "fill-empty",
 ) -> int:
-    from ddrs_compose.bulk_rating_filters import BulkRatingFilters
-
     print(f"config: {cfg.source_path} ({cfg.source_kind})", file=sys.stderr)
     _print_draft_warnings(cfg)
     for folder in prepare_sandbox_runner_contract(layout):
@@ -571,7 +573,7 @@ def run_compose_suites(
         candidates.append(suite)
 
     thr = confirm_threshold(filters)
-    cap = shorten_cap_value(filters)
+    cap = effective_shorten_cap(filters)
     needs_confirm_list: list[tuple[str, int, int]] = []
     if rate_plan is not None:
         for suite in candidates:
@@ -965,7 +967,8 @@ def cmd_stamp_compiled_metadata(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_preview_er_sample(args: argparse.Namespace) -> int:
+# The preview assembles the catalog, the filters, and the sampling in one pass.
+def cmd_preview_er_sample(args: argparse.Namespace) -> int:  # pylint: disable=too-many-locals
     layout = RepoLayout.from_repo(Path(args.repo_root), args.workspace_root, args.canonical_root)
     _apply_repo_gate_from_args(layout, args)
     suite_id = args.suite
@@ -1046,7 +1049,8 @@ def cmd_normalize_subscriber_bindings(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_apply_subscribers(args: argparse.Namespace) -> int:
+# The apply steps branch on the bindings and the sync mode.
+def cmd_apply_subscribers(args: argparse.Namespace) -> int:  # pylint: disable=too-many-locals,too-many-branches
     layout = RepoLayout.from_repo(Path(args.repo_root), args.workspace_root, args.canonical_root)
     layout.ensure_workspace_dirs()
     cfg = try_read_config_for_b_flag(layout)
@@ -1248,7 +1252,8 @@ def cmd_workbook_diff(args: argparse.Namespace) -> int:
     return 0
 
 
-def build_parser() -> argparse.ArgumentParser:
+# One add_argument per CLI flag.
+def build_parser() -> argparse.ArgumentParser:  # pylint: disable=too-many-statements
     p = argparse.ArgumentParser(prog="ddrs-compose", description="DDRS bulk workbook compose (sandbox)")
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="command", required=True)

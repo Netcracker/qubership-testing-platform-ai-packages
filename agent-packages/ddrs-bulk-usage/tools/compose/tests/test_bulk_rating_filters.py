@@ -1,9 +1,11 @@
+# The test names carry the case descriptions; pytest prints them in every report.
+# pylint: disable=missing-function-docstring,missing-module-docstring
 from pathlib import Path
 
 import pytest
-
 from ddrs_compose.bulk_rating_filters import (
     FILTERS_FILENAME,
+    BulkRatingFilters,
     BulkRatingFiltersError,
     SuiteOverride,
     merge_scope_into_profile,
@@ -52,16 +54,12 @@ warn_row_threshold: 200
 
 
 def test_rate_plan_deny_pattern() -> None:
-    from ddrs_compose.bulk_rating_filters import BulkRatingFilters
-
     f = BulkRatingFilters(rate_plan_deny_patterns=["*FUP*"])
     ok, _ = rate_plan_allowed(f, "Postpaid Data FUP Charges")
     assert ok is False
 
 
 def test_suite_exclusion_event_type_allowlist() -> None:
-    from ddrs_compose.bulk_rating_filters import BulkRatingFilters
-
     f = BulkRatingFilters(event_types_allow=["Roaming Voice"])
     reason = suite_exclusion_reason(
         f,
@@ -73,8 +71,6 @@ def test_suite_exclusion_event_type_allowlist() -> None:
 
 
 def test_merge_suite_override_max_rows() -> None:
-    from ddrs_compose.bulk_rating_filters import BulkRatingFilters
-
     f = BulkRatingFilters(
         suite_overrides={"voice-domestic": SuiteOverride(suite_id="voice-domestic", entries={"max_rows": "50"})}
     )

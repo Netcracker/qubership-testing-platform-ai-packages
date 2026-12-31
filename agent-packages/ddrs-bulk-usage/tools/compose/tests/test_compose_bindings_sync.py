@@ -1,9 +1,13 @@
+# The test names carry the case descriptions; pytest prints them in every report.
+# pylint: disable=missing-function-docstring,missing-module-docstring
 import json
 from pathlib import Path
 
 import pytest
+from ddrs_compose.cli import build_parser
 from ddrs_compose.er_rate_plan_common import HEADERS
 from ddrs_compose.paths import RepoLayout
+from ddrs_compose.project_config import parse_config
 from ddrs_compose.workbook_subscriber import (
     SubscriberBindings,
     SubscriberTriple,
@@ -133,8 +137,6 @@ def test_sync_rejects_unknown_mode(tmp_path: Path) -> None:
 
 
 def test_compose_parser_defaults_and_wires_sync_mode() -> None:
-    from ddrs_compose.cli import build_parser
-
     parser = build_parser()
     args = parser.parse_args(["compose-suites", "--repo-root", "."])
     assert args.subscriber_bindings_sync_mode == "fill-empty"
@@ -178,8 +180,6 @@ def test_after_compose_sync_keeps_manual_bindings_without_apply(tmp_path: Path) 
         ),
         encoding="utf-8",
     )
-    from ddrs_compose.project_config import parse_config
-
     cfg = parse_config(
         json.loads(cfg_path.read_text(encoding="utf-8")),
         source_path=cfg_path,
@@ -262,8 +262,6 @@ def test_after_compose_subscriber_step_apply_and_sync(tmp_path: Path) -> None:
         ),
         encoding="utf-8",
     )
-    from ddrs_compose.project_config import parse_config
-
     cfg = parse_config(
         json.loads(cfg_path.read_text(encoding="utf-8")),
         source_path=cfg_path,

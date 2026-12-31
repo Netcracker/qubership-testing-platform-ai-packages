@@ -22,6 +22,17 @@ def is_separator(line: str | None) -> bool:
     return bool(parts) and all(p and all(c in "-: " for c in p) for p in parts)
 
 
+def blank_line_splits_table(lines: list[str], i: int) -> bool:
+    """The blank line at i sits between two table rows, and the next row is not the separator."""
+    return (
+        i > 0
+        and lines[i - 1].lstrip().startswith("|")
+        and i + 1 < len(lines)
+        and lines[i + 1].lstrip().startswith("|")
+        and not is_separator(lines[i + 2] if i + 2 < len(lines) else None)
+    )
+
+
 def table_breaks(text: str) -> list[int]:
     """Return the 1-based line numbers of blank lines that split the rows of one table."""
     lines = text.splitlines()
@@ -32,14 +43,7 @@ def table_breaks(text: str) -> list[int]:
             in_fence = not in_fence
         if in_fence:
             continue
-        if (
-            line.strip() == ""
-            and i > 0
-            and lines[i - 1].lstrip().startswith("|")
-            and i + 1 < len(lines)
-            and lines[i + 1].lstrip().startswith("|")
-            and not is_separator(lines[i + 2] if i + 2 < len(lines) else None)
-        ):
+        if line.strip() == "" and blank_line_splits_table(lines, i):
             breaks.append(i + 1)
     return breaks
 

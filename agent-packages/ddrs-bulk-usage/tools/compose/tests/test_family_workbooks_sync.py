@@ -1,3 +1,5 @@
+# The test names carry the case descriptions; pytest prints them in every report.
+# pylint: disable=missing-function-docstring,missing-module-docstring
 """Tests that canonical-to-sandbox sync fills missing files without clobbering."""
 
 from pathlib import Path

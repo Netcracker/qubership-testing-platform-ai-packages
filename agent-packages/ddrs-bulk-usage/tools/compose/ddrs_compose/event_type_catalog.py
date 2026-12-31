@@ -1,3 +1,5 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# pylint: disable=missing-function-docstring
 """Parse EventTypeDefinition xlsx (sheet C_EventType, *Event type name* rows)."""
 
 from __future__ import annotations

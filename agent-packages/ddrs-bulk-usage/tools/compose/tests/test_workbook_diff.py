@@ -1,3 +1,5 @@
+# The test names carry the case descriptions; pytest prints them in every report.
+# pylint: disable=missing-function-docstring,missing-module-docstring
 from pathlib import Path
 
 import pytest
@@ -42,7 +44,7 @@ def test_diff_added_removed(tmp_path: Path) -> None:
     }
     d = diff_workbooks(existing, plan)
     assert d.added == ["A2"]
-    assert d.removed == []
+    assert not d.removed
     assert d.changed[0]["tc_id"] == "A1"
 
 

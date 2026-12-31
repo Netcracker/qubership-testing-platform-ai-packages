@@ -1,3 +1,5 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# pylint: disable=missing-function-docstring
 """Single gate: when discover and compose agree a suite is buildable.
 
 `composable` on each `er_profiles[*]` entry is derived from whether `type` is

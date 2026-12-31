@@ -1,3 +1,5 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# pylint: disable=missing-class-docstring,missing-function-docstring
 """ER recipe presets referenced from bulk-rating-filters.md (agent-compiled per-suite keys)."""
 
 from __future__ import annotations

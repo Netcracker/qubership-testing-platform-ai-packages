@@ -1,3 +1,5 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# pylint: disable=missing-function-docstring
 """Row-count confirmation when filter selection exceeds threshold."""
 
 from __future__ import annotations
@@ -81,7 +83,7 @@ def confirm_threshold(filters: BulkRatingFilters | None) -> int:
     return filters.row_confirm_threshold
 
 
-def shorten_cap(filters: BulkRatingFilters | None) -> int:
+def effective_shorten_cap(filters: BulkRatingFilters | None) -> int:
     if filters is None:
         return DEFAULT_SHORTEN_CAP
     return filters.shorten_cap

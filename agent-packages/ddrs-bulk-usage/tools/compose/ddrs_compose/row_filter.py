@@ -1,3 +1,5 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# pylint: disable=missing-class-docstring,missing-function-docstring
 """Row-level filters for RatingElement / costcode compose (from bulk-rating-filters.md)."""
 
 from __future__ import annotations
@@ -58,7 +60,8 @@ def _band_patterns_ok(band: str, spec: RowFilterSpec) -> bool:
     return True
 
 
-def rating_element_row_ok(
+# Each filter dimension decides its own return.
+def rating_element_row_ok(  # pylint: disable=too-many-return-statements
     row: tuple[Any, ...] | list[Any],
     spec: RowFilterSpec | None,
     *,

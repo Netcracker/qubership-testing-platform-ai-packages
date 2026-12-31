@@ -1,3 +1,5 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# pylint: disable=missing-function-docstring
 """Write handoff.md and compose-manifest.json after compose."""
 
 from __future__ import annotations
@@ -10,7 +12,8 @@ from typing import Any
 from ddrs_compose.paths import RepoLayout
 
 
-def write_handoff(
+# One keyword per artifact the handoff writes.
+def write_handoff(  # pylint: disable=too-many-arguments
     layout: RepoLayout,
     *,
     summary: str,

@@ -1,3 +1,5 @@
+# The test names carry the case descriptions; pytest prints them in every report.
+# pylint: disable=missing-function-docstring,missing-module-docstring
 from pathlib import Path
 
 from ddrs_compose.family_workbooks import merge_canonical_runner_assets

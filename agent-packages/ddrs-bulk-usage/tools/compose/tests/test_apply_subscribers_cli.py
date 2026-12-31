@@ -1,10 +1,11 @@
+# The test names carry the case descriptions; pytest prints them in every report.
+# pylint: disable=missing-function-docstring,missing-module-docstring
 import subprocess
 import sys
 from pathlib import Path
 
-from openpyxl import Workbook
-
 from ddrs_compose.er_rate_plan_common import HEADERS
+from openpyxl import Workbook, load_workbook
 
 
 def test_apply_subscribers_cli_workbook_override(tmp_path: Path) -> None:
@@ -46,8 +47,6 @@ def test_apply_subscribers_cli_workbook_override(tmp_path: Path) -> None:
     )
     assert proc.returncode == 0, (proc.stderr, proc.stdout)
     assert '"rows_patched": 1' in proc.stdout
-
-    from openpyxl import load_workbook
 
     book = load_workbook(xlsx)
     ws2 = book.active

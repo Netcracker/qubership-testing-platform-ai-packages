@@ -1,3 +1,6 @@
+# The test names carry the case descriptions; pytest prints them in every report.
+# The fixture blocks repeat the same workbook setup; the shared fixture module is follow-up work.
+# pylint: disable=missing-function-docstring,missing-module-docstring,duplicate-code
 from pathlib import Path
 
 import pytest

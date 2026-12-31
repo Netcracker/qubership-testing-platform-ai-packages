@@ -19,7 +19,8 @@ def compile_exclude_b_regex(pattern: str) -> re.Pattern[str]:
         raise ValueError(f"invalid exclude_b_regex {pattern!r}: {exc}") from exc
 
 
-def apply_case_selection(
+# The selection spreads into the row walk; one keyword per caller knob.
+def apply_case_selection(  # pylint: disable=too-many-arguments,too-many-locals
     data_rows: list[list[Any]],
     selection: dict[str, Any] | None,
     *,
@@ -59,7 +60,7 @@ def apply_case_selection(
     except (TypeError, ValueError):
         cap = 0
 
-    if cap > 0 and len(rows) > cap:
+    if 0 < cap < len(rows):
         mode = str(selection.get("sample_mode") or "spread")
         if mode == "first":
             rows = rows[:cap]

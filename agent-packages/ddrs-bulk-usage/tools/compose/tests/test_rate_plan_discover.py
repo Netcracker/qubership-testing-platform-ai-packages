@@ -1,12 +1,13 @@
+# The test names carry the case descriptions; pytest prints them in every report.
+# pylint: disable=missing-function-docstring,missing-module-docstring
 from pathlib import Path
-
-from openpyxl import Workbook
 
 from ddrs_compose.paths import RepoLayout
 from ddrs_compose.rate_plan_discover import (
     load_rate_plan_summary,
     propose_suites_from_design,
 )
+from openpyxl import Workbook
 
 
 def _write_sample_rate_plan(path: Path) -> None:

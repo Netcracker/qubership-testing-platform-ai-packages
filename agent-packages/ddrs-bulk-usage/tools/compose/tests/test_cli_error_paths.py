@@ -1,3 +1,6 @@
+# The test names carry the case descriptions; pytest prints them in every report.
+# The fixture blocks repeat the same workbook setup; the shared fixture module is follow-up work.
+# pylint: disable=missing-function-docstring,missing-module-docstring,duplicate-code
 """CLI paths that must exit with a readable message instead of a raw traceback."""
 
 import argparse

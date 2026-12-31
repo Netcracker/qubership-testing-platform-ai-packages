@@ -1,3 +1,5 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# pylint: disable=missing-class-docstring,missing-function-docstring
 """Repository layout: canonical tests-ddrs vs agent workspace sandbox."""
 
 from __future__ import annotations

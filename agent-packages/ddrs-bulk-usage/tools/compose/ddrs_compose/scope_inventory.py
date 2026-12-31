@@ -1,3 +1,5 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# pylint: disable=missing-class-docstring,missing-function-docstring
 """Design inventory and scope preview for bulk-rating-filters.md."""
 
 from __future__ import annotations
@@ -39,14 +41,15 @@ from ddrs_compose.row_cap import (
     RowCountEstimate,
     apply_row_cap_to_profile,
     confirm_threshold,
-    shorten_cap,
+    effective_shorten_cap,
     strip_max_rows_from_profile,
 )
 from ddrs_compose.row_filter import RowFilterSpec, rating_element_row_ok
 
 
+# One attribute per column of the preview.
 @dataclass
-class SuiteScopePreview:
+class SuiteScopePreview:  # pylint: disable=too-many-instance-attributes
     suite_id: str
     workbook_output: str
     design_filter: dict[str, Any]
@@ -159,7 +162,8 @@ def estimate_suite_row_counts(
     )
 
 
-def build_scope_previews(
+# One pass over the suites and their rows.
+def build_scope_previews(  # pylint: disable=too-many-locals
     layout: RepoLayout,
     *,
     rate_plan: Path,
@@ -204,7 +208,7 @@ def build_scope_previews(
         short_n: int | None = None
         needs_confirm = False
         if not exclusion:
-            cap = shorten_cap(filters)
+            cap = effective_shorten_cap(filters)
             counts = estimate_suite_row_counts(
                 rate_plan,
                 body,
@@ -244,7 +248,8 @@ def build_scope_previews(
     return previews
 
 
-def write_scope_inventory_md(
+# The markdown carries every preview section in one pass.
+def write_scope_inventory_md(  # pylint: disable=too-many-locals
     layout: RepoLayout,
     *,
     rate_plan: Path,
@@ -314,7 +319,8 @@ def write_scope_inventory_md(
     return out
 
 
-def qa_checklist_markdown(
+# One pass over the previews; each checklist block has its branch.
+def qa_checklist_markdown(  # pylint: disable=too-many-branches,too-many-locals,too-many-statements
     *,
     rate_plan: Path,
     summary: RatePlanSummary,

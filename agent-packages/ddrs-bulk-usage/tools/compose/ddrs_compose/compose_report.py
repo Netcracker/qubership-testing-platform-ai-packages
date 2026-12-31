@@ -1,3 +1,5 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# pylint: disable=missing-class-docstring,missing-function-docstring
 """Human-readable compose banners and compose-report.md."""
 
 from __future__ import annotations
@@ -12,8 +14,9 @@ from ddrs_compose.paths import RepoLayout
 from ddrs_compose.project_config import ProjectConfig, SuiteEntry
 
 
+# One attribute per column of the compose report.
 @dataclass
-class ComposeSuiteResult:
+class ComposeSuiteResult:  # pylint: disable=too-many-instance-attributes
     suite_id: str
     workbook_path: str
     row_count: int
@@ -43,7 +46,8 @@ def describe_suite_filters(cfg: ProjectConfig, suite: SuiteEntry) -> list[str]:
     return lines
 
 
-def print_compose_banner(
+# One keyword per line of the banner.
+def print_compose_banner(  # pylint: disable=too-many-arguments
     *,
     phase_index: int,
     phase_total: int,

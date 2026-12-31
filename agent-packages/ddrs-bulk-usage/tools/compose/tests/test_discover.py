@@ -1,11 +1,12 @@
+# The test names carry the case descriptions; pytest prints them in every report.
+# pylint: disable=missing-function-docstring,missing-module-docstring
 import json
 from pathlib import Path
-
-from openpyxl import Workbook
 
 from ddrs_compose.discover import build_draft, discover_to_sandbox
 from ddrs_compose.paths import RepoLayout
 from ddrs_compose.project_config import project_config_path, sandbox_config_path
+from openpyxl import Workbook
 
 
 def _prepare_canonical_family(repo_root: Path, folder: str, body: dict) -> None:
@@ -38,7 +39,7 @@ def test_discovery_family_first_produces_suite(tmp_path: Path) -> None:
     assert suites[0]["bulk"]["usage_types"] == ["International Voice"]
     assert suites[0]["er_profile"] == "international_voice"
     assert "international_voice" in payload["er_profiles"]
-    assert report.pending_profile_suites == []
+    assert not report.pending_profile_suites
 
 
 def test_discovery_marks_unknown_family_as_tbd(tmp_path: Path) -> None:

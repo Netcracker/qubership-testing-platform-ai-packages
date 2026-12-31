@@ -1,3 +1,5 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# pylint: disable=missing-function-docstring
 """Write schema v2 workbook rows via openpyxl or ddrs.pyz xlsx-template."""
 
 from __future__ import annotations

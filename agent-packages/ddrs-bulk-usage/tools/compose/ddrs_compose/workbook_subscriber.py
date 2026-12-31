@@ -1,3 +1,5 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# pylint: disable=missing-class-docstring,missing-function-docstring
 """Patch subscriber fields in composed bulk input xlsx (post-compose)."""
 
 from __future__ import annotations
@@ -217,7 +219,8 @@ def _triple_to_binding_fields(triple: SubscriberTriple) -> dict[str, str]:
 SYNC_BINDINGS_MODES = ("fill-empty", "overwrite")
 
 
-def sync_subscriber_bindings_file(
+# Each binding field is validated in its own branch.
+def sync_subscriber_bindings_file(  # pylint: disable=too-many-branches
     path: Path,
     updates: dict[str, SubscriberTriple],
     *,
@@ -265,7 +268,8 @@ def sync_subscriber_bindings_file(
     return path
 
 
-def apply_subscribers_to_paths(
+# One keyword per caller knob; the apply walks every workbook in one pass.
+def apply_subscribers_to_paths(  # pylint: disable=too-many-arguments,too-many-locals
     layout: RepoLayout,
     cfg: ProjectConfig | None,
     paths: list[Path],
@@ -334,7 +338,8 @@ class ComposeSubscriberStepResult:
     applied_workbooks: list[str]
 
 
-def after_compose_subscriber_step(
+# One keyword per compose option the step honors.
+def after_compose_subscriber_step(  # pylint: disable=too-many-arguments,too-many-locals
     layout: RepoLayout,
     cfg: ProjectConfig,
     composed_paths: list[Path],
@@ -472,7 +477,8 @@ def _header_map(ws) -> dict[str, int]:
     return out
 
 
-def patch_workbook_subscriber(
+# One pass over the Usages sheet; each column patch has its branch.
+def patch_workbook_subscriber(  # pylint: disable=too-many-branches,too-many-locals,too-many-statements
     xlsx_path: Path,
     sub: SubscriberTriple,
     *,
@@ -588,7 +594,8 @@ def _cell_str(val: Any) -> str:
     return str(val).strip()
 
 
-def persist_subscribers_to_plan(
+# One pass over the plan defaults and the bindings.
+def persist_subscribers_to_plan(  # pylint: disable=too-many-branches,too-many-locals
     layout: RepoLayout,
     bindings: SubscriberBindings,
     *,

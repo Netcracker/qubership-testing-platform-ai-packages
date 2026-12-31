@@ -1,3 +1,6 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# The similar blocks across the rate-plan helper copies are follow-up dedup work.
+# pylint: disable=missing-class-docstring,missing-function-docstring,duplicate-code
 """Design-first suite discovery from rate plan (+ optional EventType catalog)."""
 
 from __future__ import annotations
@@ -67,8 +70,9 @@ class RatePlanSummary:
         return any(ec.strip().lower() == "mt usage" for ec in self.event_classes)
 
 
+# One attribute per column of the discovered suite.
 @dataclass
-class DesignSuiteProposal:
+class DesignSuiteProposal:  # pylint: disable=too-many-instance-attributes
     id: str
     bulk_folder: str
     variant: str
@@ -147,7 +151,8 @@ def list_event_classes(rate_plan: Path) -> list[str]:
     return names
 
 
-def load_rate_plan_summary(rate_plan: Path) -> RatePlanSummary:
+# Each sheet of the rate plan has its branch.
+def load_rate_plan_summary(rate_plan: Path) -> RatePlanSummary:  # pylint: disable=too-many-branches
     path = rate_plan.resolve()
     if not path.is_file():
         raise FileNotFoundError(path)
@@ -240,8 +245,9 @@ def _rating_band_profile_body(design_filter: dict[str, Any], **fields: Any) -> d
     }
 
 
+# One attribute per field of a suite rule.
 @dataclass(frozen=True)
-class _SuiteRule:
+class _SuiteRule:  # pylint: disable=too-many-instance-attributes
     id: str
     bulk_folder: str
     variant: str
@@ -526,7 +532,6 @@ def proposals_to_draft_payload(
     layout: RepoLayout,
     proposals: list[DesignSuiteProposal],
     *,
-    design_sources: dict[str, Any],
     event_labels: list[str],
     summary: RatePlanSummary,
 ) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]], list[str]]:

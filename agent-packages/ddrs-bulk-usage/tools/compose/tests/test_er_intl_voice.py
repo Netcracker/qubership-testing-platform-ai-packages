@@ -1,8 +1,9 @@
+# The test names carry the case descriptions; pytest prints them in every report.
+# pylint: disable=missing-function-docstring,missing-module-docstring
 from pathlib import Path
 
-from openpyxl import Workbook
-
 from ddrs_compose.er_intl_voice import IntlVoiceParams, build_intl_voice_rows
+from openpyxl import Workbook
 
 
 def _minimal_rate_plan(path: Path) -> None:

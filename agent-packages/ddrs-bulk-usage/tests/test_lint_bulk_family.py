@@ -1,3 +1,5 @@
+# The test names carry the case descriptions; pytest prints them in every report.
+# pylint: disable=missing-class-docstring,missing-function-docstring
 """Tests for adapt lint script (no ddrs.pyz)."""
 
 from __future__ import annotations

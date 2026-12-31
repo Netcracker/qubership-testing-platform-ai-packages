@@ -1,3 +1,5 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# pylint: disable=missing-class-docstring,missing-function-docstring
 """QA sampling presets referenced from bulk-rating-filters.md per-suite overrides."""
 
 from __future__ import annotations
@@ -11,7 +13,8 @@ class SamplingPresetError(ValueError):
     pass
 
 
-def _patch(
+# One keyword per preset field.
+def _patch(  # pylint: disable=too-many-arguments
     *,
     cost_groups: list[str] | None = None,
     banding_model_contains: str = "",

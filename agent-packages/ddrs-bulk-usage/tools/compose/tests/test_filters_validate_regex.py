@@ -1,4 +1,6 @@
-﻿"""filters-validate must reject an invalid suite exclude_b_regex."""
+﻿# The test names carry the case descriptions; pytest prints them in every report.
+# pylint: disable=missing-function-docstring,missing-module-docstring
+"""filters-validate must reject an invalid suite exclude_b_regex."""
 
 import argparse
 from pathlib import Path

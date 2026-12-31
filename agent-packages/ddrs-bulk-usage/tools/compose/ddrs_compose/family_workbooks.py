@@ -1,3 +1,5 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# pylint: disable=missing-class-docstring,missing-function-docstring
 """Utilities for discovery over canonical bulk families.
 
 The package no longer hardcodes which family becomes which xlsx. Both the suite
@@ -224,7 +226,8 @@ def _union_usage_types(design: list[Any], canonical: list[Any]) -> list[str]:
     return out
 
 
-def merge_canonical_family_values(layout: RepoLayout) -> list[str]:
+# One pass over the canonical variants and their values.
+def merge_canonical_family_values(layout: RepoLayout) -> list[str]:  # pylint: disable=too-many-branches,too-many-locals
     """Fill empty sandbox `variants[*].values` from canonical `tests-ddrs` (brownfield).
 
       Design-first blueprints keep rate-plan `usage_types`; OCS constants (MSC_NUMBER, …)

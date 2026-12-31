@@ -1,3 +1,5 @@
+# The test names carry the case descriptions; pytest prints them in every report.
+# pylint: disable=missing-function-docstring,missing-module-docstring
 import pytest
 from ddrs_compose.case_selection import apply_case_selection
 

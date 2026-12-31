@@ -8,27 +8,4 @@ jobs=0
 max-line-length=120
 
 [MESSAGES CONTROL]
-# Sibling agent packages rely on targeted pylint disables; compose and skill scripts match that style.
-disable=
-    import-error,
-    missing-module-docstring,
-    missing-class-docstring,
-    missing-function-docstring,
-    too-few-public-methods,
-    too-many-arguments,
-    too-many-instance-attributes,
-    too-many-locals,
-    too-many-return-statements,
-    too-many-branches,
-    too-many-statements,
-    duplicate-code,
-    import-outside-toplevel,
-    unused-variable,
-    unused-argument,
-    chained-comparison,
-    too-many-lines,
-    redefined-outer-name,
-    reimported,
-    consider-using-in,
-    consider-using-f-string,
-    use-implicit-booleaness-not-comparison
+disable=import-error

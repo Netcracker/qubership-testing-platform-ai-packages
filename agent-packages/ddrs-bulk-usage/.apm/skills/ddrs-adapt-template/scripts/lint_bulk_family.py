@@ -88,7 +88,12 @@ def _ccr_sequence(scenario_text: str, problems: list[str]) -> tuple[str, ...]:
     return tuple(sequence)
 
 
-def lint_family_dir(family_dir: Path, variant: str | None = None) -> list[str]:
+# One pass over the family tree; each checked artifact has its own branches and returns.
+def lint_family_dir(  # pylint: disable=too-many-return-statements,too-many-branches,too-many-locals,too-many-statements
+    family_dir: Path,
+    variant: str | None = None,
+) -> list[str]:
+    """Check family.json and its templates for gaps that adapt-template would hit later."""
     problems: list[str] = []
     family_dir = family_dir.resolve()
     family_path = family_dir / FAMILY_FILE
@@ -187,6 +192,7 @@ def lint_family_dir(family_dir: Path, variant: str | None = None) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Print the lint problems to stderr and exit 0 when none."""
     parser = argparse.ArgumentParser(description="Lint bulk family.json and scenario.xml.tpl without ddrs.pyz.")
     parser.add_argument(
         "--family-dir",

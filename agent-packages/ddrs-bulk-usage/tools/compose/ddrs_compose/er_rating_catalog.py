@@ -1,3 +1,5 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# pylint: disable=missing-class-docstring,missing-function-docstring
 """Generalised rating-catalog section reader.
 
 Reads a rectangular section of a QA rating catalog (shape of legacy
@@ -16,6 +18,7 @@ from typing import Any
 from openpyxl import load_workbook
 
 from ddrs_compose.defaults import (
+    DEFAULT_CATALOG_TC_PREFIX,
     DEFAULT_SUBSCRIBER_ACCOUNT,
     DEFAULT_SUBSCRIBER_IMSI,
     DEFAULT_SUBSCRIBER_MSISDN,
@@ -61,7 +64,8 @@ def _get(row: list[Any], idx: int | None) -> str:
     return _txt(row[idx])
 
 
-def _section_bounds(
+# Each section shape ends the scan with its own return.
+def _section_bounds(  # pylint: disable=too-many-return-statements,too-many-branches
     rows: list[list[Any]],
     section: str,
     end: dict[str, Any],
@@ -90,8 +94,6 @@ def _section_bounds(
                 return start, i
         return start, len(rows)
     if mode == "col_b_not_tc_prefix":
-        from ddrs_compose.defaults import DEFAULT_CATALOG_TC_PREFIX
-
         tc_prefix = end.get("tc_prefix")
         if tc_prefix is None:
             tc_prefix = DEFAULT_CATALOG_TC_PREFIX
@@ -208,7 +210,8 @@ def _extra_value(column: dict[str, Any], row: list[Any]) -> str:
     raise ValueError(f"unknown extra_columns source: {source!r}")
 
 
-def build_catalog_section_rows(
+# One keyword per catalog column; the section builds in one pass.
+def build_catalog_section_rows(  # pylint: disable=too-many-arguments,too-many-locals
     *,
     catalog_path: Path,
     sheet: str,

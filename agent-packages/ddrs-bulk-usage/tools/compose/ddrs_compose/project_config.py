@@ -1,3 +1,5 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# pylint: disable=missing-class-docstring,missing-function-docstring
 """Load, validate, and resolve `ddrs-project.json` (project or sandbox draft).
 
 The config is the **compiled compose plan** (written by `discover-suites` into the
@@ -28,8 +30,9 @@ class ProjectConfigError(ValueError):
     """Raised when the project config is invalid or unsafe to use."""
 
 
+# One attribute per column of the draft suite table.
 @dataclass
-class SuiteEntry:
+class SuiteEntry:  # pylint: disable=too-many-instance-attributes
     id: str
     workbook_output: str
     er_profile: str
@@ -40,8 +43,9 @@ class SuiteEntry:
     raw: dict[str, Any] = field(default_factory=dict)
 
 
+# One attribute per parsed field of ddrs-project.json.
 @dataclass
-class ProjectConfig:
+class ProjectConfig:  # pylint: disable=too-many-instance-attributes
     source_path: Path
     source_kind: str  # "project" | "sandbox-draft"
     version: int
@@ -113,7 +117,8 @@ def _load(path: Path, kind: str, layout: RepoLayout) -> ProjectConfig:
     return parse_config(raw, source_path=path, source_kind=kind, layout=layout)
 
 
-def parse_config(
+# One pass over the config keys.
+def parse_config(  # pylint: disable=too-many-locals
     raw: dict[str, Any],
     *,
     source_path: Path,

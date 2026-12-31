@@ -1,3 +1,5 @@
+# The test names carry the case descriptions; pytest prints them in every report.
+# pylint: disable=missing-function-docstring,missing-module-docstring
 from pathlib import Path
 
 from ddrs_compose.paths import WORKSPACE_TESTS_DDRS, RepoLayout

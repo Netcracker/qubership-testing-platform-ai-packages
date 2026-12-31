@@ -1,3 +1,5 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# pylint: disable=missing-function-docstring
 """Greenfield handoff notes for adapt-template (sandbox bulk families)."""
 
 from __future__ import annotations

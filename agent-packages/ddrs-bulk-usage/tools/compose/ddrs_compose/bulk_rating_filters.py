@@ -1,3 +1,5 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# pylint: disable=missing-class-docstring,missing-function-docstring
 """Parse and apply human-editable bulk-rating-filters.md scope rules."""
 
 from __future__ import annotations
@@ -115,8 +117,9 @@ COMPILED_SUITE_KEYS = EXECUTABLE_SUITE_KEYS | ER_SUITE_KEYS
 NON_EXECUTABLE_SUITE_KEYS = frozenset({"intent_note", "exclude_reason", "qa_target_rows"})
 
 
+# One attribute per section the filters file defines.
 @dataclass
-class BulkRatingFilters:
+class BulkRatingFilters:  # pylint: disable=too-many-instance-attributes
     event_types_allow: list[str] = field(default_factory=list)
     event_types_exclude: list[NamedItem] = field(default_factory=list)
     event_types_pending: list[NamedItem] = field(default_factory=list)
@@ -205,7 +208,10 @@ def _parse_constraint_line(line: str, line_no: int) -> tuple[str, dict[str, Any]
     return segment, params
 
 
-def parse_bulk_rating_filters(path: Path) -> BulkRatingFilters:
+# One pass over the markdown lines; each section of the file has its own branch.
+def parse_bulk_rating_filters(  # pylint: disable=too-many-locals,too-many-branches,too-many-statements
+    path: Path,
+) -> BulkRatingFilters:
     text = path.read_text(encoding="utf-8")
     lines = text.splitlines()
     out = BulkRatingFilters(source_path=path.resolve())
@@ -476,13 +482,18 @@ def effective_sampling_for_suite(
     }
 
 
-def apply_filters_to_profile(
+# One pass applying every override key the filters file defines.
+def apply_filters_to_profile(  # pylint: disable=too-many-locals,too-many-branches,too-many-statements
     filters: BulkRatingFilters,
     suite_id: str,
     profile_body: dict[str, Any],
 ) -> dict[str, Any]:
     """Apply sampling presets, row filters, and case_selection from bulk-rating-filters.md."""
-    from ddrs_compose.sampling_presets import SamplingPresetError, get_sampling_preset
+    # The preset tables pull openpyxl in through er_intl_voice; the filters parser stays importable without it.
+    from ddrs_compose.sampling_presets import (  # pylint: disable=import-outside-toplevel
+        SamplingPresetError,
+        get_sampling_preset,
+    )
 
     body = dict(profile_body)
     ov = filters.suite_overrides.get(suite_id)
@@ -495,7 +506,8 @@ def apply_filters_to_profile(
         _apply_preset_patch(body, preset)
 
     if ov and ov.entries.get("er_preset"):
-        from ddrs_compose.er_recipe_presets import (
+        # Same reason: keep the parser importable in a plain-stdlib environment.
+        from ddrs_compose.er_recipe_presets import (  # pylint: disable=import-outside-toplevel
             ErRecipePresetError,
             get_er_recipe_preset,
         )
@@ -523,7 +535,7 @@ def apply_filters_to_profile(
         ):
             if key in ov.entries and ov.entries[key].strip():
                 raw = ov.entries[key].strip()
-                if key == "scaling_units_divisor" or key == "default_pulse" or key == "duration_default_seconds":
+                if key in ("scaling_units_divisor", "default_pulse", "duration_default_seconds"):
                     body[key] = int(raw)
                 else:
                     body[key] = raw

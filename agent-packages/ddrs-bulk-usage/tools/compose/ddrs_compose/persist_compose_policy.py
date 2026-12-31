@@ -1,3 +1,5 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# pylint: disable=missing-function-docstring
 """Persist compose row policy into bulk-rating-filters.md after user confirmation."""
 
 from __future__ import annotations
@@ -39,7 +41,13 @@ def _set_compose_policy_line(lines: list[str], key: str, value: str) -> list[str
     return out
 
 
-def _set_suite_override(lines: list[str], suite_id: str, key: str, value: str) -> list[str]:
+# One pass over the markdown lines; the suite block and the key have their branches.
+def _set_suite_override(  # pylint: disable=too-many-branches,too-many-locals,too-many-statements
+    lines: list[str],
+    suite_id: str,
+    key: str,
+    value: str,
+) -> list[str]:
     header = f"### {suite_id}"
     out: list[str] = []
     in_overrides = False

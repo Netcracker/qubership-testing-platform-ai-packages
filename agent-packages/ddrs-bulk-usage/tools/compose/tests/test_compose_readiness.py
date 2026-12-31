@@ -1,3 +1,5 @@
+# The test names carry the case descriptions; pytest prints them in every report.
+# pylint: disable=missing-function-docstring,missing-module-docstring
 from ddrs_compose.compose_readiness import (
     compose_tooling_metadata,
     draft_staleness_warnings,
@@ -29,7 +31,7 @@ def test_draft_staleness_when_strategies_differ() -> None:
     warnings = draft_staleness_warnings(raw)
     assert warnings
     raw_ok = {"compose_tooling": meta}
-    assert draft_staleness_warnings(raw_ok) == []
+    assert not draft_staleness_warnings(raw_ok)
 
 
 def test_tooling_lists_current_registry() -> None:

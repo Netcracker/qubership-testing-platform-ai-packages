@@ -1,3 +1,5 @@
+# The test names carry the case descriptions; pytest prints them in every report.
+# pylint: disable=missing-function-docstring,missing-module-docstring
 import json
 from pathlib import Path
 
@@ -8,6 +10,7 @@ from ddrs_compose.workbook_subscriber import (
     SubscriberBindings,
     SubscriberTriple,
     load_subscriber_bindings,
+    normalize_subscriber_bindings_file,
     patch_workbook_subscriber,
     persist_subscribers_to_plan,
     suite_update_b_for_workbook,
@@ -60,8 +63,6 @@ def test_load_bindings_utf8_bom(tmp_path: Path) -> None:
 
 
 def test_normalize_subscriber_bindings_strips_bom(tmp_path: Path) -> None:
-    from ddrs_compose.workbook_subscriber import normalize_subscriber_bindings_file
-
     path = tmp_path / "subscriber-bindings.json"
     path.write_bytes(b"\xef\xbb\xbf" + b'{"version":1,"workbooks":{"a.xlsx":{"calling_number":"100222"}}}\n')
     assert normalize_subscriber_bindings_file(path) is True

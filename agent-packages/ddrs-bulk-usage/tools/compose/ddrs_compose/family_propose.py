@@ -1,3 +1,5 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# pylint: disable=missing-class-docstring,missing-function-docstring
 """Propose bulk family folders / usage_types from event types and canonical families."""
 
 from __future__ import annotations

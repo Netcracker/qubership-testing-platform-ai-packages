@@ -74,18 +74,14 @@ def environment_entries():
     """Return the entries the fake GitLab lists for the environments folder."""
     names = ["prod.yaml", "dev-CI-Ivory.yaml", "atp3prod_dyn-CI-Ivory.yaml", "Zeta.yaml", "alpha.yaml", "old.yml"]
     entries = [{"name": name, "type": "blob", "path": f"environments/{name}"} for name in names]
-    entries.extend(
-        [
-            {"name": "README.md", "type": "blob", "path": "environments/README.md"},
-            {"name": "archive.yaml", "type": "tree", "path": "environments/archive.yaml"},
-        ]
-    )
+    entries.append({"name": "README.md", "type": "blob", "path": "environments/README.md"})
+    entries.append({"name": "archive.yaml", "type": "tree", "path": "environments/archive.yaml"})
     return entries
 
 
 def file_content(path):
     """Return the content the fake GitLab holds in a file, with a non-ASCII text and a code fence."""
-    return f"# {path}\r\nname: Environment\r\nnote: |\r\n  ```\r\n"
+    return f"# {path}\r\nname: Окружение\r\nnote: |\r\n  ```\r\n"
 
 
 class FakeGitLab(BaseHTTPRequestHandler):
@@ -618,7 +614,7 @@ class SetEnvironmentCase(ScriptCase):
         """The other keys, the non-ASCII text, the indentation, the CRLF ends, and the BOM are kept."""
         lines = ["{"]
         lines += [f'    "{key}": "{value}",' for key, value in self.settings().items()]
-        lines += ['    "comment": "Environment",', '    "variables": {', '        "A": "1",']
+        lines += ['    "comment": "Окружение",', '    "variables": {', '        "A": "1",']
         lines += ['        "PIPELINE_RUNTIME_CONFIG": ""', "    }", "}"]
         text = "\ufeff" + "\r\n".join(lines) + "\r\n"
         self.save_config(text=text)

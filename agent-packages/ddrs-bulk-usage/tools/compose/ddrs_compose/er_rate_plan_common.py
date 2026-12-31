@@ -1,3 +1,6 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# The similar blocks across the rate-plan helper copies are follow-up dedup work.
+# pylint: disable=missing-function-docstring,duplicate-code
 """Shared rate-plan workbook parsing for compose strategies."""
 
 from __future__ import annotations

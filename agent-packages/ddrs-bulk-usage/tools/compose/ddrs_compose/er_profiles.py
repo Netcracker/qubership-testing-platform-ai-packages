@@ -1,3 +1,5 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# pylint: disable=missing-class-docstring,missing-function-docstring
 """Named ER profile strategies.
 
 Each strategy maps a resolved `er_profile` block from `ddrs-project.json` to an
@@ -257,7 +259,7 @@ def _qa_catalog(profile: dict[str, Any], ctx: ProfileContext) -> list[list[Any]]
 
 
 @register("matrix-fill")
-def _matrix_fill(profile: dict[str, Any], ctx: ProfileContext) -> list[list[Any]]:
+def _matrix_fill(profile: dict[str, Any], _ctx: ProfileContext) -> list[list[Any]]:
     """Pass-through for Branch A (user-supplied matrix).
 
     The strategy accepts an already-prepared AoA under `rows` (list of lists,

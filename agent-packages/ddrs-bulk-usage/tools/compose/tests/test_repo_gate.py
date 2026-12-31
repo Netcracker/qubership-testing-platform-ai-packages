@@ -1,7 +1,10 @@
+# The test names carry the case descriptions; pytest prints them in every report.
+# pylint: disable=missing-function-docstring,missing-module-docstring
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
-
 from ddrs_compose.repo_gate import apply_repo_gate, check_repo_root
 
 
@@ -27,13 +30,10 @@ def test_no_canonical_skips_bulk_check(tmp_path: Path) -> None:
     pyz_dir.mkdir(parents=True)
     (pyz_dir / "ddrs.pyz").write_bytes(b"zip")
     errs = check_repo_root(tmp_path, require_canonical=False)
-    assert errs == []
+    assert not errs
 
 
 def test_check_repo_cli_soft_exit_zero(tmp_path: Path) -> None:
-    import subprocess
-    import sys
-
     proc = subprocess.run(
         [
             sys.executable,

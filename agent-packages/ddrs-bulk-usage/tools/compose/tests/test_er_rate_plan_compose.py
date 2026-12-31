@@ -1,10 +1,11 @@
+# The test names carry the case descriptions; pytest prints them in every report.
+# The fixture blocks repeat the same workbook setup; the shared fixture module is follow-up work.
+# pylint: disable=missing-function-docstring,missing-module-docstring,duplicate-code
 """Tests for rate-plan compose row builders (B column contract)."""
 
 from pathlib import Path
 
 import pytest
-from openpyxl import Workbook
-
 from ddrs_compose.er_rate_plan_common import HEADERS, normalize_b
 from ddrs_compose.er_rate_plan_compose import (
     CostcodePulseParams,
@@ -12,6 +13,7 @@ from ddrs_compose.er_rate_plan_compose import (
     build_costcode_pulse_rows,
     build_rating_band_rows,
 )
+from openpyxl import Workbook
 
 B_COL = HEADERS.index("B")
 A_COL = HEADERS.index("A")

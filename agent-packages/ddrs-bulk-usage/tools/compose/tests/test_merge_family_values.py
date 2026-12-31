@@ -1,3 +1,5 @@
+# The test names carry the case descriptions; pytest prints them in every report.
+# pylint: disable=missing-function-docstring,missing-module-docstring
 import json
 from pathlib import Path
 
@@ -75,7 +77,7 @@ def test_merge_skips_when_sandbox_values_already_set(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
-    assert merge_canonical_family_values(layout) == []
+    assert not merge_canonical_family_values(layout)
     body = json.loads((ws_bulk / "family.json").read_text(encoding="utf-8"))
     assert body["variants"]["sms"]["values"]["USER_NAME"] == "KEEP"
 

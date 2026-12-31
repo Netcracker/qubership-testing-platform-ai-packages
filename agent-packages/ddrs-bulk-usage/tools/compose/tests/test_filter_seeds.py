@@ -1,3 +1,5 @@
+# The test names carry the case descriptions; pytest prints them in every report.
+# pylint: disable=missing-function-docstring,missing-module-docstring
 from pathlib import Path
 
 from ddrs_compose.bulk_rating_filters import FILTER_SEEDS, resolve_filters_init_source

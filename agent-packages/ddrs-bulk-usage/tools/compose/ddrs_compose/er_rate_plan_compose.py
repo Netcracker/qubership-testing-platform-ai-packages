@@ -1,3 +1,5 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# pylint: disable=missing-class-docstring,missing-function-docstring
 """Rate-plan compose rows (costcode + rating-band strategies)."""
 
 from __future__ import annotations
@@ -28,8 +30,9 @@ from ddrs_compose.er_rate_plan_common import (
 from ddrs_compose.row_filter import RowFilterSpec, cost_band_ok, rating_element_row_ok
 
 
+# One attribute per column of the costcode sheet.
 @dataclass
-class CostcodePulseParams:
+class CostcodePulseParams:  # pylint: disable=too-many-instance-attributes
     usage_type: str
     event_type: str
     direction: str = "MO"
@@ -52,8 +55,9 @@ class CostcodePulseParams:
     row_filter: RowFilterSpec | None = None
 
 
+# One attribute per column of the band sheet.
 @dataclass
-class RatingBandParams:
+class RatingBandParams:  # pylint: disable=too-many-instance-attributes
     usage_type: str
     event_type: str
     direction: str = "MO"
@@ -89,7 +93,11 @@ def _group_ok(
     return True
 
 
-def build_costcode_pulse_rows(catalog_path: Path, params: CostcodePulseParams) -> list[list[Any]]:
+# One pass over the costcode sheet; each column has its branch.
+def build_costcode_pulse_rows(  # pylint: disable=too-many-branches,too-many-locals,too-many-statements
+    catalog_path: Path,
+    params: CostcodePulseParams,
+) -> list[list[Any]]:
     wb = load_workbook(catalog_path, read_only=True, data_only=True)
     try:
         costcode = rows_of(wb, "Costcode")
@@ -207,7 +215,11 @@ def build_costcode_pulse_rows(catalog_path: Path, params: CostcodePulseParams) -
     return [HEADERS, *rows]
 
 
-def build_rating_band_rows(catalog_path: Path, params: RatingBandParams) -> list[list[Any]]:
+# One pass over the band sheet; each column has its branch.
+def build_rating_band_rows(  # pylint: disable=too-many-branches,too-many-locals
+    catalog_path: Path,
+    params: RatingBandParams,
+) -> list[list[Any]]:
     wb = load_workbook(catalog_path, read_only=True, data_only=True)
     try:
         rating_el = rows_of(wb, "RatingElement")

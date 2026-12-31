@@ -1,3 +1,5 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# pylint: disable=missing-function-docstring
 """Write `family.json` blueprints under the sandbox from design-derived suites."""
 
 from __future__ import annotations

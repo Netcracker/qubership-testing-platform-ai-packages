@@ -1,3 +1,5 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# pylint: disable=missing-class-docstring,missing-function-docstring
 """Extract QA natural-language intent from bulk-rating-filters.md and maintain compiled metadata."""
 
 from __future__ import annotations

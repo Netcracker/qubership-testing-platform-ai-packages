@@ -1,3 +1,6 @@
+# The package documents behavior in its docs/ pages and SKILL.md files, not per-function docstrings.
+# The similar blocks across the rate-plan helper copies are follow-up dedup work.
+# pylint: disable=missing-class-docstring,missing-function-docstring,duplicate-code
 """Rate-plan international voice rows + ER (rate-plan-intl-voice-pulse-v1)."""
 
 from __future__ import annotations
@@ -40,8 +43,9 @@ DEFAULT_GROUPS = [
 ]
 
 
+# One attribute per catalog column the intl-voice preset touches.
 @dataclass
-class IntlVoiceParams:
+class IntlVoiceParams:  # pylint: disable=too-many-instance-attributes
     source_country: str = DEFAULT_SOURCE_COUNTRY
     a_party: str = DEFAULT_A_PARTY
     usage_type: str = "International Voice"
@@ -104,7 +108,11 @@ def _xref_band_by_group(
     return band_by_group
 
 
-def build_intl_voice_rows(catalog_path: Path, params: IntlVoiceParams | None = None) -> list[list[Any]]:
+# One pass over the catalog sheet; each column has its branch.
+def build_intl_voice_rows(  # pylint: disable=too-many-branches,too-many-locals,too-many-statements
+    catalog_path: Path,
+    params: IntlVoiceParams | None = None,
+) -> list[list[Any]]:
     p = params or IntlVoiceParams()
     wb = load_workbook(catalog_path, read_only=True, data_only=True)
     try:
