@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 import pytest
+
 from ddrs_compose.repo_gate import apply_repo_gate, check_repo_root
 
 

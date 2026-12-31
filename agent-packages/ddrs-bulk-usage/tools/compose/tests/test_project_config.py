@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
+
 from ddrs_compose.paths import RepoLayout
 from ddrs_compose.project_config import (
     ProjectConfigError,

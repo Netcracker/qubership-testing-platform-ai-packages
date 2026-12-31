@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 
 import pytest
+
 from ddrs_compose.cli import (
     cmd_apply_compiled,
     cmd_apply_subscribers,

@@ -4,6 +4,8 @@
 from pathlib import Path
 
 import pytest
+from openpyxl import Workbook
+
 from ddrs_compose.er_profiles import (
     CASE_SELECTION_STRATEGIES,
     ErProfileError,
@@ -12,7 +14,6 @@ from ddrs_compose.er_profiles import (
     registered,
     strategy_supports_case_selection,
 )
-from openpyxl import Workbook
 
 
 def test_registry_lists_built_ins() -> None:

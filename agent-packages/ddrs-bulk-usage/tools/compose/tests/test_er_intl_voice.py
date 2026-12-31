@@ -2,8 +2,9 @@
 # pylint: disable=missing-function-docstring,missing-module-docstring
 from pathlib import Path
 
-from ddrs_compose.er_intl_voice import IntlVoiceParams, build_intl_voice_rows
 from openpyxl import Workbook
+
+from ddrs_compose.er_intl_voice import IntlVoiceParams, build_intl_voice_rows
 
 
 def _minimal_rate_plan(path: Path) -> None:

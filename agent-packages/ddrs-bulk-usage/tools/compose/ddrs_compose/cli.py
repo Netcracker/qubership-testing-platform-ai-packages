@@ -641,8 +641,7 @@ def run_compose_suites(  # pylint: disable=too-many-arguments,too-many-branches,
                 kind = str(base_profile.get("type") or "")
                 if kind and not strategy_supports_case_selection(kind):
                     print(
-                        f"WARNING: shorten has no effect for suite {suite.id} "
-                        f"(strategy {kind} ignores case_selection)",
+                        f"WARNING: shorten has no effect for suite {suite.id} (strategy {kind} ignores case_selection)",
                         file=sys.stderr,
                     )
             compose_profile = prepare_compose_profile(base_profile, selection=sel, cap=cap)

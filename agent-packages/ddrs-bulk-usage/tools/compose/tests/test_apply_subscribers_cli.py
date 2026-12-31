@@ -4,8 +4,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from ddrs_compose.er_rate_plan_common import HEADERS
 from openpyxl import Workbook, load_workbook
+
+from ddrs_compose.er_rate_plan_common import HEADERS
 
 
 def test_apply_subscribers_cli_workbook_override(tmp_path: Path) -> None:

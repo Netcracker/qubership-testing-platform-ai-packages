@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+
 from ddrs_compose.bulk_rating_filters import (
     FILTERS_FILENAME,
     BulkRatingFilters,

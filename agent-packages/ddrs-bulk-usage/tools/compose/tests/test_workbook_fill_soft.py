@@ -4,8 +4,9 @@ import sys
 from pathlib import Path
 
 import pytest
-from ddrs_compose.workbook_fill import fill_workbook_aoa, run_xlsx_template
 from openpyxl import load_workbook
+
+from ddrs_compose.workbook_fill import fill_workbook_aoa, run_xlsx_template
 
 HEADERS = ["ID", "TC ID", "USAGE TYPE"]
 

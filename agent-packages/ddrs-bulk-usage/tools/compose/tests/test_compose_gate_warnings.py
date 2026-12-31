@@ -6,10 +6,11 @@
 import json
 from pathlib import Path
 
+from openpyxl import Workbook
+
 from ddrs_compose.cli import run_compose_suites
 from ddrs_compose.paths import RepoLayout
 from ddrs_compose.project_config import ProjectConfig, parse_config
-from openpyxl import Workbook
 
 
 def _write_sample_rate_plan(path: Path) -> None:

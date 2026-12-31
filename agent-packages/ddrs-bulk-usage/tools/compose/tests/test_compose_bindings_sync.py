@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 
 import pytest
+from openpyxl import Workbook
+
 from ddrs_compose.cli import build_parser
 from ddrs_compose.er_rate_plan_common import HEADERS
 from ddrs_compose.paths import RepoLayout
@@ -17,7 +19,6 @@ from ddrs_compose.workbook_subscriber import (
     read_subscriber_from_workbook,
     sync_subscriber_bindings_file,
 )
-from openpyxl import Workbook
 
 
 def _write_subscriber_xlsx(path: Path, *, calling: str, imsi: str, account: str) -> None:

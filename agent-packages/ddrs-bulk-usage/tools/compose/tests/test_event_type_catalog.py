@@ -2,8 +2,9 @@
 # pylint: disable=missing-function-docstring,missing-module-docstring
 from pathlib import Path
 
-from ddrs_compose.event_type_catalog import list_event_types
 from openpyxl import Workbook
+
+from ddrs_compose.event_type_catalog import list_event_types
 
 
 def test_list_event_types(tmp_path: Path) -> None:

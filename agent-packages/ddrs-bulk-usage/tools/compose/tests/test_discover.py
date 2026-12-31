@@ -3,10 +3,11 @@
 import json
 from pathlib import Path
 
+from openpyxl import Workbook
+
 from ddrs_compose.discover import build_draft, discover_to_sandbox
 from ddrs_compose.paths import RepoLayout
 from ddrs_compose.project_config import project_config_path, sandbox_config_path
-from openpyxl import Workbook
 
 
 def _prepare_canonical_family(repo_root: Path, folder: str, body: dict) -> None:

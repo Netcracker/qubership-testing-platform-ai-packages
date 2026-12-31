@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 
+from openpyxl import Workbook, load_workbook
+
 from ddrs_compose.er_rate_plan_common import HEADERS
 from ddrs_compose.paths import RepoLayout
 from ddrs_compose.project_config import read_config
@@ -15,7 +17,6 @@ from ddrs_compose.workbook_subscriber import (
     persist_subscribers_to_plan,
     suite_update_b_for_workbook,
 )
-from openpyxl import Workbook, load_workbook
 
 
 def _write_mini_xlsx(path: Path) -> None:

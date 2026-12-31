@@ -116,8 +116,7 @@ def sync_shared_ddrs_to_workspace(layout: RepoLayout) -> None:
     _fill_missing_tree(src, dst)
     if had_files:
         print(
-            "NOTE: sandbox shared-ddrs already contained files; "
-            "kept as-is (only missing canonical files were added)",
+            "NOTE: sandbox shared-ddrs already contained files; kept as-is (only missing canonical files were added)",
             file=sys.stderr,
         )
 

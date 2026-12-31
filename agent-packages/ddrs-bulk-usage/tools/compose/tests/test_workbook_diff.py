@@ -3,8 +3,9 @@
 from pathlib import Path
 
 import pytest
-from ddrs_compose.workbook_diff import diff_workbooks
 from openpyxl import Workbook
+
+from ddrs_compose.workbook_diff import diff_workbooks
 
 
 def _write_book(path: Path, rows: list[list[str]]) -> None:
