@@ -468,9 +468,13 @@ def extra_dictionary() -> str:
         lines.append(f'  <vendor id="{vendor}" name="{vendor_name}">')
         for name, code, kind in avps:
             body = "<grouped/>" if kind is None else f'<type type-name="{kind}"/>'
-            lines.append(f'    <avp name="{name}" code="{code}" {flags}>')
-            lines.append(f"      {body}")
-            lines.append("    </avp>")
+            lines.extend(
+                [
+                    f'    <avp name="{name}" code="{code}" {flags}>',
+                    f"      {body}",
+                    "    </avp>",
+                ]
+            )
         lines.append("  </vendor>")
     return "\n".join([*lines, "</dictionary>", ""])
 
